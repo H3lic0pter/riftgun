@@ -1,0 +1,169 @@
+package dev.riftgun.acid;
+
+import dev.riftgun.core.config.RiftConfigs;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+/** Server thread only. Vanilla effects own persistence. No entity is retained by its exposure. */
+public final class CorrosionController {
+    private static final Map<LivingEntity, Contact> CONTACTS = new WeakHashMap<>();
+    private static final Map<ServerLevel, LinkedHashSet<LivingEntity>> QUEUES = new WeakHashMap<>();
+    private static final int RENEWAL = 20;
+    private static final Map<LivingEntity, Long> MIST_UNTIL = new WeakHashMap<>();
+
+    public static void mist(LivingEntity target, long until) {
+        MIST_UNTIL.merge(target, until, Math::max);
+    }
+
+    private static final class Contact {
+        final CorrosionRules.Exposure exposure;
+        int level;
+        long deadline = Long.MIN_VALUE;
+        boolean immersed;
+
+        Contact(LivingEntity entity, MobEffectInstance effect) {
+            level = effect == null ? 1 : effect.getAmplifier() + 1;
+            // Recompute the time baseline just once after loading an existing effect.
+            var health = entity.getAttribute(Attributes.MAX_HEALTH);
+            var modifier = health.getModifier(CorrosionEffect.ID);
+            if (modifier != null) health.removeModifier(CorrosionEffect.ID);
+            exposure = new CorrosionRules.Exposure(entity.getMaxHealth());
+            if (modifier != null) health.addPermanentModifier(modifier);
+        }
+    }
+
+    public static boolean inAcid(net.minecraft.world.entity.Entity entity) {
+        //? if >=1.21.11 {
+        /*return entity.getFluidHeight(AcidContent.TYPE.get()) > 0;
+        *///?} else {
+        return entity.getFluidTypeHeight(AcidContent.TYPE.get()) > 0;
+        //?}
+    }
+
+    // Dragon parts have no independent base tick or fluid tracker. Attribute contact to the parent.
+    private static boolean touchesAcidPart(LivingEntity entity, ServerLevel world) {
+        if (!(entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon)) return false;
+        for (var part : dragon.getSubEntities()) {
+            var box = part.getBoundingBox().deflate(0.001);
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(
+                    net.minecraft.core.BlockPos.containing(box.minX, box.minY, box.minZ),
+                    net.minecraft.core.BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+                if (!world.hasChunkAt(pos)) continue;
+                var fluid = world.getFluidState(pos);
+                if (fluid.getType().isSame(AcidContent.SOURCE.get())
+                        && pos.getY() + fluid.getHeight(world, pos) > box.minY) return true;
+            }
+        }
+        return false;
+    }
+
+    public static void observe(LivingEntity entity) {
+        if (!(entity.level() instanceof ServerLevel world) || !entity.isAlive()) return;
+        long now = world.getGameTime();
+        Long until = MIST_UNTIL.get(entity);
+        boolean mist = until != null && until > now;
+        if (until != null && !mist) MIST_UNTIL.remove(entity);
+        boolean liquid = inAcid(entity) || touchesAcidPart(entity, world);
+        boolean wet = liquid || mist;
+        var effect = entity.getEffect(AcidContent.CORROSION);
+        if (!wet && effect == null && !CONTACTS.containsKey(entity)) return;
+        var policy = CorrosionPolicy.forType(entity.getType());
+        if (policy.cap() == 0 || entity instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            CONTACTS.remove(entity);
+            if (effect != null) entity.removeEffect(AcidContent.CORROSION);
+            return;
+        }
+
+        boolean core = CorrosionEffect.hasCore(entity);
+        if (entity instanceof Player) {
+            boolean changed = CorrosionEffect.setInverted(entity.getAttributes(), core);
+            var marker = entity.getAttribute(Attributes.MAX_HEALTH).getModifier(CorrosionEffect.ID);
+            if (effect != null && (changed || marker == null || (marker.amount() == 0) != core)) {
+                AcidContent.CORROSION.get().addAttributeModifiers(entity.getAttributes(), effect.getAmplifier());
+                if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
+            }
+        }
+        Contact contact = CONTACTS.get(entity);
+        if (contact == null) {
+            if (!wet && effect.getAmplifier() < policy.cap()) return;
+            contact = new Contact(entity, effect);
+            CONTACTS.put(entity, contact);
+        }
+        if (effect != null) contact.level = Math.max(contact.level, effect.getAmplifier() + 1);
+        contact.level = Math.min(contact.level, policy.cap());
+        boolean exited = contact.immersed && !wet;
+        contact.immersed = wet;
+        if (wet) {
+            contact.deadline = Math.max(contact.deadline, now + (liquid ? CorrosionRules.DURATION : 600));
+            contact.level = contact.exposure.advance(now, contact.level, policy.speed() * (mist ? 2 : 1), policy.cap(), core);
+        }
+        if (effect != null && !exited && effect.getAmplifier() + 1 == contact.level
+                && (!wet || effect.isInfiniteDuration() || effect.getDuration() > contact.deadline - now - RENEWAL)) return;
+        if (entity instanceof Player) apply(entity, contact, now);
+        else QUEUES.computeIfAbsent(world, ignored -> new LinkedHashSet<>()).add(entity);
+    }
+
+    public static void flush(ServerLevel world) {
+        var queue = QUEUES.get(world);
+        if (queue == null) return;
+        int budget = RiftConfigs.server().corrosion().budget();
+        while (!queue.isEmpty() && budget-- > 0) {
+            LivingEntity entity = queue.removeFirst();
+            var contact = CONTACTS.get(entity);
+            if (contact != null && entity.level() == world && entity.isAlive()) {
+                apply(entity, contact, world.getGameTime());
+            }
+        }
+        if (queue.isEmpty()) QUEUES.remove(world);
+    }
+
+    private static void apply(LivingEntity entity, Contact contact, long now) {
+        var active = entity.getEffect(AcidContent.CORROSION);
+        int remaining = active == null ? 0 : active.getDuration();
+        if (contact.deadline > now) remaining = Math.max(remaining, (int) (contact.deadline - now));
+        if (active != null && active.isInfiniteDuration()) remaining = -1;
+        if (remaining == 0) {
+            CONTACTS.remove(entity);
+            return;
+        }
+        // Both vanilla bosses override addEffect to reject ordinary potions.
+        entity.forceAddEffect(new MobEffectInstance(AcidContent.CORROSION, remaining, contact.level - 1), null);
+        if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
+    }
+
+    public static void finish(LivingEntity entity) {
+        if (!(entity.level() instanceof ServerLevel)) return;
+        CONTACTS.remove(entity);
+        CorrosionEffect.setInverted(entity.getAttributes(), false);
+        if (entity instanceof Player || !entity.isAlive()) return;
+        var health = entity.getAttribute(Attributes.MAX_HEALTH);
+        if (health.getModifier(CorrosionEffect.ID) == null) return;
+        float reduced = entity.getMaxHealth();
+        float current = entity.getHealth();
+        health.removeModifier(CorrosionEffect.ID);
+        entity.setHealth(CorrosionRules.restore(current, reduced, entity.getMaxHealth()));
+    }
+
+    public static void leave(net.minecraft.world.entity.Entity entity) {
+        if (!(entity.level() instanceof ServerLevel world) || !(entity instanceof LivingEntity living)) return;
+        MIST_UNTIL.remove(living);
+        CONTACTS.remove(living);
+        var queue = QUEUES.get(world);
+        if (queue != null) queue.remove(living);
+    }
+
+    public static void clear() {
+        MIST_UNTIL.clear();
+        CONTACTS.clear();
+        QUEUES.clear();
+        CorrosionPolicy.invalidate();
+    }
+
+    private CorrosionController() {}
+}

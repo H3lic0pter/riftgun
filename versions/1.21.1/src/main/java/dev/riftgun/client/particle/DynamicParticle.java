@@ -11,7 +11,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.LightTexture;
 
 /** Engine-owned billboard particle driven by an immutable lifetime animation. */
-public final class DynamicParticle extends TextureSheetParticle {
+public final class DynamicParticle extends TextureSheetParticle implements ParticleEffectManager.Handle {
     private static final ParticleDynamics DEFAULT = new ParticleDynamics(
         20, 0.1F, 0.02F, 0xFFFFFFFF, 0x00FFFFFF, 0, 0.98F, 0, false, false);
     private ParticleDynamics dynamics = DEFAULT;

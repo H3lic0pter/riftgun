@@ -36,6 +36,11 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = RiftGun.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientModEvents {
+    @SubscribeEvent
+    public static void registerSeaEffects(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
+        event.register(ResourceLocation.parse(dev.riftgun.acid.CorrosiveSea.ID), new CorrosiveSeaEffects());
+    }
+
     private static final ModelResourceLocation PORTAL_GUN_MODEL = ModelResourceLocation.inventory(
         ResourceLocation.fromNamespaceAndPath(RiftGun.MOD_ID, "portal_gun"));
     public static final KeyMapping OPEN_CONFIG = new KeyMapping(
@@ -84,6 +89,9 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        dev.riftgun.acid.AcidContent.setSurfaceEffect(CorrosiveSeaAmbient::sample);
+        EntityRenderers.register(dev.riftgun.acid.AcidContent.MIST.get(),
+            net.minecraft.client.renderer.entity.NoopRenderer::new);
         EntityRenderers.register(RiftContent.PORTAL.get(), PortalRenderer::new);
         EntityRenderers.register(RiftContent.ENTITY_RELOCATION_PORTAL.get(), EntityRelocationPortalRenderer::new);
         PortalNetworking.setClientContextWriter(request -> {
@@ -157,6 +165,10 @@ public final class ClientModEvents {
         event.registerSpriteSet(RiftContent.PORTAL_SPLASH.get(), TintableSplashParticle.Provider::new);
         event.registerSpriteSet(dev.riftgun.particle.RiftParticles.DYNAMIC.get(),
             dev.riftgun.client.particle.DynamicParticle.Provider::new);
+        event.registerSpriteSet(dev.riftgun.particle.RiftParticles.ACID_DROP.get(),
+            dev.riftgun.client.particle.DynamicParticle.Provider::new);
+        event.registerSpriteSet(dev.riftgun.particle.RiftParticles.ACID_BUBBLE.get(),
+            dev.riftgun.client.particle.DynamicParticle.Provider::new);
     }
 
     @SubscribeEvent
@@ -168,6 +180,38 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override
+            public ResourceLocation getStillTexture() {
+                return ResourceLocation.fromNamespaceAndPath("riftgun", "block/acid_still");
+            }
+
+            @Override
+            public ResourceLocation getFlowingTexture() {
+                return ResourceLocation.fromNamespaceAndPath("riftgun", "block/acid_flow");
+            }
+
+            @Override
+            public ResourceLocation getOverlayTexture() {
+                return getStillTexture();
+            }
+
+            @Override
+            public org.joml.Vector3f modifyFogColor(net.minecraft.client.Camera camera, float tick,
+                    net.minecraft.client.multiplayer.ClientLevel level, int distance, float darkness,
+                    org.joml.Vector3f color) {
+                return new org.joml.Vector3f(0.085F, 0.32F, 0.10F);
+            }
+
+            @Override
+            public void modifyFogRender(net.minecraft.client.Camera camera,
+                    net.minecraft.client.renderer.FogRenderer.FogMode mode, float distance, float tick,
+                    float near, float far, com.mojang.blaze3d.shaders.FogShape shape) {
+                com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(0.25F);
+                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.getEntity()) ? 48F : 8F;
+                com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(range, far));
+            }
+        }, dev.riftgun.acid.AcidContent.TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.UNSTABLE_RGB), PortalFluids.UNSTABLE_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.PORTAL_RGB), PortalFluids.PORTAL_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.DIMENSIONAL_RGB), PortalFluids.DIMENSIONAL_TYPE.get());
@@ -177,7 +221,7 @@ public final class ClientModEvents {
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(new DynamicFluidContainerModel.Colors(),
             PortalFluids.UNSTABLE_BUCKET.get(), PortalFluids.PORTAL_BUCKET.get(),
-            PortalFluids.DIMENSIONAL_BUCKET.get());
+            PortalFluids.DIMENSIONAL_BUCKET.get(), dev.riftgun.acid.AcidContent.BUCKET.get());
         event.register(new dev.riftgun.client.model.PortalGunItemColors(),
             RiftContent.PORTAL_GUN.get());
     }

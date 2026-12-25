@@ -36,6 +36,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void tagsUpdated(TagsUpdatedEvent event) {
         if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            dev.riftgun.acid.CorrosionPolicy.invalidate();
             RiftLifecycle.tagsUpdated(event.getRegistries());
         }
     }
@@ -95,12 +96,30 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
+    public static void acidBoat(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat boat
+                && boat.level() instanceof net.minecraft.server.level.ServerLevel
+                && dev.riftgun.acid.CorrosionController.inAcid(boat)) {
+            boat.lavaIgnite();
+            boat.lavaHurt();
+        }
+    }
+
+    @SubscribeEvent
+    public static void corrosionTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            dev.riftgun.acid.CorrosionController.flush(level);
+        }
+    }
+
+    @SubscribeEvent
     public static void entityJoined(EntityJoinLevelEvent event) {
         RiftLifecycle.entityJoined(event.getEntity());
     }
 
     @SubscribeEvent
     public static void entityLeft(EntityLeaveLevelEvent event) {
+        dev.riftgun.acid.CorrosionController.leave(event.getEntity());
         RiftLifecycle.entityLeft(event.getEntity());
     }
 
@@ -113,6 +132,7 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
+        dev.riftgun.acid.CorrosionController.clear();
         RiftLifecycle.serverStopped(event.getServer());
     }
 

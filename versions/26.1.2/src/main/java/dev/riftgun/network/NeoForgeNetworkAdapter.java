@@ -14,6 +14,10 @@ public final class NeoForgeNetworkAdapter implements NetworkTransport {
         NeoForgeNetworkAdapter adapter = new NeoForgeNetworkAdapter();
         RiftNetwork.install(adapter);
         var registrar = event.registrar("3");
+        registrar.playToServer(SprayerModePayload.TYPE, SprayerModePayload.CODEC,
+            (payload, context) -> context.enqueueWork(() -> {
+                if (context.player() instanceof ServerPlayer player) payload.toggle(player);
+            }));
         registrar.playToServer(PortalRequestPayload.TYPE, PortalRequestPayload.STREAM_CODEC,
             (payload, context) -> {
                 if (context.player() instanceof ServerPlayer player) {

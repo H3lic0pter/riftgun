@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:clamp",
+    "input": {
+      "type": "minecraft:add",
+      "argument1": -0.434,
+      "argument2": {
+        "type": "minecraft:add",
+        "argument1": {
+          "type": "minecraft:noise",
+          "noise": "riftgun:corrosive_sea/islands",
+          "xz_scale": 0.4,
+          "y_scale": 0
+        },
+        "argument2": {
+          "type": "minecraft:mul",
+          "argument1": 0.24,
+          "argument2": {
+            "type": "minecraft:noise",
+            "noise": "riftgun:corrosive_sea/shore_detail",
+            "xz_scale": 1,
+            "y_scale": 0
+          }
+        }
+      }
+    },
+    "min": -2,
+    "max": 0.72
+  }
+}

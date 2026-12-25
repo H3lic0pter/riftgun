@@ -1,5 +1,6 @@
 package dev.riftgun.client.particle;
 
+import dev.riftgun.acid.AcidMistEntity;
 import dev.riftgun.client.render.PortalVisualRegistry;
 import dev.riftgun.client.render.PortalVisualStyles;
 import dev.riftgun.client.render.TintableSplashParticle;
@@ -45,7 +46,13 @@ public final class ParticleEffectManager {
         Map<UUID, Owner> seen = new HashMap<>();
         Set<UUID> activeSources = new HashSet<>();
         List<Source> sources = new ArrayList<>();
+        List<AcidMistEntity> clouds = new ArrayList<>();
+        var camera = minecraft.getCameraEntity();
         for (var entity : level.entitiesForRendering()) {
+            if (entity instanceof AcidMistEntity mist && camera != null && mist.cone() != null
+                    && mist.distanceToSqr(camera) <= 40 * 40 && mist.remainingTicks() > 0) {
+                clouds.add(mist);
+            }
             if (!(entity instanceof PortalVisualSource portal)) continue;
             if (portal.phase() == PortalLifecycle.Phase.CLOSED) continue;
             activeSources.add(portal.visualId());
@@ -60,6 +67,7 @@ public final class ParticleEffectManager {
             seen.put(id, owner);
             sources.add(new Source(portal, owner));
         }
+        if (!clouds.isEmpty()) AcidMistParticles.emit(clouds, camera, level.getRandom(), tick);
         LAST_EMISSIONS.keySet().retainAll(seen.keySet());
         LIVE.entrySet().removeIf(entry -> {
             Owner owner = entry.getValue().owner();
@@ -91,6 +99,23 @@ public final class ParticleEffectManager {
                     }
                 }));
         }
+    }
+
+    public interface Handle {
+        Vec3 getPos();
+        boolean isAlive();
+        void remove();
+    }
+
+    // Direct engine emission avoids vanilla's MINIMAL filter for combat cues.
+    // Mist and decoration callers enforce separate budgets before entering here.
+    public static Handle spawnAcid(net.minecraft.core.particles.SimpleParticleType type,
+                                   Vec3 pos, Vec3 velocity, ParticleDynamics dynamics) {
+        var engine = Minecraft.getInstance().particleEngine;
+        var particle = engine.createParticle(type, pos.x, pos.y, pos.z, velocity.x, velocity.y, velocity.z);
+        if (!(particle instanceof DynamicParticle dynamic)) return null;
+        dynamic.configure(dynamics);
+        return dynamic;
     }
 
     private static boolean spawn(Minecraft minecraft, Owner owner, Vec3 position, Vec3 velocity,

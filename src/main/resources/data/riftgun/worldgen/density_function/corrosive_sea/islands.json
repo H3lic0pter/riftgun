@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:min",
+  "argument1": {
+    "type": "minecraft:add",
+    "argument1": "riftgun:corrosive_sea/coast",
+    "argument2": {
+      "type": "minecraft:min",
+      "argument1": {
+        "type": "minecraft:y_clamped_gradient",
+        "from_y": 36,
+        "to_y": 60,
+        "from_value": -0.8,
+        "to_value": 0
+      },
+      "argument2": {
+        "type": "minecraft:y_clamped_gradient",
+        "from_y": 64,
+        "to_y": 108,
+        "from_value": 0,
+        "to_value": -0.165
+      }
+    }
+  },
+  "argument2": {
+    "type": "minecraft:add",
+    "argument1": {
+      "type": "minecraft:mul",
+      "argument1": 0.02,
+      "argument2": "riftgun:corrosive_sea/relief"
+    },
+    "argument2": {
+      "type": "minecraft:y_clamped_gradient",
+      "from_y": 64,
+      "to_y": 108,
+      "from_value": 0,
+      "to_value": -0.88
+    }
+  }
+}

@@ -14,6 +14,7 @@ final class LoaderBoundaryTest {
     private static final Path CORE = Path.of("src/main/java/dev/riftgun/core");
     private static final Path MAIN = Path.of("src/main/java/dev/riftgun");
     private static final Set<String> NEOFORGE_ADAPTERS = Set.of(
+        "acid/AcidContent.java", "acid/SprayerFluids.java",
         "command/CoordinateShareCommands.java", "command/PortalCrisisTestCommands.java",
         "command/PortalPrivacyCommands.java",
         "fuel/PortalFluids.java", "fuel/PortalGunComponents.java",

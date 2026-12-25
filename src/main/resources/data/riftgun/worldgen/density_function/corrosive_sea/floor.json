@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:add",
+  "argument1": {
+    "type": "minecraft:y_clamped_gradient",
+    "from_y": 8,
+    "to_y": 24,
+    "from_value": 1,
+    "to_value": -1
+  },
+  "argument2": {
+    "type": "minecraft:clamp",
+    "input": {
+      "type": "minecraft:cache_2d",
+      "argument": {
+        "type": "minecraft:noise",
+        "noise": "riftgun:corrosive_sea/floor",
+        "xz_scale": 1,
+        "y_scale": 0
+      }
+    },
+    "min": -0.95,
+    "max": 0.95
+  }
+}

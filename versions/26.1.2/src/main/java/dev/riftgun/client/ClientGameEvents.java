@@ -59,6 +59,15 @@ public final class ClientGameEvents {
         if (nowConnected) refreshJourneyMapSelection(minecraft);
         GuiCaptureHarness.tick(minecraft);
         ParticleEffectManager.tick(minecraft);
+        if (!minecraft.isPaused()) {
+            int density = switch (minecraft.options.particles().get()) {
+                case ALL -> 100;
+                case DECREASED -> 65;
+                case MINIMAL -> 0;
+            };
+            CorrosiveSeaAmbient.tick(minecraft.level, minecraft.getCameraEntity(),
+                minecraft.level != null && dev.riftgun.config.ClientConfig.VALUES.acidAmbientParticles.get() ? density : 0);
+        }
         PortalPlacementPreview.tick(minecraft);
         ModeRadialInput.tick();
         while (ClientModEvents.OPEN_CONFIG.consumeClick()) {
@@ -138,6 +147,12 @@ public final class ClientGameEvents {
 
     @SubscribeEvent
     public static void itemTooltip(ItemTooltipEvent event) {
+        if (event.getItemStack().is(dev.riftgun.acid.AcidContent.SPRAYER.get())) {
+            dev.riftgun.acid.AcidSprayerItem.tooltip(event.getItemStack(), event.getToolTip(),
+                ClientModEvents.CYCLE_PLACEMENT.getTranslatedKeyMessage());
+        } else if (event.getItemStack().is(dev.riftgun.acid.AcidContent.CORE.get())) {
+            event.getToolTip().add(Component.translatable("tooltip.riftgun.acid_core"));
+        }
         if (event.getItemStack().getItem() instanceof CoordinateNoteItem) {
             CoordinateNoteTooltipStyle.removeItalics(event.getToolTip());
             return;

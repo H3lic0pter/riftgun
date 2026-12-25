@@ -42,6 +42,7 @@ public final class ClientConfig {
 
     public static final class Values {
         public final SkinRecommendationConfig skinRecommendations;
+        public final ModConfigSpec.BooleanValue acidAmbientParticles;
         public final ModConfigSpec.ConfigValue<String> portalVisualType;
         public final ModConfigSpec.BooleanValue swirlAnimationEnabled;
         public final ModConfigSpec.DoubleValue swirlOuterPeriod;
@@ -73,6 +74,8 @@ public final class ClientConfig {
 
         private Values(ModConfigSpec.Builder builder) {
             skinRecommendations = new SkinRecommendationConfig(builder);
+            acidAmbientParticles = builder.comment("Decorative acid particles. Does not affect sounds or sprayer warnings.")
+                .define("acidAmbientParticles", true);
             builder.push("visuals").push("gun");
             gunAnimation = builder.comment(
                     "First-person shot animation: OFF, RECOIL, SWING, or LOWER (vanilla lowering and recovery without swinging). Third-person always uses the vanilla swing")

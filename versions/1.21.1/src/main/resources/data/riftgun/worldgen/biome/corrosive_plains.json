@@ -1,0 +1,21 @@
+{
+  "carvers": {},
+  "features": [],
+  "downfall": 0,
+  "temperature": 0.6,
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {},
+  "effects": {
+    "water_color": 4229220,
+    "water_fog_color": 1458984,
+    "fog_color": 1214976,
+    "sky_color": 8700809,
+    "music": {
+      "sound": "minecraft:music.nether.nether_wastes",
+      "max_delay": 24000,
+      "min_delay": 12000,
+      "replace_current_music": false
+    }
+  }
+}

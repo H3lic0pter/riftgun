@@ -17,6 +17,16 @@ import net.minecraft.world.phys.Vec3;
 
 /** Minecraft-version facade for the shared radial input state machine. */
 final class ModeRadialClientAccess {
+    static boolean toggleHeldSprayer() {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !player.isShiftKeyDown()) return false;
+        var item = dev.riftgun.acid.AcidContent.SPRAYER.get();
+        boolean offhand = !player.getMainHandItem().is(item);
+        if (offhand && !player.getOffhandItem().is(item)) return false;
+        dev.riftgun.core.network.RiftNetwork.sendToServer(new dev.riftgun.network.SprayerModePayload(offhand));
+        return true;
+    }
+
     static Keys keys() {
         return new Keys(
             ClientKeyState.down(ClientModEvents.CYCLE_PLACEMENT),

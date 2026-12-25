@@ -25,6 +25,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = RiftGun.MOD_ID)
 public final class CommonEvents {
     @SubscribeEvent
+    public static void preventSeaBedExplosion(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        var level = event.getLevel();
+        if (level.dimension().equals(dev.riftgun.acid.CorrosiveSea.KEY)
+                && level.getBlockState(event.getPos()).is(net.minecraft.tags.BlockTags.BEDS)) {
+            event.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
+        }
+    }
+
+    @SubscribeEvent
 //? if >=1.21.11 {
     /*public static void addReloadListeners(AddServerReloadListenersEvent event) {
 *///?} else {
@@ -41,6 +50,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void tagsUpdated(TagsUpdatedEvent event) {
         if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            dev.riftgun.acid.CorrosionPolicy.invalidate();
             RiftLifecycle.tagsUpdated(event.getRegistryAccess());
         }
     }
@@ -93,6 +103,22 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
+    public static void acidBoat(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.vehicle.Boat boat
+                && boat.level() instanceof net.minecraft.server.level.ServerLevel
+                && dev.riftgun.acid.CorrosionController.inAcid(boat)) {
+            boat.lavaHurt();
+        }
+    }
+
+    @SubscribeEvent
+    public static void corrosionTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+            dev.riftgun.acid.CorrosionController.flush(level);
+        }
+    }
+
+    @SubscribeEvent
     public static void entityJoined(EntityJoinLevelEvent event) {
         RiftLifecycle.entityJoined(event.getEntity());
         ImmersivePortalServerCompat.entityJoined(event.getEntity());
@@ -100,6 +126,7 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void entityLeft(EntityLeaveLevelEvent event) {
+        dev.riftgun.acid.CorrosionController.leave(event.getEntity());
         ImmersivePortalServerCompat.entityLeft(event.getEntity());
         RiftLifecycle.entityLeft(event.getEntity());
     }
@@ -114,6 +141,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
         ImmersivePortalServerCompat.clear();
+        dev.riftgun.acid.CorrosionController.clear();
         RiftLifecycle.serverStopped(event.getServer());
     }
 

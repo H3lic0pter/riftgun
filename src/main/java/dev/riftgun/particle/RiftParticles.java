@@ -13,6 +13,10 @@ public final class RiftParticles {
         DeferredRegister.create(Registries.PARTICLE_TYPE, "riftgun");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DYNAMIC =
         TYPES.register("dynamic", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ACID_DROP =
+        TYPES.register("acid_drop", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ACID_BUBBLE =
+        TYPES.register("acid_bubble", () -> new SimpleParticleType(false));
 
     public static void register(IEventBus bus) { TYPES.register(bus); }
 

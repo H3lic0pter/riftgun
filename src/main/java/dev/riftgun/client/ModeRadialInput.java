@@ -62,6 +62,11 @@ public final class ModeRadialInput {
             return;
         }
 
+        if (cycleDown && !cycleWasDown && !keys.altDown() && pendingSource == null
+                && ModeRadialClientAccess.toggleHeldSprayer()) {
+            cycleShortcutConsumed = true;
+            cycleHeldTicks = 0;
+        }
         if (ModeRadialShortcutPolicy.alternateCycle(
             false, cycleDown, cycleWasDown, keys.altDown())
             == ModeRadialShortcutPolicy.EdgeAction.TOGGLE_FUNCTION) {

@@ -34,7 +34,11 @@ public final class DimensionLabelState {
     }
 
     public static Optional<String> label(String dimensionId) {
-        return Optional.ofNullable(labels.get(dimensionId));
+        String label = labels.get(dimensionId);
+        if (label == null && dev.riftgun.acid.CorrosiveSea.ID.equals(dimensionId)) {
+            label = net.minecraft.network.chat.Component.translatable("dimension.riftgun.corrosive_sea").getString();
+        }
+        return Optional.ofNullable(label);
     }
 
     public static List<DimensionInfo> dimensions() {

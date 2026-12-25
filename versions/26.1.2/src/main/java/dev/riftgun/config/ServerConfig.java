@@ -87,6 +87,8 @@ public final class ServerConfig {
                 value.weaknessAmplifier.get(), value.nauseaDurationTicks.get(),
                 value.nauseaAmplifier.get(), value.nauseaSoundVolume.get(),
                 value.nauseaSoundPitch.get()),
+            new RiftConfig.CorrosionConfig(value.corrosionEnabled.get(), strings(value.corrosionImmune.get()),
+                strings(value.corrosionResistances.get()), value.corrosionBudget.get()),
             new RiftConfig.DiagnosticsConfig(value.enableTransitDiagnostics.get())
         ));
     }
@@ -182,7 +184,23 @@ public final class ServerConfig {
         public final ModConfigSpec.DoubleValue nauseaSoundPitch;
         public final ModConfigSpec.EnumValue<PortalShortcutGunMode> shortcutGunMode;
 
+        public final ModConfigSpec.BooleanValue corrosionEnabled;
+        public final ModConfigSpec.IntValue corrosionBudget;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> corrosionImmune;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> corrosionResistances;
+
         private Values(ModConfigSpec.Builder builder) {
+            builder.push("corrosion");
+            corrosionEnabled = builder.define("enabled", true);
+            corrosionBudget = builder.comment("Maximum queued non-player corrosion updates per level per tick.")
+                .defineInRange("budget", 256, 1, Integer.MAX_VALUE);
+            corrosionImmune = builder.comment("Entity IDs or #entity_type tags immune to corrosion.")
+                .defineListAllowEmpty("immuneEntities", List.of(), () -> "minecraft:wither",
+                    dev.riftgun.acid.CorrosionPolicy::validTarget);
+            corrosionResistances = builder.comment("Entity ID or #tag,speed multiplier,maximum level (1-10).")
+                .defineListAllowEmpty("resistances", List.of(), () -> "minecraft:wither,0.5,8",
+                    dev.riftgun.acid.CorrosionPolicy::validRule);
+            builder.pop();
             builder.push("shortcuts");
             shortcutGunMode = builder.comment(
                     "Where keyboard shortcuts look for a Portal Gun. HELD_HANDS checks the main hand "

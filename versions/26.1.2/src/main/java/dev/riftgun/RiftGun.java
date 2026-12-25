@@ -141,6 +141,7 @@ public final class RiftGun {
         PortalModules.register(modBus);
         PortalModuleMenus.register(modBus);
         PortalFluids.register(modBus);
+        dev.riftgun.acid.AcidContent.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
         PortalChunkTickets.register(modBus);
@@ -179,11 +180,15 @@ public final class RiftGun {
         event.accept(PortalFluids.UNSTABLE_BUCKET.get());
         event.accept(PortalFluids.PORTAL_BUCKET.get());
         event.accept(PortalFluids.DIMENSIONAL_BUCKET.get());
+        event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
+        event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
+        event.accept(dev.riftgun.acid.AcidContent.CORE.get());
         event.accept(PRIVACY_TERMINAL_ITEM.get());
         event.accept(COORDINATE_NOTE.get());
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
+        dev.riftgun.acid.SprayerTransfer.register(event);
         event.registerItem(Capabilities.Fluid.ITEM,
             (stack, ignored) -> PortalGunCapabilityPolicy.allows(
                 PortalGunCapabilityPolicy.Access.CAPABILITY, PortalGunMode.bucketMode(stack))

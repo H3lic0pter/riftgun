@@ -30,6 +30,8 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import org.lwjgl.glfw.GLFW;
 
@@ -83,6 +85,9 @@ public final class ClientModEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        dev.riftgun.acid.AcidContent.setSurfaceEffect(CorrosiveSeaAmbient::sample);
+        EntityRenderers.register(dev.riftgun.acid.AcidContent.MIST.get(),
+            net.minecraft.client.renderer.entity.NoopRenderer::new);
         EntityRenderers.register(RiftContent.PORTAL.get(), PortalRenderer::new);
         EntityRenderers.register(RiftContent.ENTITY_RELOCATION_PORTAL.get(), EntityRelocationPortalRenderer::new);
         PortalNetworking.setClientContextWriter(request -> {
@@ -136,6 +141,10 @@ public final class ClientModEvents {
         event.registerSpriteSet(RiftContent.PORTAL_SPLASH.get(), TintableSplashParticle.Provider::new);
         event.registerSpriteSet(dev.riftgun.particle.RiftParticles.DYNAMIC.get(),
             dev.riftgun.client.particle.DynamicParticle.Provider::new);
+        event.registerSpriteSet(dev.riftgun.particle.RiftParticles.ACID_DROP.get(),
+            dev.riftgun.client.particle.DynamicParticle.Provider::new);
+        event.registerSpriteSet(dev.riftgun.particle.RiftParticles.ACID_BUBBLE.get(),
+            dev.riftgun.client.particle.DynamicParticle.Provider::new);
     }
 
     @SubscribeEvent
@@ -157,7 +166,33 @@ public final class ClientModEvents {
     }
 
     @SubscribeEvent
+    public static void registerAcidFog(RegisterClientExtensionsEvent event) {
+        event.registerFluidType(new IClientFluidTypeExtensions() {
+            @Override
+            public void modifyFogColor(net.minecraft.client.Camera camera, float tick,
+                    net.minecraft.client.multiplayer.ClientLevel level, int distance, float darkness,
+                    org.joml.Vector4f color) {
+                color.set(0.085F, 0.32F, 0.10F, 1F);
+            }
+
+            @Override
+            public void modifyFogRender(net.minecraft.client.Camera camera,
+                    net.minecraft.client.renderer.fog.environment.FogEnvironment environment,
+                    float distance, float tick, net.minecraft.client.renderer.fog.FogData fog) {
+                fog.environmentalStart = 0.25F;
+                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.entity()) ? 48F : 8F;
+                fog.environmentalEnd = Math.min(range, distance);
+            }
+        }, dev.riftgun.acid.AcidContent.TYPE.get());
+    }
+
+    @SubscribeEvent
     public static void registerFluidModels(RegisterFluidModelsEvent event) {
+        event.register(new FluidModel.Unbaked(
+            new Material(Identifier.fromNamespaceAndPath("riftgun", "block/acid_still")),
+            new Material(Identifier.fromNamespaceAndPath("riftgun", "block/acid_flow")),
+            null, FluidTintSources.constant(0xFFFFFFFF)),
+            dev.riftgun.acid.AcidContent.SOURCE, dev.riftgun.acid.AcidContent.FLOWING);
         registerFluidModel(event, PortalFluids.UNSTABLE, PortalFluids.FLOWING_UNSTABLE,
             PortalFuelProfiles.UNSTABLE_RGB);
         registerFluidModel(event, PortalFluids.PORTAL, PortalFluids.FLOWING_PORTAL,

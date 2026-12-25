@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:interpolated",
+  "argument": {
+    "type": "minecraft:max",
+    "argument1": "riftgun:corrosive_sea/floor",
+    "argument2": {
+      "type": "minecraft:max",
+      "argument1": "riftgun:corrosive_sea/islands",
+      "argument2": "riftgun:corrosive_sea/high_islands"
+    }
+  }
+}

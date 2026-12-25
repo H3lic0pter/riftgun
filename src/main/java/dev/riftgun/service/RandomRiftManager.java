@@ -331,7 +331,7 @@ public final class RandomRiftManager {
         addPreparationTicket(level, search);
     }
 
-    private static BlockPos inspectCandidate(ServerLevel level, int x, int z) {
+    static BlockPos inspectCandidate(ServerLevel level, int x, int z) {
         int minimumBuildHeight = minimumBuildHeight(level);
         int maximumBuildHeight = maximumBuildHeight(level);
         boolean ceilingDimension = level.dimensionType().hasCeiling();
@@ -339,7 +339,13 @@ public final class RandomRiftManager {
             level.dimensionType().logicalHeight(), maximumBuildHeight);
         int top = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z),
             searchCeiling - 2);
-        int bottom = minimumBuildHeight + 1;
+        boolean sea = level.dimension().equals(dev.riftgun.acid.CorrosiveSea.KEY);
+        // Level#getSeaLevel returns a fixed 63 on 1.21.1, even in custom dimensions.
+        boolean overAcid = sea && top == level.getChunkSource().getGenerator().getSeaLevel()
+            && level.getBlockState(new BlockPos(x, top - 1, z)).is(dev.riftgun.acid.AcidContent.BLOCK.get());
+        if (overAcid) top += 3;
+        // Never search through the sea or below a floating island.
+        int bottom = sea ? top : minimumBuildHeight + 1;
         for (int y = top; y >= bottom; y--) {
             BlockPos feet = new BlockPos(x, y, z);
             BlockPos support = feet.below();
@@ -348,7 +354,8 @@ public final class RandomRiftManager {
                 && level.getBlockState(support).is(Blocks.BEDROCK)) continue;
             Destination probe = new Destination(SEARCH_PROBE_ID, "", PortalPlayerData.DEFAULT_GROUP_ID,
                 level.dimension(), x + 0.5, y, z + 0.5, 0.0F, 0L, 0L, false);
-            if (SAFETY_INSPECTOR.inspect(level, probe).safe()) return feet;
+            SafetyReport report = SAFETY_INSPECTOR.inspect(level, probe);
+            if (report.safe() || (overAcid && report.flags() == SafetyReport.NO_SUPPORT)) return feet;
         }
         return null;
     }

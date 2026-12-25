@@ -37,6 +37,7 @@ public final class VanillaDestinationSafetyInspector implements DestinationSafet
 
     private static boolean hazardous(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos) {
         return state.is(BlockTags.FIRE)
+            || state.is(dev.riftgun.acid.AcidContent.BLOCK.get())
             || state.is(Blocks.CACTUS)
             || state.is(Blocks.POWDER_SNOW)
             || state.getFluidState().is(FluidTags.LAVA);

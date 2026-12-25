@@ -21,8 +21,12 @@ public record RiftConfig(
     PrivacyConfig privacy,
     PredictionConfig prediction,
     CrisisConfig crises,
+    CorrosionConfig corrosion,
     DiagnosticsConfig diagnostics
 ) {
+    public record CorrosionConfig(boolean enabled, List<String> immuneEntities, List<String> resistances,
+                                  int budget) {}
+
     public static RiftConfig defaults() {
         return new RiftConfig(
             new ShortcutConfig(PortalShortcutGunMode.HELD_HANDS),
@@ -49,6 +53,7 @@ public record RiftConfig(
                 "riftgun:nausea=55"
             ), 4, 1024, 192, 128, 30, 15, 24, 96, 20, 4,
                 16, 0.8, 30, 40, 1000, 0, 160, 0, 0.45, 1.35),
+            new CorrosionConfig(true, List.of(), List.of(), 256),
             new DiagnosticsConfig(false)
         );
     }
