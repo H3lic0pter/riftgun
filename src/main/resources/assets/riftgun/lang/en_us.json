@@ -1,4 +1,12 @@
 {
+  "dimension.riftgun.scorched_world": "Scorched World",
+  "effect.riftgun.sunburn": "Sunburn",
+  "biome.riftgun.scorched_desert": "Scorched Desert",
+  "biome.riftgun.scorched_badlands": "Scorched Badlands",
+  "biome.riftgun.scorched_spires": "Scorched Spires",
+  "biome.riftgun.dry_river": "Dry Riverbed",
+  "biome.riftgun.dry_ocean": "Dry Ocean",
+  "biome.riftgun.dry_deep_ocean": "Dry Deep Ocean",
   "biome.riftgun.corrosive_ocean": "Corrosive Ocean",
   "biome.riftgun.corrosive_plains": "Corrosive Plains",
   "biome.riftgun.corrosive_hills": "Corrosive Hills",

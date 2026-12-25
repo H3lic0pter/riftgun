@@ -30,6 +30,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -51,6 +53,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @Mod(RiftGun.MOD_ID)
 public final class RiftGun {
     public static final String MOD_ID = "riftgun";
+
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID);
+    public static final net.minecraft.core.Holder<MobEffect> SUNBURN =
+        EFFECTS.register("sunburn", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xff962f) {});
 
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MOD_ID);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MOD_ID);
@@ -134,6 +140,7 @@ public final class RiftGun {
         PortalModuleMenus.register(modBus);
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
+        EFFECTS.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
         modBus.addListener(this::addCreativeTabContents);

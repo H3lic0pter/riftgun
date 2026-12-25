@@ -1,0 +1,113 @@
+package dev.riftgun.acid;
+
+import static dev.riftgun.RiftGun.SUNBURN;
+
+import dev.riftgun.scorched.ScorchedWorld;
+import dev.riftgun.scorched.Sunlight;
+import java.util.HashMap;
+import java.util.Objects;
+import java.util.Random;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+final class ScorchedScenario {
+    static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
+        var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
+        var pos = terrain(level);
+        var roof = pos.above(12);
+        var player = AcidTest.survivalPlayer(level);
+        player.setPos(pos.getCenter().x, pos.getY(), pos.getCenter().z);
+        player.setHealth(20);
+        var cow = cowFactory.apply(level);
+        cow.setPos(player.getX(), player.getY(), player.getZ());
+        float initial = cow.getHealth();
+        for (int i = 1; i <= 80; i++) {
+            player.baseTick();
+            if (i <= 20) cow.baseTick();
+            check(player.hasEffect(SUNBURN) && !player.isOnFire(), "Sunburn visual only");
+            check(player.getHealth() == (i < 80 ? 20 : 19), "Player HP " + player.getHealth() + " tick " + i);
+            check(cow.getHealth() == (i < 20 ? initial : initial - 2), "Cow HP " + cow.getHealth() + " tick " + i);
+        }
+        for (var cover : new net.minecraft.world.level.block.Block[]{Blocks.STONE, Blocks.OAK_LEAVES,
+                Blocks.OAK_SLAB, Blocks.OAK_STAIRS, Blocks.TINTED_GLASS}) {
+            level.setBlockAndUpdate(roof, cover.defaultBlockState());
+            player.baseTick();
+            check(!player.hasEffect(SUNBURN), "No shade from " + cover);
+            level.setBlockAndUpdate(roof, Blocks.GLASS.defaultBlockState());
+            player.baseTick();
+            check(player.hasEffect(SUNBURN), "Glass blocked sunlight");
+        }
+        player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
+        player.baseTick();
+        check(!player.hasEffect(SUNBURN), "Resistance");
+        player.removeEffect(MobEffects.FIRE_RESISTANCE);
+        cow.igniteForTicks(60);
+        level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+        cow.baseTick();
+        check(cow.isOnFire() && !cow.hasEffect(SUNBURN), "Natural fire lost");
+
+        level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(), Blocks.WATER.defaultBlockState());
+        Sunlight.flush(level);
+        check(level.getFluidState(pos).isSource(), "Sheltered water lost");
+        level.setBlockAndUpdate(roof, Blocks.GLASS.defaultBlockState());
+        Sunlight.flush(level);
+        check(level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()), "Exposed water");
+        level.setBlockAndUpdate(pos, Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+        Sunlight.flush(level);
+        check(level.getBlockState(pos).is(Blocks.OAK_SLAB) && level.getFluidState(pos).isEmpty(), "Waterlogging");
+        level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState().setValue(BlockStateProperties.LEVEL, 3));
+        Sunlight.flush(level);
+        check(level.isEmptyBlock(pos), "Flowing water");
+        System.out.println("Scorched exposure, immunity, shade, fire and evaporation passed");
+    }
+
+    private static BlockPos terrain(ServerLevel level) {
+        var source = level.getChunkSource();
+        var biomes = source.getGenerator().getBiomeSource();
+        var sampler = source.randomState().sampler();
+        var columns = new HashMap<String, BlockPos>();
+        var counts = new HashMap<String, Integer>();
+        var random = new Random(234);
+        for (int i = 0; i < 20000; i++) {
+            int x = random.nextInt(64000) - 32000, z = random.nextInt(64000) - 32000;
+            String key = biomes.getNoiseBiome(x >> 2, 16, z >> 2, sampler).unwrapKey().orElseThrow().toString();
+            counts.merge(key, 1, Integer::sum);
+            columns.putIfAbsent(key, new BlockPos(x, 0, z));
+        }
+        System.out.println("Scorched coverage " + counts);
+        check(counts.size() == 6, "Missing biomes " + counts);
+        BlockPos sample = null;
+        for (var entry : columns.entrySet()) {
+            var pos = entry.getValue();
+            var chunk = level.getChunkAt(pos);
+            var top = new HashMap<String, Integer>();
+            for (int i = 0; i < 256; i++) {
+                int x = chunk.getPos().getMinBlockX() + (i & 15);
+                int z = chunk.getPos().getMinBlockZ() + (i >> 4);
+                int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                var state = chunk.getBlockState(new BlockPos(x, y, z));
+                check(!Sunlight.water(state) && !state.is(BlockTags.BASE_STONE_OVERWORLD),
+                    "Exposed " + state + " at " + x + "," + y + "," + z);
+                top.merge(state.getBlock().toString(), 1, Integer::sum);
+                check(chunk.getBlockState(new BlockPos(x, -64, z)).is(Blocks.BEDROCK), "Missing bedrock");
+            }
+            System.out.println("Scorched surface " + entry.getKey() + " " + pos + " " + top);
+            if (entry.getKey().contains("scorched_desert")) sample = pos.above(260);
+        }
+        return Objects.requireNonNull(sample);
+    }
+
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+}

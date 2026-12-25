@@ -1,4 +1,12 @@
 {
+  "dimension.riftgun.scorched_world": "灼境",
+  "effect.riftgun.sunburn": "日灼",
+  "biome.riftgun.scorched_desert": "灼热沙漠",
+  "biome.riftgun.scorched_badlands": "焦灼恶地",
+  "biome.riftgun.scorched_spires": "风蚀石林",
+  "biome.riftgun.dry_river": "干涸河床",
+  "biome.riftgun.dry_ocean": "干涸海洋",
+  "biome.riftgun.dry_deep_ocean": "干涸深海",
   "biome.riftgun.corrosive_ocean": "蚀海酸洋",
   "biome.riftgun.corrosive_plains": "蚀海平原",
   "biome.riftgun.corrosive_hills": "蚀海丘陵",

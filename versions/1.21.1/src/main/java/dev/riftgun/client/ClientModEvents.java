@@ -39,6 +39,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerSeaEffects(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
         event.register(ResourceLocation.parse(dev.riftgun.acid.CorrosiveSea.ID), new CorrosiveSeaEffects());
+        event.register(ResourceLocation.parse(dev.riftgun.scorched.ScorchedWorld.ID), new CorrosiveSeaEffects());
     }
 
     private static final ModelResourceLocation PORTAL_GUN_MODEL = ModelResourceLocation.inventory(
