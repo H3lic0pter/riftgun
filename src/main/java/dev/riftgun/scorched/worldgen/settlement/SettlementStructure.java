@@ -20,7 +20,18 @@ public final class SettlementStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
+        if (context.biomeSource().possibleBiomes().stream().noneMatch(context.validBiome())) return Optional.empty();
         var plan = new ChamberPlan(context.random().nextLong());
+        if (new Network(context.seed()).waterNear(new Network.Point(x,z),181)) return Optional.empty();
+        int floor = floor(context, x, z, plan);
+        if (floor < -46) return Optional.empty();
+        int surface = context.chunkGenerator().getFirstOccupiedHeight(x, z - plan.city.ring - 5,
+            Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
+        var center = new BlockPos(x, floor, z);
+        return Optional.of(new GenerationStub(center, pieces -> pieces.addPiece(new ChamberPiece(center, plan, surface-floor))));
+    }
+
+    static int floor(GenerationContext context, int x, int z, ChamberPlan plan) {
         // Query noise only. Never request another chunk while placing a start.
         int lowest = Integer.MAX_VALUE;
         for (int u = -2; u <= 2; u++) {
@@ -30,11 +41,6 @@ public final class SettlementStructure extends Structure {
                 lowest = Math.min(lowest, y);
             }
         }
-        int floor = Math.min(10 - plan.height / 2, lowest - plan.height - 19);
-        if (floor < -46) return Optional.empty();
-        int surface = context.chunkGenerator().getFirstOccupiedHeight(x, z - plan.city.ring - 5,
-            Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
-        var center = new BlockPos(x, floor, z);
-        return Optional.of(new GenerationStub(center, pieces -> pieces.addPiece(new ChamberPiece(center, plan, surface-floor))));
+        return Math.min(10 - plan.height / 2, lowest - plan.height - 19);
     }
 }

@@ -1,0 +1,89 @@
+package dev.riftgun.scorched.worldgen.settlement;
+
+import dev.riftgun.scorched.ScorchedWorld;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+
+public final class DigPiece extends StructurePiece {
+    private final int kind, surface, radius;
+    private final long seed;
+    private final int[] route;
+
+    DigPiece(BlockPos center,int radius,int kind,int surface,long seed) {
+        super(Excavation.PIECE,0,new BoundingBox(center.getX()-radius-7,center.getY()-12,center.getZ()-radius-7,
+            center.getX()+radius+7,kind==0 ? center.getY()+27 : surface+5,center.getZ()+radius+7));
+        this.kind=kind;
+        this.radius=radius;
+        this.surface=surface;
+        this.seed=seed;
+        route=new int[0];
+    }
+
+    static DigPiece segment(Network.Point min,Network.Route r,int start,int end) {
+        int x=Math.max(min.x(),Math.min(r.a().x(),r.b().x())-3);
+        int z=Math.max(min.z(),Math.min(r.a().z(),r.b().z())-3);
+        int maxX=Math.min(min.x()+Network.CELL-1,Math.max(r.a().x(),r.b().x())+3);
+        int maxZ=Math.min(min.z()+Network.CELL-1,Math.max(r.a().z(),r.b().z())+3);
+        if(x>maxX || z>maxZ) return null;
+        return new DigPiece(new BoundingBox(x,Math.min(start,end)-10,z,maxX,Math.max(start,end)+6,maxZ),r,start,end);
+    }
+
+    private DigPiece(BoundingBox bounds,Network.Route r,int start,int end) {
+        super(Excavation.PIECE,0,bounds);
+        kind=5+r.condition();
+        radius=0;
+        surface=0;
+        seed=r.id();
+        route=new int[]{r.a().x(),r.a().z(),r.b().x(),r.b().z(),r.from().x(),r.from().z(),r.to().x(),r.to().z(),start,end};
+    }
+
+    DigPiece(CompoundTag t) {
+        super(Excavation.PIECE,t);
+        //? if >=1.21.11 {
+        /*kind=t.getIntOr("Kind",0);
+        surface=t.getIntOr("Surface",0);
+        radius=t.getIntOr("Radius",0);
+        seed=t.getLongOr("Seed",0);
+        route=t.getIntArray("Route").orElseThrow();
+        *///?} else {
+        kind=t.getInt("Kind");
+        surface=t.getInt("Surface");
+        radius=t.getInt("Radius");
+        seed=t.getLong("Seed");
+        route=t.getIntArray("Route");
+        //?}
+    }
+
+    @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx,CompoundTag t) {
+        t.putInt("Kind",kind);
+        t.putInt("Surface",surface);
+        t.putInt("Radius",radius);
+        t.putLong("Seed",seed);
+        t.putIntArray("Route",route);
+    }
+
+    public BlockPos origin() { return new BlockPos(boundingBox.minX()+radius+7,boundingBox.minY()+12,boundingBox.minZ()+radius+7); }
+    public boolean protects(BlockPos pos) {
+        if(kind!=0) return false;
+        var d=pos.subtract(origin());
+        return d.getY()>=-4 && d.getY()<Ruins.ceiling(d.getX(),d.getZ());
+    }
+
+    @Override public void postProcess(WorldGenLevel level,StructureManager structures,ChunkGenerator generator,
+            RandomSource random,BoundingBox bounds,ChunkPos chunk,BlockPos reference) {
+        if (!level.getLevel().dimension().equals(ScorchedWorld.KEY)) return;
+        var ruins=new Ruins(level,origin(),kind,seed,radius,surface);
+        for(int x=Math.max(bounds.minX(),boundingBox.minX());x<=Math.min(bounds.maxX(),boundingBox.maxX());x++)
+            for(int z=Math.max(bounds.minZ(),boundingBox.minZ());z<=Math.min(bounds.maxZ(),boundingBox.maxZ());z++)
+                if(kind>=5) ruins.tunnel(x,z,route);
+                else ruins.column(x-origin().getX(),z-origin().getZ());
+    }
+}

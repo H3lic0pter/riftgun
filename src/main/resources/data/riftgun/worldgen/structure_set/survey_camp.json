@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "riftgun:survey_camp",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 17,
+    "separation": 6,
+    "salt": 79135270
+  }
+}

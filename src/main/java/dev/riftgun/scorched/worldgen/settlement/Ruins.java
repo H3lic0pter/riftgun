@@ -1,0 +1,170 @@
+package dev.riftgun.scorched.worldgen.settlement;
+
+import dev.riftgun.scorched.CityContent;
+import java.util.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.*;
+import static net.minecraft.world.level.block.Blocks.*;
+
+final class Ruins {
+    private final WorldGenLevel level;
+    private final BlockPos origin;
+    private final int kind,radius,surface;
+    private final long seed;
+    private final BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
+
+    Ruins(WorldGenLevel level,BlockPos origin,int kind,long seed,int radius,int surface) {
+        this.level=level;
+        this.origin=origin;
+        this.kind=kind;
+        this.radius=radius;
+        this.surface=surface;
+        this.seed=seed;
+    }
+
+    private void put(int y,Block block) { put(y,block.defaultBlockState()); }
+    private void put(int y,BlockState state) { level.setBlock(pos.setY(origin.getY()+y),state,2); }
+    private void vine(int y,boolean end,boolean fruit) {
+        var state=end ? CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25) : CAVE_VINES_PLANT.defaultBlockState();
+        put(y,state.setValue(BlockStateProperties.BERRIES,fruit));
+    }
+
+    static int ceiling(int x,int z) {
+        double dome=1-(x*x+z*z)/441.0;
+        return dome<=0 ? -12 : 6+(int)(14*Math.sqrt(dome));
+    }
+
+    private void reservoir(int x,int z,Random rng) {
+        int roof=ceiling(x,z);
+        double d=Math.hypot(x,z);
+        // Build a complete solid envelope, even where a pre-existing spring crosses the shell.
+        for(int y=-11;y<=26;y++) {
+            if(y>0 && y<roof) put(y,CAVE_AIR);
+            else if(d<7 && y>=-3 && y<=0) put(y,WATER);
+            else if(d<7 && y==-4 && Math.abs(x)==3 && Math.abs(z)==3) put(y,SHROOMLIGHT);
+            else if(d<8.2 && y>=-4 && y<=0) put(y,y==0 && (x+z)%3==0 ? CHISELED_STONE_BRICKS : STONE_BRICKS);
+            else if(y==0 && roof>0) put(y,d<10 ? CLAY : rng.nextBoolean() ? MOSS_BLOCK : GRASS_BLOCK);
+            else if(y==roof && roof>0) put(y,rng.nextBoolean()?MOSS_BLOCK:MOSSY_COBBLESTONE);
+            else {
+                var s=level.getBlockState(pos.setY(origin.getY()+y));
+                if(!s.isSolid() || !s.getFluidState().isEmpty() || s.is(GRAVEL) || s.is(SAND)) put(y,STONE);
+            }
+        }
+        if(roof<=0) return;
+        if(d>=8.2 && d<10 && rng.nextInt(3)==0) {
+            if(rng.nextBoolean()) put(1,BIG_DRIPLEAF);
+            else {
+                put(1,SMALL_DRIPLEAF);
+                put(2,SMALL_DRIPLEAF.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,DoubleBlockHalf.UPPER));
+            }
+        } else if(d>=10) {
+            int roll=rng.nextInt(20);
+            if(roll<=2) put(1,FERN);
+            else if(roll<8) put(1,MOSS_CARPET);
+            else if(roll==8) put(1,AZALEA);
+            else if(roll==9) put(1,FLOWERING_AZALEA);
+            else if(roll==10) {
+                put(1,TALL_GRASS);
+                put(2,TALL_GRASS.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,DoubleBlockHalf.UPPER));
+            } else if(roll==11) put(1,BROWN_MUSHROOM);
+        }
+        int roll=rng.nextInt(100);
+        if(roll<85) {
+            int length=1+rng.nextInt(Math.min(roof-5,10));
+            for(int j=1;j<=length;j++) vine(roof-j,j==length,j==length || rng.nextInt(4)==0);
+        } else if(roll<90) put(roof-1,SPORE_BLOSSOM);
+        else put(roof-1,GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.UP,true));
+    }
+
+    void column(int x,int z) {
+        pos.set(origin.getX()+x,origin.getY(),origin.getZ()+z);
+        var rng=new Random(seed ^ x*341873128712L ^ z*132897987541L);
+        if(kind==0) { reservoir(x,z,rng); return; }
+        int a=Math.abs(x), b=Math.abs(z), r=Math.max(a,b);
+        if(r>radius) return;
+        int h=kind==3 ? 11 : kind==4 ? 7 : 5;
+        boolean wall=r==radius || kind==3 && x>radius/2+rng.nextInt(4);
+        if(!wall) {
+            put(0,kind==3 ? STONE : rng.nextInt(4)==0 ? CRACKED_STONE_BRICKS : STONE_BRICKS);
+            for(int y=1;y<h;y++) put(y,CAVE_AIR);
+            put(h,STONE_BRICKS);
+            if(a==radius-2 && z%5==0) for(int y=1;y<h;y++) put(y,y==h-1?CHISELED_STONE_BRICKS:POLISHED_ANDESITE);
+            if(kind==4) {
+                if(a>=4 && a<=7 && z%4==0) {
+                    put(1,a==7 ? CHISELED_STONE_BRICKS : STONE_BRICKS);
+                    put(2,STONE_BRICK_SLAB);
+                }
+                if(a==9 && z%4==0 && rng.nextBoolean()) {
+                    put(1,CityContent.CABINET.get());
+                    if(level.getBlockEntity(pos.immutable()) instanceof Container chest && chest.isEmpty()) {
+                        int roll=rng.nextInt(100);
+                        var item=roll==0 ? Items.DIAMOND : roll<6 ? Items.GOLD_INGOT : roll<12 ? Items.IRON_HELMET :
+                            roll<22 ? Items.EMERALD : roll<35 ? Items.IRON_INGOT : roll<65 ? Items.COPPER_INGOT : Items.IRON_NUGGET;
+                        chest.setItem(3,new ItemStack(item));
+                        chest.setItem(12,new ItemStack(Items.GLOW_BERRIES,1+rng.nextInt(7)));
+                    }
+                }
+            } else if(kind<=2) {
+                if(x==-3 && (z==-2 || z==-1)) put(1,CityContent.BED.get().defaultBlockState()
+                    .setValue(BedBlock.FACING,Direction.NORTH).setValue(BedBlock.PART,z==-2?BedPart.HEAD:BedPart.FOOT));
+                if(x==3 && z==-2) put(1,CityContent.CABINET.get());
+                if(a==2 && z==0) vine(h-1,true,true);
+            } else if(rng.nextInt(12)==0) put(1,rng.nextBoolean()?GRAVEL:IRON_ORE);
+        }
+        // Square maintenance stair, the missing last steps of older ruins are buried in sand.
+        int dz=z-radius+3;
+        if(Math.max(a,Math.abs(dz))>2) return;
+        int top=surface-origin.getY();
+        int t=dz==2 ? 2-x : x==-2 ? 6-dz : dz==-2 ? 10+x : 14+dz;
+        for(int y=1;y<=top+1;y++) {
+            if(a<2 && Math.abs(dz)<2) put(y,STONE_BRICKS);
+            else if(kind!=1 && y>top-3) put(y,SANDSTONE);
+            else if((y-t)%16==0) {
+                Direction up=dz==2 ? Direction.WEST : x==-2 ? Direction.NORTH : dz==-2 ? Direction.EAST : Direction.SOUTH;
+                put(y,STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,up));
+            }
+            else put(y,CAVE_AIR);
+        }
+    }
+
+    void tunnel(int x,int z,int[] q) {
+        boolean alongX=q[1]==q[3];
+        int cross=Math.abs(alongX ? z-q[1] : x-q[0]);
+        int along=alongX ? x : z;
+        int start=alongX ? q[0] : q[1], end=alongX ? q[2] : q[3];
+        int distance=Math.abs(along-start);
+        int width=kind>=10 ? 1 : 2;
+        if(cross>width || along<Math.min(start,end) || along>Math.max(start,end)) return;
+        int h=kind>=10 ? 3:4;
+        boolean slopeX=Math.abs(q[7]-q[5])<270;
+        int delta=slopeX ? q[6]-q[4] : q[7]-q[5];
+        int run=slopeX ? x-q[4] : z-q[5];
+        double fraction=delta==0 ? 0 : Math.clamp((Math.abs(run)-110.0)/(Math.abs(delta)-220),0,1);
+        int floor=q[8]+(int)Math.round((q[9]-q[8])*fraction);
+        if(kind==11) floor-=Math.min(8,Math.max(0,distance-3));
+        pos.set(x,floor,z);
+        int y=floor-origin.getY();
+        var rng=new Random(seed ^ x*341873128712L ^ z*132897987541L);
+        boolean frame=distance%7==3 && (kind==5 || kind==9 || rng.nextInt(5)!=0);
+        put(y,rng.nextInt(5)==0 ? GRAVEL : STONE);
+        if(kind==11 && distance>=3 && distance<11)
+            put(y,STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH));
+        for(int j=1;j<=h;j++) {
+            if(frame && (j==h || cross==width)) put(y+j,j==h?STONE_BRICKS:POLISHED_ANDESITE);
+            else put(y+j,CAVE_AIR);
+        }
+        if(frame && cross==0 && kind!=8 && distance%(kind==6 ? 35 : 14)==3) vine(y+h-1,true,true);
+        if(kind==7 && distance%79<3 || kind==8 && distance%13<5)
+            for(int j=1;j<=1+rng.nextInt(h);j++) put(y+j,rng.nextBoolean()?COBBLESTONE:GRAVEL);
+        if(kind==8 && rng.nextInt(8)==0) put(y+2,COBWEB);
+        if(kind>=9 && along==end && cross==width) put(y+1,kind==9 ? CityContent.CABINET.get() : IRON_ORE);
+    }
+}

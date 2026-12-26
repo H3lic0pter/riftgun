@@ -32,7 +32,12 @@ final class ScorchedScenario {
     static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
         var pos = terrain(level);
+        long cityStart=System.nanoTime();
         chamber(level);
+        long cityEnd=System.nanoTime();
+        reservoir(level);
+        System.out.println("Scorched timings city="+(cityEnd-cityStart)/1000000+"ms reservoir="+(System.nanoTime()-cityEnd)/1000000+"ms");
+        passage(level);
         var local = dev.riftgun.scorched.Residents.create(level,false);
         local.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES,11));
         check(!local.canBreed(),"11 berries insufficient");
@@ -148,6 +153,58 @@ final class ScorchedScenario {
         System.out.println("Scorched exposure, immunity, shade, fire and evaporation passed");
     }
 
+    private static void passage(ServerLevel level) {
+        var network=new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed());
+        for(int i=-12;i<12;i++) for(int j=-12;j<12;j++) {
+            var anchor=dev.riftgun.scorched.worldgen.settlement.Network.candidate(level.getSeed(),i,j,48,17,79135268);
+            for(var r:network.routes(anchor,180)) {
+                if(r.condition()>1 || r.a().z()!=r.b().z() || Math.abs(r.a().x()-r.b().x())<240) continue;
+                int seam=Math.floorDiv(Math.min(r.a().x(),r.b().x())+160,96)*96+96;
+                if(seam>=Math.max(r.a().x(),r.b().x())-3) continue;
+                int z=r.a().z();
+                int previous=-1000;
+                for(int dx=2;dx>=-2;dx--) {
+                    var pos=new BlockPos(seam+dx,0,z);
+                    level.getChunkAt(pos);
+                    int floor=-1000;
+                    for(int y=-47;y<=30;y++) {
+                        var p=new BlockPos(seam+dx,y,z);
+                        if(level.getBlockState(p).isSolid() && level.isEmptyBlock(p.above()) && level.isEmptyBlock(p.above(2))) {
+                            floor=y;
+                            break;
+                        }
+                    }
+                    check(floor!= -1000 && (dx==2 || Math.abs(floor-previous)<=1),"Tunnel seam "+pos+" "+r);
+                    previous=floor;
+                }
+                System.out.println("Passage joined in reverse order at "+seam+" "+previous+" "+z);
+                return;
+            }
+        }
+        throw new IllegalStateException("No connected route in test region");
+    }
+
+    private static void reservoir(ServerLevel level) {
+        var placement = new RandomSpreadStructurePlacement(192,64,RandomSpreadType.LINEAR,79135269);
+        var t=placement.getPotentialStructureChunk(level.getSeed(),0,0);
+        var center=new BlockPos(t.getMiddleBlockX(),0,t.getMiddleBlockZ());
+        level.getChunkAt(center);
+        var start=level.structureManager().startsForStructure(t,s->s instanceof dev.riftgun.scorched.worldgen.settlement.Excavation)
+            .stream().flatMap(s->s.getPieces().stream()).filter(p->p.getBoundingBox().maxX()==center.getX()+28).findFirst().orElseThrow();
+        var dig=(dev.riftgun.scorched.worldgen.settlement.DigPiece)start;
+        var o=dig.origin();
+        check(dig.protects(o.above()) && !dig.protects(o.above(22)) && !dig.protects(o.east(22)),"Reservoir volume");
+        check(level.getBlockState(o).is(Blocks.WATER) && level.getBlockState(o.below(4)).is(Blocks.STONE_BRICKS),"Clear basin");
+        for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            for(int i=0;i<6;i++) {
+                var shell=o.relative(direction,22+i).above(3);
+                check(level.getBlockState(shell).isSolid(),"Reservoir shell "+shell);
+            }
+        }
+        for(int i=0;i<6;i++) check(level.getBlockState(o.above(20+i)).isSolid(),"Reservoir cap");
+        System.out.println("Sealed reservoir "+o);
+    }
+
     private static void chamber(ServerLevel level) {
         var placement = new RandomSpreadStructurePlacement(48, 17, RandomSpreadType.LINEAR, 79135268);
         for (int i = 0; i < 8; i++) {
@@ -158,13 +215,43 @@ final class ScorchedScenario {
             var piece = (ChamberPiece) starts.getFirst().getPieces().getFirst();
             var origin = piece.origin();
             var city=piece.plan().city;
+            check(piece.plan().seed==new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed()).layout(
+                new dev.riftgun.scorched.worldgen.settlement.Network.Point(origin.getX(),origin.getZ())),"Network seed mismatch");
             System.out.println("City "+piece.plan().size+" "+piece.plan().state+" homes="+city.homes+" people="+city.people);
             check(!piece.protects(origin.below(7)) && piece.protects(origin.above())==city.occupied,"Protection volume");
             if(city.occupied) {
                 var a=city.plots.getFirst();
                 var bed=origin.offset(a.x(-1,5),city.deck+1,a.z(-1,5));
                 level.getChunkAt(bed);
-                check(level.getBlockState(bed).is(dev.riftgun.scorched.CityContent.BED.get()),"Missing bed "+bed);
+                var state=level.getBlockState(bed);
+                check(state.is(dev.riftgun.scorched.CityContent.BED.get()) && level.getBlockEntity(bed)!=null,"Missing bed "+bed);
+                var click=new net.minecraft.world.phys.BlockHitResult(bed.getCenter(),net.minecraft.core.Direction.UP,bed,false);
+                for (int k=0;k<2;k++) {
+                    var visitor=AcidTest.survivalPlayer(level);
+                    visitor.setPos(bed.getCenter().x,bed.getY(),bed.getCenter().z);
+                    state.useWithoutItem(level,visitor,click);
+                    check(!visitor.isSleeping() && level.getBlockState(bed).equals(state),"Hot bed changed");
+                }
+                var sleeper=dev.riftgun.scorched.Residents.create(level,false);
+                sleeper.startSleeping(bed);
+                check(sleeper.isSleeping() && level.getBlockState(bed).getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED),"Villager sleep");
+                sleeper.stopSleeping();
+                for (var site:city.plots) {
+                    for(int v=-2;v<=1;v++) {
+                        var door=origin.offset(site.x(0,v),city.deck+1,site.z(0,v));
+                        check(level.isEmptyBlock(door) && level.isEmptyBlock(door.above()),"Blocked approach "+door);
+                        check(!level.isEmptyBlock(door.below()),"Missing approach "+door);
+                    }
+                }
+                var farm=city.plots.get(city.homes);
+                var site=origin.offset(farm.x(2,2),city.deck+1,farm.z(2,2));
+                check(level.getBlockState(site).is(dev.riftgun.scorched.CityContent.FARM.get()),"Farm plot");
+                check(net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(level.getBlockState(site))
+                    .orElseThrow().is(net.minecraft.tags.PoiTypeTags.ACQUIRABLE_JOB_SITE),"Farm job");
+                var gate=origin.offset(0,city.deck+1,-city.ring-4);
+                check(level.getBlockState(gate).is(Blocks.IRON_DOOR),"Gate lost");
+                check(level.getBlockState(gate.south().east().above()).is(Blocks.STONE_BUTTON),"Cannot enter");
+                check(level.getBlockState(gate.north().east().above()).is(Blocks.STONE_BUTTON),"Cannot leave");
             }
             var context = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(level);
             var saved = piece.createTag(context);

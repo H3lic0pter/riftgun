@@ -155,6 +155,8 @@ public final class RiftGun {
         var pieces = DeferredRegister.create(Registries.STRUCTURE_PIECE, "riftgun");
         types.register("scorched_settlement", () -> SettlementStructure.TYPE);
         pieces.register("scorched_chamber", () -> SettlementStructure.PIECE);
+        types.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.TYPE);
+        pieces.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.PIECE);
         types.register(modBus);
         pieces.register(modBus);
         EFFECTS.register(modBus);
@@ -198,6 +200,11 @@ public final class RiftGun {
         event.accept(PortalFluids.DIMENSIONAL_BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
         event.accept(dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
+        event.accept(dev.riftgun.scorched.CityContent.BED.get());
+        event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
+        event.accept(dev.riftgun.scorched.CityContent.FARM.get());
+        event.accept(dev.riftgun.scorched.CityContent.PRESS.get());
+        event.accept(dev.riftgun.scorched.CityContent.SORTER.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());
         event.accept(PRIVACY_TERMINAL_ITEM.get());

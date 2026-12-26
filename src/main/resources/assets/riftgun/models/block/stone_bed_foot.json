@@ -3,7 +3,7 @@
   "textures": {
     "particle": "minecraft:block/stone",
     "stone": "minecraft:block/polished_andesite",
-    "mat": "minecraft:block/smooth_sandstone",
+    "mat": "minecraft:block/sandstone_top",
     "pillow": "minecraft:block/white_wool"
   },
   "elements": [

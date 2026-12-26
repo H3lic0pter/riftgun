@@ -26,11 +26,22 @@ public final class CityContent {
     public static final Supplier<VillagerType> TYPE = TYPES.register("scorched", () -> new VillagerType());
     public static final Supplier<Block> BED = block("stone_bed", p -> new BedBlock(DyeColor.WHITE,p.noOcclusion()) {
         @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(
-                net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return null; }
+                net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) { return new StoneBedEntity(pos,state); }
         @Override protected RenderShape getRenderShape(net.minecraft.world.level.block.state.BlockState state) {
             return RenderShape.MODEL;
         }
     });
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES =
+        DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "riftgun");
+    private static final Supplier<BlockEntityType<StoneBedEntity>> BED_ENTITY = ENTITIES.register("stone_bed",
+        () -> new BlockEntityType<>(StoneBedEntity::new, BED.get()));
+
+    private static final class StoneBedEntity extends net.minecraft.world.level.block.entity.BlockEntity {
+        StoneBedEntity(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+            super(BED_ENTITY.get(),pos,state);
+        }
+    }
+
     public static final Supplier<Block> CABINET = block("stone_cabinet", BarrelBlock::new);
     public static final Supplier<Block> FARM = block("berry_table", p -> new BerryTable(p.randomTicks()));
     public static final Supplier<Block> PRESS = block("juice_press", Block::new);
@@ -63,6 +74,7 @@ public final class CityContent {
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
+        ENTITIES.register(bus);
         TYPES.register(bus);
         POIS.register(bus);
         JOBS.register(bus);

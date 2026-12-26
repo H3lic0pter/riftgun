@@ -36,7 +36,7 @@ final class StoneCity {
         this.origin = origin;
         p = plan;
         city = p.city;
-        int style = Math.floorMod(plan.seed, 5);
+        int style = origin.getY() < -24 ? 1 : Math.floorMod(plan.seed, 5);
         stone = new Block[]{STONE_BRICKS, DEEPSLATE_BRICKS, STONE, STONE_BRICKS, TUFF_BRICKS}[style];
         trim = new Block[]{POLISHED_ANDESITE, POLISHED_DEEPSLATE, SMOOTH_SANDSTONE, RED_SANDSTONE, POLISHED_TUFF}[style];
     }
@@ -50,7 +50,11 @@ final class StoneCity {
     void pave(int x, int y, int z, int clear) {
         var c = p.column(x,z);
         int ground = c == null ? y : c.floor();
-        for (int h = ground; h < y; h++) put(x,h,z,h == y-1 ? stone : COBBLESTONE);
+        for (int h = ground; h < y; h++) {
+            int bay = Math.floorMod(Math.min(Math.abs(x),Math.abs(z)), 7);
+            boolean pier = bay == 0 || h == y-1 || (bay == 1 || bay == 6) && h == y-2;
+            put(x,h,z,pier ? trim : stone);
+        }
         put(x,y,z,SMOOTH_STONE);
         for (int h = y+1; h <= Math.max(ground+3, y+clear); h++) put(x,h,z,CAVE_AIR);
     }
@@ -72,6 +76,14 @@ final class StoneCity {
                     pave(x,h,z,5);
                     if (h>0) put(x,h,z,STONE_BRICK_STAIRS.defaultBlockState()
                         .setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH));
+                }
+                if (city.street(x,z) && p.state==ChamberPlan.State.ABANDONED && p.sample(x,z,244)<.45) {
+                    put(x,y,z,MOSSY_STONE_BRICKS);
+                    if (p.sample(x,z,248)<.6) put(x,y+1,z,MOSS_CARPET);
+                }
+                if (city.street(x,z) && p.state==ChamberPlan.State.DEAD && p.sample(x,z,244)<.25) {
+                    put(x,y+1,z,COBBLESTONE);
+                    if(p.sample(x,z,249)<.5) put(x,y+2,z,GRAVEL);
                 }
                 if (a<=2 && z < -r-w && z >= -r-5) pave(x,y,z,4);
             }
@@ -167,12 +179,17 @@ final class StoneCity {
                 if (corner || v==0 && a==2) put(x,y+k,z,k==h-1 ? CHISELED_STONE_BRICKS : trim);
                 else if (edge && !open && !(v==0 && (a==0 && k<=3 || a==1 && k<=2))) {
                     put(x,y+k,z,k==2 && (v==3 || v==6 && a==0) ? IRON_BARS : stone);
-                } else if (v==0 && k==h-1) put(x,y+k,z,stone);
+                } else if (v==0 && k==h-1 && (a!=0 || h>4)) put(x,y+k,z,stone);
             }
             put(x,y+h,z,edge ? trim : stone);
             if (corner || edge && (v+u)%3==0) put(x,y+h+1,z,STONE_BRICK_SLAB);
+            if (v==0 && a==0) put(x,y+h,z,CHISELED_STONE_BRICKS);
+            if (v==0 && a==2 && p.state!=ChamberPlan.State.DEAD) {
+                put(x,y+h+1,z,trim);
+                if (site.index()%2==0) put(x,y+h+2,z,STONE_BRICK_SLAB);
+            }
             if (p.state==ChamberPlan.State.ABANDONED && damage>.6) put(x,y+h+1,z,MOSS_CARPET);
-            if (u==0 && v==2 && p.state!=ChamberPlan.State.DEAD)
+            if (u==0 && v==4 && p.state!=ChamberPlan.State.DEAD)
                 put(x,y+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES,true)
                     .setValue(BlockStateProperties.AGE_25,25));
             if (site.use()==CityPlan.Use.SHRINE && Math.max(a,Math.abs(v-3))==2) put(x,y+1,z,CHISELED_STONE_BRICKS);
@@ -184,7 +201,7 @@ final class StoneCity {
     // A landing at the south edge joins each full turn. Four cardinal corners stay level.
     private void shaft(int surface) {
         int z0=-city.ring-7, base=city.deck;
-        if (!bounds.intersects(origin.getX()-3,origin.getZ()+z0-3,origin.getX()+3,origin.getZ()+z0+3)) return;
+        if (!bounds.intersects(origin.getX()-3,origin.getZ()+z0-3,origin.getX()+3,origin.getZ()+z0+14)) return;
         int top=base+12*Math.max(1,(surface-base+11)/12);
         for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++) {
             int d=Math.max(Math.abs(x),Math.abs(z));
@@ -199,11 +216,11 @@ final class StoneCity {
             int side=z==2 ? 0 : x==2 ? 1 : z==-2 ? 2 : 3;
             int t=new int[]{x,-z,-x,z}[side];
             int index=Math.floorMod(side*4+t,16);
-            boolean landing=Math.abs(t)==2 || index==0;
+            boolean landing=Math.abs(t)==2;
             int rise=index-(index+2)/4;
             var facing=new Direction[]{Direction.EAST,Direction.NORTH,Direction.WEST,Direction.SOUTH}[side];
             for (int h=base+rise;h<=top;h+=12) {
-                put(x,h,z,landing ? SMOOTH_STONE.defaultBlockState() : STONE_BRICK_STAIRS.defaultBlockState()
+                put(x,h,z,landing || h==base ? SMOOTH_STONE.defaultBlockState() : STONE_BRICK_STAIRS.defaultBlockState()
                     .setValue(BlockStateProperties.HORIZONTAL_FACING,facing));
             }
             if (index==0) {
