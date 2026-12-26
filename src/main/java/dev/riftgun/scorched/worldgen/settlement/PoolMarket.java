@@ -33,15 +33,21 @@ final class PoolMarket {
         }
         for(var shop:p.city.shops) {
             int x=city.origin.getX(),z=city.origin.getZ();
-            if(!city.bounds.intersects(x+Math.min(0,shop.x())-2,z+Math.min(0,shop.z())-4,
-                    x+Math.max(0,shop.x())+2,z+Math.max(0,shop.z())+4)) continue;
+            if(!city.bounds.intersects(x+Math.min(0,shop.x())-6,z+Math.min(0,shop.z())-4,
+                    x+Math.max(0,shop.x())+6,z+Math.max(0,shop.z())+4)) continue;
             int[] ground=shop.groundProfile(p);
             approach(shop,ground);
-            if(!city.bounds.intersects(city.origin.getX()+shop.x()-5,city.origin.getZ()+shop.z()-5,
-                    city.origin.getX()+shop.x()+5,city.origin.getZ()+shop.z()+5)) continue;
-            for(int u=-shop.half();u<=shop.half();u++)
-                for(int v=0;v<=shop.depth();v++) stall(shop,u,v,ground[ground.length-1]);
+            buildShop(shop,ground[ground.length-1]);
+            for(var stall:p.city.stalls) if(stall.onLane(shop))
+                buildShop(stall,ground[Math.abs(stall.z())]);
         }
+    }
+
+    private void buildShop(CityPlan.Shop shop,int base) {
+        int x=city.origin.getX()+shop.x(),z=city.origin.getZ()+shop.z();
+        if(!city.bounds.intersects(x-4,z-4,x+4,z+4)) return;
+        for(int u=-shop.half();u<=shop.half();u++)
+            for(int v=0;v<=shop.depth();v++) stall(shop,u,v,base);
     }
 
     private void approach(CityPlan.Shop shop,int[] ground) {
@@ -103,7 +109,7 @@ final class PoolMarket {
             } else city.put(x,base+h+1,z,STONE_BRICK_SLAB);
         }
         if(!active) {
-            if(!dead && wear>.55 && !end && !side) city.put(x,base+1,z,MOSS_CARPET);
+            if(!dead && wear>.55 && v>0 && !end && !side) city.put(x,base+1,z,MOSS_CARPET);
             return;
         }
         if(u==0 && v==1) city.put(x,base+h,z,OCHRE_FROGLIGHT);
@@ -112,6 +118,9 @@ final class PoolMarket {
                 case PRESS -> YELLOW_TERRACOTTA;
                 case FARM -> GREEN_TERRACOTTA;
                 case STORE -> RED_TERRACOTTA;
+                case MINE -> CYAN_TERRACOTTA;
+                case MASON -> POLISHED_ANDESITE;
+                case FORGE -> ORANGE_TERRACOTTA;
                 default -> CHISELED_STONE_BRICKS;
             });
         if(v==1 && Math.abs(u)==1 && !side && s.depth()>2)
@@ -122,6 +131,9 @@ final class PoolMarket {
                 case PRESS -> CityContent.PRESS.get();
                 case STORE -> CityContent.CABINET.get();
                 case FARM -> CityContent.FARM.get();
+                case MASON -> STONECUTTER;
+                case MINE -> CityContent.SORTER.get();
+                case FORGE -> BLAST_FURNACE;
                 default -> SMOOTH_STONE_SLAB;
             } : SMOOTH_STONE_SLAB);
             if(s.use()==CityPlan.Use.FARM || u!=0)

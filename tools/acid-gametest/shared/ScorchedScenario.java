@@ -233,6 +233,27 @@ final class ScorchedScenario {
         System.out.println("Sealed reservoir "+o);
     }
 
+    private static void sideShops(ServerLevel level,ChamberPiece piece) {
+        var city=piece.plan().city;
+        var origin=piece.origin();
+        int checked=0;
+        for(var shop:city.shops) {
+            var ground=shop.groundProfile(piece.plan());
+            for(var stall:city.stalls) if(stall.onLane(shop)) {
+                var entry=origin.offset(stall.x(),ground[Math.abs(stall.z())]+1,stall.z());
+                level.getChunkAt(entry);
+                check(piece.protects(entry) && level.isEmptyBlock(entry) && level.isEmptyBlock(entry.above()),
+                    "Blocked stall "+entry);
+                var landing=entry.offset(-stall.dx(),0,0);
+                check(!level.isEmptyBlock(landing.below()) && level.isEmptyBlock(landing)
+                    && level.isEmptyBlock(landing.above()),"Blocked landing "+landing);
+                checked++;
+            }
+        }
+        check(checked==city.stalls.size(),"Detached shop");
+        System.out.println("Checked side stalls="+checked);
+    }
+
     private static void declining(ServerLevel level) {
         var placement=new RandomSpreadStructurePlacement(Network.CITY_SPACING,Network.CITY_SEPARATION,
             RandomSpreadType.LINEAR,Network.CITY_SALT);
@@ -250,6 +271,7 @@ final class ScorchedScenario {
             check(level.getFluidState(o.offset(0,-drop,pool-1)).isSource(),"Waterfall landing");
             check(level.getFluidState(o.offset(-pool-1,0,0)).isEmpty(),"Dry branch");
             check(level.getFluidState(o.offset(pool+1,-drop,0)).isSource(),"Live branch");
+            sideShops(level,piece);
             int beds=0;
             for(var a:city.plots) {
                 if(a.index()>=city.homes) break;
@@ -285,6 +307,7 @@ final class ScorchedScenario {
             check(piece.plan().seed==new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed()).layout(
                 new dev.riftgun.scorched.worldgen.settlement.Network.Point(origin.getX(),origin.getZ())),"Network seed mismatch");
             System.out.println("City "+piece.plan().size+" "+piece.plan().state+" homes="+city.homes+" people="+city.people);
+            sideShops(level,piece);
             check(!city.shops.isEmpty(),"Expected side terraces in test city");
             for(var shop:city.shops) {
                 int[] ground=shop.groundProfile(piece.plan());

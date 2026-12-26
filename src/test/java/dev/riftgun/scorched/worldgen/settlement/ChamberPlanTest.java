@@ -66,6 +66,14 @@ class ChamberPlanTest {
                     var col=plan.column(shop.x(u,v),shop.z(u,v));
                     if(col!=null) assertTrue(base<=col.floor());
                 }
+                for(var stall:plan.city.stalls) if(stall.onLane(shop)) {
+                    int b=Math.abs(stall.z());
+                    assertEquals(path[b-1],path[b],"Steps in front of stall");
+                    for(int u=-stall.half();u<=stall.half();u++) for(int v=0;v<=stall.depth();v++) {
+                        var col=plan.column(stall.x(u,v),stall.z(u,v));
+                        if(col!=null) assertTrue(path[b]<=col.floor());
+                    }
+                }
                 if(base==0) flat++;
                 else rising++;
             }
@@ -86,11 +94,18 @@ class ChamberPlanTest {
             assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.PRESS));
             assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.FARM));
             var cells=new java.util.HashSet<Integer>();
-            for(var s:c.shops) {
+            if(p.size==ChamberPlan.Size.LARGE) assertTrue(c.stalls.size()>=6);
+            for(var stall:c.stalls)
+                assertEquals(1,c.shops.stream().filter(stall::onLane).count());
+            var buildings=new java.util.ArrayList<>(c.shops);
+            buildings.addAll(c.stalls);
+            for(var s:buildings) {
                 assertTrue(c.poolDistrict(s.x()-s.dx(),s.z()-s.dz(),p.pool));
                 for(int u=-s.half();u<=s.half();u++) for(int v=0;v<=s.depth();v++) {
                     int x=s.x(u,v), z=s.z(u,v);
                     assertTrue(cells.add(x*512+z));
+                    for(var lane:c.shops)
+                        assertFalse(Math.abs(lane.x()-x)<=1 && z*lane.dz()>=2 && z*lane.dz()<Math.abs(lane.z()));
                     assertTrue(Math.abs(x)>=Math.max(c.half+5,c.ring/2));
                     assertTrue(Math.hypot(x,z)>=p.pool+5);
                     assertTrue(Math.max(Math.abs(x),Math.abs(z))<=c.ring-c.half-3);
