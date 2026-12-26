@@ -45,6 +45,27 @@ class ChamberPlanTest {
         assertEquals(84,active);
     }
 
+    @Test void poolMarketKeepsChannelsAndAccessClear() {
+        var seeds=new Random(947);
+        for(int i=0;i<3000;i++) {
+            var p=new ChamberPlan(seeds.nextLong());
+            var c=p.city;
+            assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.PRESS));
+            assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.FARM));
+            var cells=new java.util.HashSet<Integer>();
+            for(var s:c.shops) {
+                assertTrue(c.poolDistrict(s.x()-s.dx(),s.z()-s.dz(),p.pool));
+                for(int u=-s.half();u<=s.half();u++) for(int v=0;v<=s.depth();v++) {
+                    int x=s.x(u,v), z=s.z(u,v);
+                    assertTrue(cells.add(x*512+z));
+                    assertTrue(c.poolDistrict(x,z,p.pool));
+                    assertTrue(Math.hypot(x,z)>p.pool && z!=0 && Math.abs(x)>c.half);
+                    assertFalse(c.street(x,z) || c.crossing(x,z));
+                }
+            }
+        }
+    }
+
     @Test void plotsAndStreetCapacity() {
         Random seeds = new Random(902);
         for (int i=0;i<2000;i++) {

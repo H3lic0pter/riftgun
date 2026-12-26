@@ -142,6 +142,7 @@ final class StoneCity {
                 }
             }
         }
+        new PoolMarket(this).build();
         if (city.occupied) put(3,1,-p.pool-2,BELL);
         for (var site : city.plots) {
             if (!bounds.intersects(origin.getX()+site.x()-7,origin.getZ()+site.z()-7,

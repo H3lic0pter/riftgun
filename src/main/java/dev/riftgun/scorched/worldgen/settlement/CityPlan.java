@@ -20,6 +20,24 @@ public final class CityPlan {
     public final boolean damagedGuard;
     private final int damageStart, collapseStart, stairCount;
     public final List<Plot> plots;
+    public record Shop(int x,int z,int dx,int dz,int half,int depth,Use use) {
+        public int x(int u,int v) { return x+u*dz+v*dx; }
+        public int z(int u,int v) { return z+u*dx+v*dz; }
+    }
+    public final List<Shop> shops;
+    public final int frontage;
+
+    boolean poolDistrict(int x,int z,int pool) {
+        int a=Math.abs(x);
+        if(z>=-pool-2 && z<=-pool-1 && a<=frontage) return true;
+        if(a>pool && a<=pool+2 && Math.abs(z)<=pool) return true;
+        for(var s:shops) {
+            int v=(x-s.x)*s.dx+(z-s.z)*s.dz;
+            int u=(x-s.x)*s.dz+(z-s.z)*s.dx;
+            if(v>=0 && v<=s.depth && Math.abs(u)<=s.half) return true;
+        }
+        return false;
+    }
     public final boolean occupied;
 
     CityPlan(ChamberPlan p) {
@@ -35,6 +53,33 @@ public final class CityPlan {
         pier=ring*2/3;
         pierRadius=Math.max(2,ring/10);
         occupied = p.state.ordinal() < 2;
+        // North row runs out from the stairs. Narrow pillar halls instead put
+        // the press on the west bank, clear of the gallery around each pier.
+        int limit=ring-half-1;
+        if(layout==Layout.CANYON) limit=bridge-2;
+        if(layout==Layout.PILLARS) limit=practicalPierLimit();
+        frontage=Math.max(p.pool+2,Math.min(limit,p.pool+7+size*4));
+        var stores=new ArrayList<Shop>();
+        for(int sign:new int[]{-1,1}) {
+            int start=half+2;
+            boolean northRow=start+2<=limit;
+            for(int i=0;i<=size && start+2<=limit;i++) {
+                int width=start+4<=limit ? 2 : 1;
+                Use use=i==0 ? (sign<0 ? Use.PRESS : Use.FARM) : i==1 ? Use.STORE : Use.MARKET;
+                stores.add(new Shop(sign*(start+width),-p.pool-3,0,-1,width,4,use));
+                start+=2*width+2;
+            }
+            int span=Math.min(p.pool,layout==Layout.PILLARS ? practicalPierLimit() : p.pool);
+            if(p.pool+5<= (layout==Layout.CANYON ? limit : ring-half-1) && span>=3) {
+                int width=span>=5 ? 2 : 1;
+                for(int bank:new int[]{-1,1}) {
+                    Use use=Use.MARKET;
+                    if(bank<0) use=sign>0 ? Use.FARM : northRow ? Use.STORE : Use.PRESS;
+                    stores.add(new Shop(sign*(p.pool+3),bank*(width+1),sign,0,width,2,use));
+                }
+            }
+        }
+        shops=List.copyOf(stores);
         var rng = new Random(p.seed ^ 0x75534dL);
         var sites = new ArrayList<Plot>();
         for (int t = 7; t <= ring - 4; t += 8) {
@@ -87,6 +132,8 @@ public final class CityPlan {
         }
         plots = List.copyOf(result);
     }
+
+    private int practicalPierLimit() { return pier-pierRadius-3; }
 
     public Home home(int index) {
         if (index<livedIn) return Home.LIVED_IN;

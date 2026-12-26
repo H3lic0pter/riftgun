@@ -285,6 +285,15 @@ final class ScorchedScenario {
             check(piece.plan().seed==new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed()).layout(
                 new dev.riftgun.scorched.worldgen.settlement.Network.Point(origin.getX(),origin.getZ())),"Network seed mismatch");
             System.out.println("City "+piece.plan().size+" "+piece.plan().state+" homes="+city.homes+" people="+city.people);
+            for(var shop:city.shops) {
+                var door=origin.offset(shop.x(),1,shop.z());
+                level.getChunkAt(door);
+                check(piece.protects(door) && level.isEmptyBlock(door) && level.isEmptyBlock(door.above()),"Pool shop entrance "+door);
+                var counter=door.offset(shop.dx()*shop.depth()/2,0,shop.dz()*shop.depth()/2);
+                level.getChunkAt(counter);
+                if(shop.use()==dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.PRESS)
+                    check(level.getBlockState(counter).is(dev.riftgun.scorched.CityContent.PRESS.get()),"Pool press "+counter);
+            }
             check(!piece.protects(origin.below(7)) && piece.protects(origin.above())==city.occupied,"Protection volume");
             if(city.occupied) {
                 var a=city.plots.getFirst();
