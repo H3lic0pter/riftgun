@@ -32,25 +32,29 @@ final class PoolMarket {
             }
         }
         for(var shop:p.city.shops) {
-            approach(shop);
+            int x=city.origin.getX(),z=city.origin.getZ();
+            if(!city.bounds.intersects(x+Math.min(0,shop.x())-2,z+Math.min(0,shop.z())-4,
+                    x+Math.max(0,shop.x())+2,z+Math.max(0,shop.z())+4)) continue;
+            int[] ground=shop.groundProfile(p);
+            approach(shop,ground);
             if(!city.bounds.intersects(city.origin.getX()+shop.x()-5,city.origin.getZ()+shop.z()-5,
                     city.origin.getX()+shop.x()+5,city.origin.getZ()+shop.z()+5)) continue;
             for(int u=-shop.half();u<=shop.half();u++)
-                for(int v=0;v<=shop.depth();v++) stall(shop,u,v);
+                for(int v=0;v<=shop.depth();v++) stall(shop,u,v,ground[ground.length-1]);
         }
     }
 
-    private void approach(CityPlan.Shop shop) {
+    private void approach(CityPlan.Shop shop,int[] ground) {
         int side=Integer.signum(shop.x()), bank=shop.dz();
         int stop=Math.abs(shop.z());
         for(int i=p.pool+3;i<Math.abs(shop.x());i++) path(side*i,bank*2);
         for(int b=2;b<stop;b++) {
-            int y=Math.clamp(b-(stop-2-shop.level()),0,shop.level());
+            int y=ground[b];
             for(int u=-1;u<=1;u++) {
                 int x=shop.x()+u,z=bank*b;
                 if(!city.bounds.isInside(city.origin.offset(x,y,z))) continue;
                 city.pave(x,y,z,3);
-                if(y>0 && b<stop-1) city.put(x,y,z,STONE_BRICK_STAIRS.defaultBlockState()
+                if(y>ground[b-1]) city.put(x,y,z,STONE_BRICK_STAIRS.defaultBlockState()
                     .setValue(BlockStateProperties.HORIZONTAL_FACING,bank<0 ? Direction.NORTH : Direction.SOUTH));
                 else if(u!=0 && p.city.occupied && b%5==2) city.put(x,y,z,OCHRE_FROGLIGHT);
             }
@@ -66,8 +70,8 @@ final class PoolMarket {
         else if(n%2==0) city.put(x,0,z,p.city.occupied ? city.trim : MOSSY_STONE_BRICKS);
     }
 
-    private void stall(CityPlan.Shop s,int u,int v) {
-        int x=s.x(u,v), z=s.z(u,v), base=s.level();
+    private void stall(CityPlan.Shop s,int u,int v,int base) {
+        int x=s.x(u,v), z=s.z(u,v);
         if(!city.bounds.isInside(city.origin.offset(x,0,z))) return;
         boolean side=Math.abs(u)==s.half(), end=v==s.depth();
         int h=s.half()==1 || s.use()==CityPlan.Use.MARKET || s.use()==CityPlan.Use.STORE ? 4 : 5;

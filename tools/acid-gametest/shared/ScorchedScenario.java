@@ -287,18 +287,18 @@ final class ScorchedScenario {
             System.out.println("City "+piece.plan().size+" "+piece.plan().state+" homes="+city.homes+" people="+city.people);
             check(!city.shops.isEmpty(),"Expected side terraces in test city");
             for(var shop:city.shops) {
+                int[] ground=shop.groundProfile(piece.plan());
                 int last=0;
                 for(int b=2;b<Math.abs(shop.z());b++) {
-                    int h=Math.clamp(b-(Math.abs(shop.z())-2-shop.level()),0,shop.level());
+                    int h=ground[b];
                     var step=origin.offset(shop.x(),h,shop.dz()*b);
                     level.getChunkAt(step);
                     check(!level.isEmptyBlock(step) && level.isEmptyBlock(step.above())
                         && level.isEmptyBlock(step.above(2)),"Blocked terrace approach "+step);
-                    if(h>last) check(level.getBlockState(step).is(Blocks.STONE_BRICK_STAIRS),"Missing stair "+step);
+                    check(level.getBlockState(step).is(Blocks.STONE_BRICK_STAIRS)==(h>last),"Unexpected path slope "+step);
                     last=h;
                 }
-                check(last==shop.level(),"Terrace height mismatch");
-                var door=origin.offset(shop.x(),shop.level()+1,shop.z());
+                var door=origin.offset(shop.x(),last+1,shop.z());
                 level.getChunkAt(door);
                 check(piece.protects(door) && level.isEmptyBlock(door) && level.isEmptyBlock(door.above()),"Pool shop entrance "+door);
                 var counter=door.offset(shop.dx()*shop.depth()/2,0,shop.dz()*shop.depth()/2);

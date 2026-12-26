@@ -45,6 +45,34 @@ class ChamberPlanTest {
         assertEquals(84,active);
     }
 
+    @Test void marketNeverBuildsAboveTheExistingGround() {
+        var seeds=new Random(178);
+        int flat=0, rising=0;
+        for(int i=0;i<1000;i++) {
+            var plan=new ChamberPlan(seeds.nextLong());
+            for(var shop:plan.city.shops) {
+                var path=shop.groundProfile(plan);
+                int base=path[path.length-1];
+                assertEquals(0,path[2]);
+                assertEquals(base,path[path.length-2]);
+                for(int b=2;b<path.length;b++) {
+                    assertTrue(path[b]>=path[b-1] && path[b]<=path[b-1]+1);
+                    for(int u=-1;u<=1;u++) {
+                        var col=plan.column(shop.x()+u,shop.dz()*b);
+                        if(col!=null) assertTrue(path[b]<=col.floor());
+                    }
+                }
+                for(int u=-shop.half();u<=shop.half();u++) for(int v=0;v<=shop.depth();v++) {
+                    var col=plan.column(shop.x(u,v),shop.z(u,v));
+                    if(col!=null) assertTrue(base<=col.floor());
+                }
+                if(base==0) flat++;
+                else rising++;
+            }
+        }
+        assertTrue(flat>0 && rising>0);
+    }
+
     @Test void poolMarketKeepsChannelsAndAccessClear() {
         var seeds=new Random(947);
         for(int i=0;i<3000;i++) {

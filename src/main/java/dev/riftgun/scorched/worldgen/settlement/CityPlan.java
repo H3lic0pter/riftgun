@@ -20,13 +20,37 @@ public final class CityPlan {
     public final boolean damagedGuard;
     private final int damageStart, collapseStart, stairCount;
     public final List<Plot> plots;
-    public record Shop(int x,int z,int dx,int dz,int half,int depth,int level,Use use) {
+    public record Shop(int x,int z,int dx,int dz,int half,int depth,Use use) {
         public int x(int u,int v) { return x+u*dz+v*dx; }
         public int z(int u,int v) { return z+u*dx+v*dz; }
+
+        // Index by distance from the channel. Cut into existing ledges only:
+        // no part of the shop, landing or approach needs a raised foundation.
+        public int[] groundProfile(ChamberPlan plan) {
+            int stop=Math.abs(z);
+            int[] ground=new int[stop];
+            int cap=stop-4;
+            for(int u=-half;u<=half;u++) for(int v=0;v<=depth;v++) {
+                var col=plan.column(x(u,v),z(u,v));
+                if(col!=null) cap=Math.min(cap,Math.min(col.floor(),col.roof()-8));
+            }
+            // A later low spot limits all earlier steps. Keep the last tile
+            // flat so the full doorway and the landing share the same floor.
+            for(int b=stop-1;b>=3;b--) {
+                for(int u=-1;u<=1;u++) {
+                    var col=plan.column(x+u,b*dz);
+                    if(col!=null) cap=Math.min(cap,col.floor());
+                }
+                ground[b]=Math.max(0,cap);
+            }
+            for(int b=3;b<stop;b++)
+                ground[b]=Math.min(ground[b],ground[b-1]+(b==stop-1 ? 0 : 1));
+            return ground;
+        }
     }
     public final List<Shop> shops;
     // The lower promenade ends at the two banks. Side paths follow the
-    // channels, then turn up a short flight to each outlying terrace.
+    // channels, then follow the ground to the outlying shops.
     boolean poolDistrict(int x,int z,int pool) {
         int a=Math.abs(x);
         if(z>=-pool-2 && z<=-pool-1 && a<=pool+2) return true;
@@ -52,8 +76,7 @@ public final class CityPlan {
                     if(a<p.pool+4 || Math.hypot(a-width,b)<p.pool+5) continue;
                     if(layout==Layout.CANYON && Math.abs(a-bridge)<=width+1) continue;
                     if(layout==Layout.PILLARS && b+depth>=pier-pierRadius-2) continue;
-                    int rise=Math.min(Math.max(0,b-4),Math.max(1,deck/2));
-                    return new Shop(side*a,bank*b,0,bank,width,depth,rise,use);
+                    return new Shop(side*a,bank*b,0,bank,width,depth,use);
                 }
             }
         }
