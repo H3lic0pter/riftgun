@@ -8,7 +8,7 @@ import java.nio.file.Path;
 class CityMap {
     public static void main(String[] args) throws Exception {
         long seed=345903;
-        var point=Network.candidate(seed,0,0,48,17,79135268);
+        var point=Network.candidate(seed,2,0,Network.CITY_SPACING,Network.CITY_SEPARATION,Network.CITY_SALT);
         var p=new ChamberPlan(new Network(seed).layout(point));
         var city=p.city;
         var svg=new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-51 -52 102 104'>");

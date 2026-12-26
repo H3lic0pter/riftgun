@@ -31,94 +31,96 @@ public class ScorchedCapture {
         if(!started && mc.screen instanceof TitleScreen && mc.getOverlay()==null && ticks>30){
             started=true;
             mc.options.renderDistance().set(7);
-            if (new java.io.File(mc.gameDirectory,"saves/city-verify/level.dat").isFile()) {
+            if (new java.io.File(mc.gameDirectory,"saves/districts-v2/level.dat").isFile()) {
                 reload=true;
-                mc.createWorldOpenFlows().openWorld("city-verify",mc::stop);
+                mc.createWorldOpenFlows().openWorld("districts-v2",mc::stop);
                 return;
             }
-            mc.createWorldOpenFlows().createFreshLevel("city-verify",
+            mc.createWorldOpenFlows().createFreshLevel("districts-v2",
                  MinecraftServer.DEMO_SETTINGS.withGameType(GameType.SPECTATOR),
                  new WorldOptions(345903L,true,false),WorldPresets::createNormalWorldDimensions,mc.screen);
             return;
         }
         if(busy || mc.player==null || mc.screen!=null || mc.getSingleplayerServer()==null)return;
         mc.options.hideGui=true;
-        if(stage==0 || (stage<11 && ticks>=(stage==1 || stage==2 ? 325 : stage>=6 ? 160 : 55))){
+        if(stage==0 || (stage<12 && ticks>=(stage==1 || stage==2 ? 300 : 180))){
             if(stage!=0 && !reload) Screenshot.grab(mc.gameDirectory,"shot-"+stage+".png",mc.getMainRenderTarget(), message -> {});
             ticks=0;stage++;
-            if(stage==11)return;
+            if(stage==12)return;
             busy=true;
             var server=mc.getSingleplayerServer();
             server.execute(()->{
                 var level=server.getLevel(ScorchedWorld.KEY);
                 var p=server.getPlayerList().getPlayers().getFirst();
-                if(stage==2 || stage==3 || stage==6 || stage==10) {
-                    var residents=level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
-                        new net.minecraft.world.phys.AABB(-45,-50,380,110,30,530));
-                    System.out.println("QA metrics stage="+stage+" residents="+residents.size()
-                        +" working="+residents.stream().filter(r->r.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.JOB_SITE)).count()
-                        +" home="+residents.stream().filter(r->r.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.HOME)).count()
-                        +" asleep="+residents.stream().filter(r->r.isSleeping()).count()
-                        +" mean_ms="+server.getAverageTickTimeNanos()/1e6+" chunks="+level.getChunkSource().getLoadedChunksCount()
-                        +" pendingFluid="+level.getFluidTicks().count()+" heapMiB="+(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576);
-                }
-                if(reload && stage==2) {
-                    int cabinets=0, loot=0;
-                    for (int x:new int[]{8815,8833}) for(int z=156;z<=180;z+=4) {
-                        var grave=new BlockPos(x,-7,z);
-                        level.getChunkAt(grave);
-                        if(level.getBlockEntity(grave) instanceof net.minecraft.world.Container box) {
-                            cabinets++;
-                            if (!box.isEmpty()) loot++;
-                        }
+                if (stage>1) {
+                    var box=new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(90);
+                    var residents=level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,box);
+                    System.out.println("QA dwellers="+residents.size()+" homes="+residents.stream().filter(r->
+                        r.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.HOME)).count()
+                        +" fluidQueue="+level.getFluidTicks().count()+" ms="+server.getAverageTickTimeNanos()/1e6);
+                    if (reload) {
+                        stage=12;
+                        busy=false;
+                        return;
                     }
-                    System.out.println("QA tomb cabinets="+cabinets+" withLoot="+loot);
-                    System.out.println("QA reload fruit="+level.getBlockState(new BlockPos(24,-18,456))
-                        +" cabinet="+level.getBlockEntity(new BlockPos(50,-9,462))
-                        +" reservoir="+level.getBlockState(new BlockPos(2008,-8,56)));
-                    stage=11;
-                    busy=false;
-                    return;
                 }
-                long time=stage==2 ? 18000L : 6000L;
-                server.overworld().setDayTime(time);
-                int spacing=stage==8?192:stage==10?34:48;
-                int salt=stage==8?79135269:stage==10?79135271:79135268;
-                var placement=new RandomSpreadStructurePlacement(spacing,spacing==192?64:spacing==34?12:17,RandomSpreadType.LINEAR,salt);
-                var network=new Network(level.getSeed());
-                for(int i=stage==10?16:0;i<300;i++){
+                server.overworld().setDayTime(6000L);
+                int[] regions={0,2,1,27,31,4,0,24,9,0,0,0};
+                int spacing=switch(stage) {
+                    case 9 -> 192;
+                    case 10 -> Network.CAMP_SPACING;
+                    case 11 -> Network.RUIN_SPACING;
+                    default -> Network.CITY_SPACING;
+                };
+                int separation=switch(stage) {
+                    case 9 -> 64;
+                    case 10 -> Network.CAMP_SEPARATION;
+                    case 11 -> Network.RUIN_SEPARATION;
+                    default -> Network.CITY_SEPARATION;
+                };
+                int salt=switch(stage) {
+                    case 9 -> 79135269;
+                    case 10 -> Network.CAMP_SALT;
+                    case 11 -> Network.RUIN_SALT;
+                    default -> Network.CITY_SALT;
+                };
+                var placement=new RandomSpreadStructurePlacement(spacing,separation,RandomSpreadType.LINEAR,salt);
+                boolean found=false;
+                for(int i=regions[stage];i<regions[stage]+60;i++){
                     var t=placement.getPotentialStructureChunk(level.getSeed(),i*spacing,0);
-                    var point=new Network.Point(t.getMiddleBlockX(),t.getMiddleBlockZ());
-                    var plan=new ChamberPlan(network.layout(point));
-                    if(spacing==48 && (stage==6 ? plan.state.ordinal()!=2 : stage==7 ? plan.state.ordinal()!=3 :
-                         plan.state.ordinal()!=0 || plan.size.ordinal()!=1))continue;
-
-                    level.getChunkAt(new BlockPos(point.x(),0,point.z()));
-                    var starts=level.structureManager().startsForStructure(t,s->spacing==48 ? s instanceof SettlementStructure : s instanceof Excavation);
+                    level.getChunkAt(new BlockPos(t.getMiddleBlockX(),0,t.getMiddleBlockZ()));
+                    var starts=level.structureManager().startsForStructure(t,s->stage<=8 ? s instanceof SettlementStructure : s instanceof Excavation);
                     if(starts.isEmpty())continue;
                     var piece=starts.getFirst().getPieces().getFirst();
                     var o=piece instanceof ChamberPiece chamber ? chamber.origin() : ((DigPiece)piece).origin();
-                    if(spacing==34 && piece.getBoundingBox().maxX()-o.getX()!=20)continue;
-                    double x=.5,y=plan.city.deck+1.01,z=-plan.city.ring+.5;
+                    double x=.5,y=4,z=-10;
                     float yaw=0,pitch=12;
-                    if(stage==1 || stage==6 || stage==7){y+=5;z+=3;}
-                    if(stage==2){z=-plan.pool-1.5;y=2;pitch=-14;}
-                    if(stage==3 || stage==4 || stage==5){
-                        var a=stage==5?plan.city.plots.get(plan.city.homes):plan.city.plots.get(0);
-                        int v=stage==4?1:-3;
-                        x=a.x(0,v)+.5;z=a.z(0,v)+.5;
-                        yaw=a.dx()==1?-90:a.dx()==-1?90:a.dz()==1?0:180;
-                        pitch=stage==4?14:-7;
+                    if (piece instanceof ChamberPiece chamber) {
+                        var plan=chamber.plan();
+                        var c=plan.city;
+                        System.out.println("QA "+c.layout+" "+plan.state+" target="+c.people+" beds="+(2*c.livedIn));
+                        y=c.deck+5;
+                        z=-c.ring+4.5;
+                        if(stage==2) { x=c.ring-4; z=1; yaw=90; pitch=15; }
+                        if(stage==3) { x=-c.ring+5; yaw=-43; pitch=10; }
+                        if(stage==4) { x=c.pier-1; z=-c.ring+3; yaw=20; }
+                        if(stage==5 || stage==8) { x=8; y=c.deck+1; z=-plan.pool; yaw=27; pitch=2; }
+                        if(stage==6) { y=c.deck+2; z=-c.ring+.5; yaw=c.plots.get(0).x()>0?-104:104; pitch=10; }
+                    } else {
+                        var dig=(DigPiece)piece;
+                        if(stage==9) { if(!dig.protects(o))continue; z=-10; y=5; pitch=29; }
+                        if(stage==10) { if(!dig.protects(o.above()))continue; x=-3; y=1; z=1; yaw=-130; }
+                        if(stage==11) { if(piece.getBoundingBox().maxX()-o.getX()!=30)continue; x=-3; z=-18; y=7; pitch=19; }
                     }
-                    if(stage==8){z=-13;y=3;pitch=7;}
-                    if(stage==9){x=plan.radius+7;z=.5;y=plan.city.deck+1.01;yaw=-90;pitch=0;}
-                    if(stage==10){x=4.5;y=1;z=-6;pitch=10;yaw=-54;}
-                    System.out.println("QA stage "+stage+" "+o+" "+plan.size+" "+plan.state+" actual "+(o.getX()+x)+" "+(o.getY()+y)+" "+(o.getZ()+z));
-                    p.teleportTo(level,o.getX()+x,o.getY()+y,o.getZ()+z,yaw,pitch);break;
+                    System.out.println("QA stage "+stage+" center "+o+" eye "+(o.getX()+x)+" "+(o.getY()+y)+" "+(o.getZ()+z));
+                    p.teleportTo(level,o.getX()+x,o.getY()+y,o.getZ()+z,yaw,pitch);
+                    found=true;
+                    break;
                 }
+                if(!found) throw new IllegalStateException("No fixture for "+stage);
                 busy=false;
             });
         }
-        if(stage==11 && ticks>25)mc.stop();
+        if(stage==12 && ticks>25)mc.stop();
     }
 }

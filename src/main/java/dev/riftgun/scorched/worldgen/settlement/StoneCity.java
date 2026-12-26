@@ -67,7 +67,7 @@ final class StoneCity {
         int a=Math.abs(x), b=Math.abs(z);
         // Only break the inner railing at the stairs and the aqueduct.
         return city.street(x,z) && Math.max(a,b)==city.ring-city.half
-            && !(z<0 && a<=city.half);
+            && !(z<0 && a<=city.half) && !city.crossing(x,z);
     }
 
     private BlockState railState(int x, int z, boolean lamp) {
@@ -83,15 +83,23 @@ final class StoneCity {
     }
 
     void build(int surface) {
-        int r = city.ring, w = city.half, y = city.deck;
+        int r = city.ring, w = city.half;
         for (int x = bounds.minX()-origin.getX(); x <= bounds.maxX()-origin.getX(); x++) {
             for (int z = bounds.minZ()-origin.getZ(); z <= bounds.maxZ()-origin.getZ(); z++) {
                 int a = Math.abs(x), b = Math.abs(z);
+                int y = city.roadHeight(z);
+                if (city.crossing(x,z) && !city.street(x,z)) gallery(x,z,y);
+                if (city.layout==CityPlan.Layout.TWIN && b==p.pool+1 && z>0 && a==5) {
+                    for(int k=0;k<=(p.tiers-1)*p.step+6;k++)
+                        put(x,k,z,city.occupied && k%5==2 ? OCHRE_FROGLIGHT : trim);
+                }
                 if (city.street(x,z)) {
                     pave(x,y,z,4);
                     int along = Math.min(a,b);
                     if (city.occupied && Math.max(a,b)==r && (along%5==0 || along==r))
                         put(x,y,z,OCHRE_FROGLIGHT);
+                    if (y>city.roadHeight(z-1)) put(x,y,z,STONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH));
                     if (railing(x,z)) {
                         boolean lamp=along%6==3 && city.occupied;
                         put(x,y+1,z,railState(x,z,lamp));
@@ -114,7 +122,12 @@ final class StoneCity {
                 }
                 if (city.street(x,z) && p.state==ChamberPlan.State.ABANDONED && p.sample(x,z,244)<.45) {
                     put(x,y,z,MOSSY_STONE_BRICKS);
-                    if (p.sample(x,z,248)<.6) put(x,y+1,z,MOSS_CARPET);
+                    if (!railing(x,z) && p.sample(x,z,248)<.6) put(x,y+1,z,MOSS_CARPET);
+                }
+                if (p.state==ChamberPlan.State.ABANDONED && city.street(x,z)
+                        && a==r && b>=4 && b<=r/2) {
+                    put(x,y-1,z,MOSSY_STONE_BRICKS);
+                    put(x,y,z,dev.riftgun.scorched.fluid.GlowJuice.BLOCK.get());
                 }
                 if (city.street(x,z) && p.state==ChamberPlan.State.DEAD && p.sample(x,z,244)<.25) {
                     put(x,y+1,z,COBBLESTONE);
@@ -137,7 +150,9 @@ final class StoneCity {
             furnish(site);
         }
         if (city.occupied) {
-            int n = p.state==ChamberPlan.State.DECLINING ? 0 : 1+p.size.ordinal();
+            int y=city.deck;
+            int n = city.declining ? (city.damagedGuard ? 1 : 0) : 1+p.size.ordinal();
+            if (city.declining && n==0) spawn(5,y+1,-r,1);
             for(int i=0;i<n;i++) {
                 // Leave both the shaft landing and the central flight open.
                 int guardX = i==0 ? -6 : i==1 ? 6 : -12;
@@ -146,6 +161,27 @@ final class StoneCity {
             }
         }
         shaft(surface);
+    }
+
+    private void gallery(int x,int z,int y) {
+        // Suspended spans retain the channels below. Clear any intersecting vines.
+        int offset=Math.abs(Math.abs(x)-city.bridge);
+        boolean canyon=city.layout==CityPlan.Layout.CANYON;
+        var c=p.column(x,z);
+        int ground=c==null ? 0 : c.floor();
+        if (canyon && Math.abs(z)>p.pool+2) ground=0;
+        if (canyon && Math.abs(z)<=p.pool+2) {
+            int lip=Math.max(0,Math.abs(z)-p.pool+1);
+            for(int k=2;k<y-lip;k++) put(x,k,z,CAVE_AIR);
+            for(int k=y-lip;k<y;k++) put(x,k,z,trim);
+        } else if (!canyon && Math.abs(x)==city.pier+city.pierRadius+1 && Math.abs(z)==city.pier)
+            for(int k=0;k<y;k++) put(x,k,z,trim);
+        put(x,y,z,city.occupied && (Math.abs(x)+Math.abs(z))%5==0 ? OCHRE_FROGLIGHT : stone);
+        for(int k=y+1;k<=Math.max(y+4,ground+2);k++) put(x,k,z,CAVE_AIR);
+        if (canyon && offset==1) put(x,y+1,z,STONE_BRICK_WALL.defaultBlockState()
+            .setValue(BlockStateProperties.NORTH_WALL,WallSide.LOW)
+            .setValue(BlockStateProperties.SOUTH_WALL,WallSide.LOW)
+            .setValue(BlockStateProperties.UP,false));
     }
 
     private void spawn(int x, int y, int z, int kind) {
@@ -161,24 +197,29 @@ final class StoneCity {
             default -> Residents.create(level.getLevel(),kind==3);
         };
         mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        if (kind==0 && city.damagedGuard)
+            mob.setHealth(mob.getMaxHealth()*(float)(.3+.3*p.sample(0,0,707)));
         mob.setPersistenceRequired();
         level.addFreshEntity(mob);
     }
 
     private void furnish(CityPlan.Plot s) {
-        int y=city.deck+1;
+        int y=city.roadHeight(s.z())+1;
         if (s.use()==CityPlan.Use.HOUSE) {
+            if (city.declining && city.home(s.index())!=CityPlan.Home.LIVED_IN) return;
             var facing=s.dx()==1 ? Direction.EAST : s.dx()==-1 ? Direction.WEST : s.dz()==1 ? Direction.SOUTH : Direction.NORTH;
             for (int u : new int[]{-1,1}) {
                 if (!city.occupied && p.sample(s.x(),u,24)<.6) continue;
                 for(int v=4;v<=5;v++) put(s.x(u,v),y,s.z(u,v),CityContent.BED.get().defaultBlockState()
                     .setValue(BedBlock.PART,v==5 ? BedPart.HEAD : BedPart.FOOT).setValue(BedBlock.FACING,facing));
-                int person=s.index()+(u==1 ? city.homes : 0);
+                int person=s.index()+(u==1 ? city.livedIn : 0);
                 if (person<city.people) spawn(s.x(u,2),y,s.z(u,2),person%7==5 ? 3 : 2);
             }
             put(s.x(1,1),y,s.z(1,1),CityContent.CABINET.get());
             return;
         }
+        // Keep job sites in the surviving block so workers stay near their beds.
+        if (city.declining && s.index()>=city.homes+3) return;
         if (s.use()==CityPlan.Use.FARM) {
             for(int u:new int[]{-2,2}) for(int v=1;v<=5;v++) {
                 int x=s.x(u,v),z=s.z(u,v);
@@ -201,8 +242,10 @@ final class StoneCity {
     }
 
     private void building(CityPlan.Plot site) {
-        int y = city.deck;
+        int y = city.roadHeight(site.z());
         boolean home = site.use()==CityPlan.Use.HOUSE;
+        var condition=city.declining && home ? city.home(site.index()) : CityPlan.Home.LIVED_IN;
+        boolean maintained=condition==CityPlan.Home.LIVED_IN;
         boolean open = switch(site.use()) { case FARM, MARKET, SHRINE, HALL -> true; default -> false; };
         int h = open ? 6 : home ? 4 + site.index()%2 : 5;
         int w = home && site.index()%3==0 ? 2 : 3;
@@ -212,7 +255,8 @@ final class StoneCity {
             int a=Math.abs(u);
             pave(x,y,z,h+1);
             double damage=p.sample(x,z,108);
-            if (!city.occupied && damage < (p.state==ChamberPlan.State.DEAD ? .47 : .12)) {
+            if ((condition==CityPlan.Home.COLLAPSED && (v>=3 || damage<.22)) ||
+                !city.occupied && damage < (p.state==ChamberPlan.State.DEAD ? .47 : .12)) {
                 for (int k=1;k<=1+(int)(p.sample(x,z,81)*3);k++) put(x,y+k,z,k==1 ? COBBLESTONE : CRACKED_STONE_BRICKS);
                 continue;
             }
@@ -227,7 +271,12 @@ final class StoneCity {
             put(x,y+h,z,edge ? trim : stone);
             if (corner || edge && (v+u)%3==0) put(x,y+h+1,z,STONE_BRICK_SLAB);
             if (v==0 && a==0) put(x,y+h,z,CHISELED_STONE_BRICKS);
-            if (city.occupied) {
+            if (condition==CityPlan.Home.WORN && edge && v>0 && damage<.40) {
+                put(x,y+1,z,MOSSY_STONE_BRICKS);
+                put(x,y+2,z,damage<.12 ? CAVE_AIR : CRACKED_STONE_BRICKS);
+                if (damage<.15) put(x,y+h,z,CAVE_AIR);
+            }
+            if (city.occupied && maintained) {
                 if (v==0 && a==2) put(x,y+2,z,OCHRE_FROGLIGHT);
                 if (v==3 && a==0) put(x,y+h,z,OCHRE_FROGLIGHT);
                 if (!home && v==5 && a==0) put(x,y,z,OCHRE_FROGLIGHT);
@@ -237,9 +286,15 @@ final class StoneCity {
                 if (site.index()%2==0) put(x,y+h+2,z,STONE_BRICK_SLAB);
             }
             if (p.state==ChamberPlan.State.ABANDONED && damage>.6) put(x,y+h+1,z,MOSS_CARPET);
-            if (u==0 && v==4 && p.state!=ChamberPlan.State.DEAD)
+            if (u==0 && v==4 && maintained && p.state!=ChamberPlan.State.DEAD)
                 put(x,y+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES,true)
                     .setValue(BlockStateProperties.AGE_25,25));
+            if (p.state==ChamberPlan.State.ABANDONED && !edge && damage>.65) {
+                for(int k=1;k<h-1;k++) put(x,y+h-k,z,CAVE_VINES_PLANT.defaultBlockState()
+                    .setValue(BlockStateProperties.BERRIES,k%2==0));
+                put(x,y+2,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES,true)
+                    .setValue(BlockStateProperties.AGE_25,25));
+            }
             if (site.use()==CityPlan.Use.SHRINE && Math.max(a,Math.abs(v-3))==2) put(x,y+1,z,CHISELED_STONE_BRICKS);
             if (site.use()==CityPlan.Use.MARKET && a==2 && v>=2 && v<=4) put(x,y+1,z,SMOOTH_STONE_SLAB);
             if (v==5 && u==-1 && !home) put(x,y+1,z,FLOWER_POT);

@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 final class ChamberGarden {
     private final ChamberPlan plan;
     private final int base;
-    private final int head, intake, width, channelEnd;
+    private final int head, intake, width, channelEnd, drop;
     private final boolean dry, overgrown;
     private final BlockState juice;
 
@@ -23,14 +23,26 @@ final class ChamberGarden {
         juice = dry ? Blocks.CAVE_AIR.defaultBlockState() : GlowJuice.BLOCK.get().defaultBlockState();
         head = (plan.tiers - 1) * plan.step + 3;
         intake = (int) (plan.radius * 0.56);
-        width = plan.size == ChamberPlan.Size.SMALL ? 0 : 1;
+        width = plan.city.declining || plan.size == ChamberPlan.Size.SMALL ? 0 : 1;
+        drop = plan.city.declining ? (plan.pool>=5 ? 2 : 1) : 0;
         channelEnd = (int) (plan.radius * 0.34);
+    }
+
+    // Each tier ends with a vertical sheet. Channel sidewalls follow the same profile.
+    private int channelHeight(int z) {
+        if (plan.city.layout!=CityPlan.Layout.TERRACES || plan.city.declining) return head;
+        int span=intake-3-plan.pool;
+        if (span<3) return head;
+        int steps=Math.min(3,span/3);
+        int tier=Math.clamp((z-plan.pool)*(steps+1)/span,0,steps);
+        return head-(steps-tier)*Math.max(1,(head-3)/(steps+1));
     }
 
     void decorate(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int floor, int roof) {
         double distance = Math.hypot(x, z);
         int ax = Math.abs(x), az = Math.abs(z);
-        boolean pool = distance <= plan.pool;
+        int channel=channelHeight(z);
+        boolean pool = distance <= plan.pool || (overgrown && distance<plan.pool+2+plan.sample(x,z,932)*2);
         boolean culvert = az == 0 && ax <= channelEnd;
         boolean rim = distance < plan.pool + 1.2 || az <= 1 && ax <= channelEnd + 1;
         BlockState brick = (dry || overgrown) && plan.sample(x, z, 31) < 0.4
@@ -39,9 +51,14 @@ final class ChamberGarden {
 
         if (pool || culvert || rim) {
             // Shallow ledges at the edge lead out of the basin. Carve through terrace lips.
-            int depth = pool ? Math.min(5, 1 + (int) (plan.pool - distance)) : culvert ? 1 : 0;
+            int depth = pool ? Math.clamp(1 + (int)(plan.pool-distance),1,5) : culvert ? 1 : 0;
+            boolean dryBranch=drop>0 && culvert && !pool && x<0;
+            if (drop>0 && culvert && !pool && !dryBranch) depth+=drop;
+            // Expose the old stone waterline while keeping the eastern channel connected.
+            if (drop>0 && pool && ((az==0 && x>0) || (x==0 && z==plan.pool-1)))
+                depth=Math.max(depth,drop+1);
             for (int y = base - depth; y <= floor; y++) {
-                var block = y == base - depth ? brick : y <= base ? juice : Blocks.CAVE_AIR.defaultBlockState();
+                var block = y == base - depth ? brick : y <= base-drop && !dryBranch ? juice : Blocks.CAVE_AIR.defaultBlockState();
                 level.setBlock(pos.setY(y), block, 2);
             }
             floor = base;
@@ -72,21 +89,26 @@ final class ChamberGarden {
         int lip = plan.pool - 1;
         if (z == lip && ax <= width) {
             var falling = dry ? juice : GlowJuice.FLOWING.get().getFlowing(8, true).createLegacyBlock();
-            for (int y = 1; y < head; y++) level.setBlock(pos.setY(base + y), falling, 2);
-            if (!dry) level.setBlock(pos.setY(base + head),
+            for (int y = 1-drop; y < channel; y++) level.setBlock(pos.setY(base + y), falling, 2);
+            if (!dry) level.setBlock(pos.setY(base + channel),
                 GlowJuice.FLOWING.get().getFlowing(6, false).createLegacyBlock(), 2);
-            floor = base + head;
+            floor = base + channel;
             clearance = 1;
         } else if (z >= plan.pool && z <= intake + 3) {
             int half = z >= intake - 3 ? width + 2 : width;
             boolean wall = ax == half + 1 || z == intake + 3 || (z == intake - 3 && ax > width);
             if (ax <= half + 1) {
                 if (z >= intake - 3 || (ax == width + 1 && (z - plan.pool) % 6 == 0)) {
-                    for (int y = floor + 1; y < base + head - 1; y++) level.setBlock(pos.setY(y), brick, 2);
+                    for (int y = floor + 1; y < base + channel - 1; y++) level.setBlock(pos.setY(y), brick, 2);
                 }
-                level.setBlock(pos.setY(base + head - 1), brick, 2);
-                level.setBlock(pos.setY(base + head), wall ? brick : juice, 2);
-                floor = base + head;
+                level.setBlock(pos.setY(base + channel - 1), brick, 2);
+                int next=channelHeight(z+1);
+                if (next>channel) {
+                    for(int h=channel+1;h<=next;h++) level.setBlock(pos.setY(base+h),
+                        wall ? brick : dry ? juice : GlowJuice.FLOWING.get().getFlowing(8,true).createLegacyBlock(),2);
+                }
+                level.setBlock(pos.setY(base + channel), wall ? brick : juice, 2);
+                floor = base + next;
                 clearance = wall ? 3 : 1;
             }
         }
@@ -99,7 +121,8 @@ final class ChamberGarden {
                 boolean tip = i == length;
                 var vine = tip ? Blocks.CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25, 25)
                     : Blocks.CAVE_VINES_PLANT.defaultBlockState();
-                boolean berries = !dry && plan.sample(x, z, 100 + i) < (tip ? 0.78 : 0.35);
+                double chance=plan.city.declining ? (tip ? .34 : .12) : (tip ? .78 : .35);
+                boolean berries = !dry && plan.sample(x, z, 100 + i) < chance;
                 level.setBlock(pos.setY(roof - i), vine.setValue(BlockStateProperties.BERRIES, berries), 2);
             }
         } else if (!dry && roof - floor > 3 && plan.sample(x, z, 85) < 0.08) {

@@ -22,11 +22,25 @@ public class AcidTest {
         };
     }
 
+    private static void waterBudget(net.minecraft.server.level.ServerLevel level, boolean refill) {
+        var center=new net.minecraft.core.BlockPos(112,-30,112);
+        var water=net.minecraft.world.level.material.Fluids.WATER;
+        for(int x=-2;x<=2;x++) for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++)
+            level.setBlock(center.offset(x,y,z),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),2);
+        for(int dx:new int[]{-1,1}) level.setBlock(center.offset(dx,0,0),water.getSource(false).createLegacyBlock(),2);
+        var stream=water.getFlowing(7,false);
+        level.setBlock(center,stream.createLegacyBlock(),2);
+        water.tick(level,center,stream);
+        if(level.getFluidState(center).isSource()!=refill) throw new IllegalStateException("Water conversion "+level.dimension());
+    }
+
     @GameTest(template = "bastion/mobs/empty", timeoutTicks = 150)
     public static void acid(GameTestHelper helper) {
         var refill = new SprayerRefillRecipe(net.minecraft.world.item.crafting.CraftingBookCategory.MISC);
         AcidScenario.refill(refill, input -> refill.assemble(input, helper.getLevel().registryAccess()), helper.getLevel());
         ScorchedScenario.run(helper, level -> net.minecraft.world.entity.EntityType.COW.create(level));
+        waterBudget(helper.getLevel(), true);
+        waterBudget(helper.getLevel().getServer().getLevel(dev.riftgun.scorched.ScorchedWorld.KEY), false);
         AcidScenario.run(helper, type -> (LivingEntity) type.create(helper.getLevel()));
     }
 }

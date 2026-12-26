@@ -10,6 +10,9 @@ import java.util.Random;
 /** One short-lived planner per structure candidate. Coordinates in blocks unless named region. */
 public final class Network {
     public static final int CELL=96;
+    public static final int CITY_SPACING=40, CITY_SEPARATION=17, CITY_SALT=79135268;
+    public static final int CAMP_SPACING=28, CAMP_SEPARATION=10, CAMP_SALT=79135270;
+    public static final int RUIN_SPACING=56, RUIN_SEPARATION=18, RUIN_SALT=79135271;
     public record Point(int x,int z) {
         public long distance2(Point b) {
             long dx=x-b.x,dz=z-b.z;
@@ -52,9 +55,9 @@ public final class Network {
     public boolean clear(Point p,int half,boolean camp) {
         if(waterNear(p,half)) return false;
         if(camp) {
-            int x=Math.floorDiv(p.x,544), z=Math.floorDiv(p.z,544);
+            int x=Math.floorDiv(p.x,RUIN_SPACING*16), z=Math.floorDiv(p.z,RUIN_SPACING*16);
             for(int i=x-1;i<=x+1;i++) for(int j=z-1;j<=z+1;j++)
-                if(p.near(candidate(seed,i,j,34,12,79135271),half+34)) return false;
+                if(p.near(candidate(seed,i,j,RUIN_SPACING,RUIN_SEPARATION,RUIN_SALT),half+34)) return false;
         }
         for(Node n:around(p)) if(p.near(n.pos,half+179)) return false;
         return routes(new Point(p.x-half,p.z-half),half*2).isEmpty();
@@ -66,7 +69,7 @@ public final class Network {
         private ChamberPlan plan;
         private List<Node> choices;
         Node(Point region) {
-            pos=candidate(seed,region.x,region.z,48,17,79135268);
+            pos=candidate(seed,region.x,region.z,CITY_SPACING,CITY_SEPARATION,CITY_SALT);
             id=layout(pos);
         }
         ChamberPlan plan() { if(plan==null) plan=new ChamberPlan(id); return plan; }
@@ -95,7 +98,7 @@ public final class Network {
 
     private List<Node> around(Point p) {
         var list=new ArrayList<Node>(9);
-        int x=Math.floorDiv(p.x,768), z=Math.floorDiv(p.z,768);
+        int x=Math.floorDiv(p.x,CITY_SPACING*16), z=Math.floorDiv(p.z,CITY_SPACING*16);
         for(int i=x-1;i<=x+1;i++) for(int j=z-1;j<=z+1;j++)
             list.add(nodes.computeIfAbsent(new Point(i,j),Node::new));
         return list;

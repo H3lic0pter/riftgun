@@ -12,6 +12,7 @@ public final class Canopy {
         int u = Math.floorDiv(x, scale), v = Math.floorDiv(z, scale);
         double distance = Math.hypot(x, z);
         double cover = dead ? 0.13 : wild ? 0.55 : 0.455 - 0.08 * distance / plan.radius;
+        if (plan.city.declining) cover *= .80;
         if (!dead && distance <= plan.pool + 3) cover += 0.14;
         double strength = 0;
         for (int i = u - 1; i <= u + 1; i++) {

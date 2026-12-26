@@ -12,7 +12,7 @@ class NetworkTest {
         int attempts=0;
         int[] condition=new int[4];
         for(int i=-16;i<16;i++) for(int j=-16;j<16;j++) {
-            var p=Network.candidate(345903,i,j,48,17,79135268);
+            var p=Network.candidate(345903,i,j,Network.CITY_SPACING,Network.CITY_SEPARATION,Network.CITY_SALT);
             if(Math.floorMod(network.layout(p),10)==0) attempts++;
             for(var route:network.routes(p,1+180)) if(route.condition()<4 && routes.add(route)) {
                 assertTrue(route.from().distance2(route.to())<=640000);

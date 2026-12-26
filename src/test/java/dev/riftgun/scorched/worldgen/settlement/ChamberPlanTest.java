@@ -5,6 +5,46 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChamberPlanTest {
+    @Test void districtsAndVacancy() {
+        var seeds=new Random(710);
+        int[] states=new int[4], homes=new int[4];
+        int guards=0, total=0;
+        var combinations=new java.util.HashSet<String>();
+        for(int i=0;i<20000;i++) {
+            var p=new ChamberPlan(seeds.nextLong());
+            var c=p.city;
+            combinations.add(p.size+"/"+p.state+"/"+c.layout);
+            states[p.state.ordinal()]++;
+            assertTrue(c.people<=2*c.livedIn);
+            assertEquals(p.state.ordinal()<2,c.people>0);
+            if(!c.declining) continue;
+            if(c.damagedGuard) guards++;
+            for(int j=0;j<c.homes;j++) homes[c.home(j).ordinal()]++;
+            total+=c.homes;
+        }
+        assertEquals(60,combinations.size());
+        assertEquals(.60,(double)guards/states[1],.03);
+        for(int i=0;i<4;i++) {
+            assertEquals(new double[]{.70,.20,.07,.03}[i],states[i]/20000.,.012);
+            assertEquals(new double[]{.40,.35,.20,.05}[i],(double)homes[i]/total,.012);
+        }
+    }
+
+    @Test void remainingWaterAndCamps() {
+        int active=0;
+        var budgets=new java.util.HashSet<Integer>();
+        for(int seed=-60;seed<60;seed++) {
+            if(Ruins.activeCamp(seed)) active++;
+            int count=0;
+            for(int x=-6;x<=6;x++) for(int z=-6;z<=6;z++)
+                if(Ruins.remnant(x,z,seed)) count++;
+            assertTrue(count>=4 && count<=9);
+            budgets.add(count);
+        }
+        assertEquals(6,budgets.size());
+        assertEquals(84,active);
+    }
+
     @Test void plotsAndStreetCapacity() {
         Random seeds = new Random(902);
         for (int i=0;i<2000;i++) {
@@ -42,8 +82,8 @@ class ChamberPlanTest {
         }
         for (int i = 0; i < total.length; i++) {
             double fraction = (double) covered[i] / total[i];
-            assertTrue(fraction >= new double[]{.45, .45, .65, 0}[i]);
-            assertTrue(fraction <= new double[]{.65, .65, .9, .1}[i]);
+            assertTrue(fraction >= new double[]{.45, .27, .65, 0}[i]);
+            assertTrue(fraction <= new double[]{.65, .44, .9, .1}[i]);
         }
     }
 

@@ -1,6 +1,8 @@
 package dev.riftgun.scorched.worldgen.settlement;
 
 import dev.riftgun.scorched.CityContent;
+import dev.riftgun.scorched.Residents;
+import dev.riftgun.scorched.fluid.GlowJuice;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,15 +44,36 @@ final class Ruins {
         return dome<=0 ? -12 : 6+(int)(14*Math.sqrt(dome));
     }
 
+    // The recess is contiguous for all six possible water budgets. Each source sits
+    // one block below the dry basin floor so removing one cannot drain into a cave.
+    static boolean remnant(int x,int z,long seed) {
+        if (Math.abs(x)>1 || Math.abs(z)>1) return false;
+        int rank=switch((z+1)*3+x+1) {
+            case 4,5,7,8 -> 0;
+            case 3 -> 5;
+            case 6 -> 6;
+            case 1 -> 7;
+            case 2 -> 8;
+            default -> 9;
+        };
+        return rank<=4+Math.floorMod(seed,6);
+    }
+
     private void reservoir(int x,int z,Random rng) {
         int roof=ceiling(x,z);
         double d=Math.hypot(x,z);
         // Build a complete solid envelope, even where a pre-existing spring crosses the shell.
         for(int y=-11;y<=26;y++) {
             if(y>0 && y<roof) put(y,CAVE_AIR);
-            else if(d<7 && y>=-3 && y<=0) put(y,WATER);
-            else if(d<7 && y==-4 && Math.abs(x)==3 && Math.abs(z)==3) put(y,SHROOMLIGHT);
-            else if(d<8.2 && y>=-4 && y<=0) put(y,y==0 && (x+z)%3==0 ? CHISELED_STONE_BRICKS : STONE_BRICKS);
+            else if (d<7 && y>=-4 && y<=0) {
+                int bottom=d<4.5 ? -3 : d<5.6 ? -2 : -1;
+                if (y>bottom) put(y,CAVE_AIR);
+                else if (y==-3 && remnant(x,z,seed)) put(y,WATER);
+                else if (y==-3 && Math.abs(x)==3 && Math.abs(z)==3) put(y,SHROOMLIGHT);
+                else put(y,y==bottom && rng.nextInt(4)==0 ? CRACKED_STONE_BRICKS : STONE_BRICKS);
+            }
+            else if(d<8.2 && y>=-4 && y<=0)
+                put(y,y==0 && (x+z)%3==0 ? CHISELED_STONE_BRICKS : y==-1 ? MOSSY_STONE_BRICKS : STONE_BRICKS);
             else if(y==0 && roof>0) put(y,d<10 ? CLAY : rng.nextBoolean() ? MOSS_BLOCK : GRASS_BLOCK);
             else if(y==roof && roof>0) put(y,rng.nextBoolean()?MOSS_BLOCK:MOSSY_COBBLESTONE);
             else {
@@ -112,12 +135,14 @@ final class Ruins {
                         chest.setItem(12,new ItemStack(Items.GLOW_BERRIES,1+rng.nextInt(7)));
                     }
                 }
+            } else if(kind==1 && activeCamp(seed)) {
+                camp(x,z);
             } else if(kind<=2) {
                 if(x==-3 && (z==-2 || z==-1)) put(1,CityContent.BED.get().defaultBlockState()
                     .setValue(BedBlock.FACING,Direction.NORTH).setValue(BedBlock.PART,z==-2?BedPart.HEAD:BedPart.FOOT));
                 if(x==3 && z==-2) put(1,CityContent.CABINET.get());
                 if(a==2 && z==0) vine(h-1,true,true);
-            } else if(rng.nextInt(12)==0) put(1,rng.nextBoolean()?GRAVEL:IRON_ORE);
+            } else unfinished(x,z,rng);
         }
         // Square maintenance stair, the missing last steps of older ruins are buried in sand.
         int dz=z-radius+3;
@@ -132,6 +157,51 @@ final class Ruins {
                 put(y,STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,up));
             }
             else put(y,CAVE_AIR);
+        }
+    }
+
+    public static boolean activeCamp(long seed) { return Math.floorMod(seed,10)<7; }
+
+    private void camp(int x,int z) {
+        int count=2+Math.floorMod(seed>>>8,4);
+        int slot=x+2;
+        if(slot>=0 && slot<count && (z==-4 || z==-3)) {
+            put(1,CityContent.BED.get().defaultBlockState().setValue(BedBlock.FACING,Direction.NORTH)
+                .setValue(BedBlock.PART,z==-4 ? BedPart.HEAD : BedPart.FOOT));
+        }
+        if(slot>=0 && slot<count && z==-2) {
+            var worker=Residents.create(level.getLevel(),false);
+            worker.setPos(pos.getX()+.5,origin.getY()+1,pos.getZ()+.5);
+            worker.setPersistenceRequired();
+            level.addFreshEntity(worker);
+        }
+        if(x==-4 && z>=-2 && z<-2+count) put(1,CityContent.SORTER.get());
+        if(x==4 && z==-2) put(1,CityContent.CABINET.get());
+        if(x==3 && z>=0 && z<=2) put(0,GlowJuice.BLOCK.get());
+        if(Math.abs(x)==3 && z==-1) {
+            put(0,OCHRE_FROGLIGHT);
+            vine(4,false,true);
+            vine(3,true,true);
+        }
+    }
+
+    private void unfinished(int x,int z,Random rng) {
+        // Leave veins in the original rock. The work face has three unfinished benches.
+        if (x>=5) {
+            for(int y=1;y<=Math.min(8,(x-3)/2);y++) put(y,STONE);
+        } else if (Math.abs(z)==4 && x<=2) {
+            put(0,STONE_BRICKS);
+            if (x%3!=0) put(1,STONE_BRICK_SLAB);
+        } else if (x<-4 && Math.abs(z)<17) {
+            int u=Math.floorMod(x+20,8),v=Math.floorMod(z+16,8);
+            if ((u==0 || v==0) && !(u==0 && v==4)) {
+                int height=u==0 && v==0 ? 4+rng.nextInt(5) : 1+rng.nextInt(3);
+                for(int y=1;y<=height;y++) put(y,rng.nextInt(5)==0?CRACKED_STONE_BRICKS:STONE_BRICKS);
+            }
+        } else if (rng.nextInt(55)==0) put(1,GRAVEL);
+        // A few surviving work lights mark the channel and the face of the quarry.
+        if ((x==-2 || x==4) && Math.floorMod(z,8)==0) {
+            for(int y=10;y>=5;y--) vine(y,y==5,y==5 || y==9);
         }
     }
 
@@ -165,6 +235,6 @@ final class Ruins {
         if(kind==7 && distance%79<3 || kind==8 && distance%13<5)
             for(int j=1;j<=1+rng.nextInt(h);j++) put(y+j,rng.nextBoolean()?COBBLESTONE:GRAVEL);
         if(kind==8 && rng.nextInt(8)==0) put(y+2,COBWEB);
-        if(kind>=9 && along==end && cross==width) put(y+1,kind==9 ? CityContent.CABINET.get() : IRON_ORE);
+        if(kind==9 && along==end && cross==width) put(y+1,CityContent.CABINET.get());
     }
 }

@@ -28,7 +28,7 @@ public final class ChamberPlan {
         int roll = rng.nextInt(100);
         size = roll < 45 ? Size.SMALL : roll < 85 ? Size.MEDIUM : Size.LARGE;
         roll = rng.nextInt(100);
-        state = roll < 55 ? State.THRIVING : roll < 75 ? State.DECLINING : roll < 90 ? State.ABANDONED : State.DEAD;
+        state = roll < 70 ? State.THRIVING : roll < 90 ? State.DECLINING : roll < 97 ? State.ABANDONED : State.DEAD;
         int wings, columns;
         switch (size) {
             case SMALL -> {
@@ -64,12 +64,18 @@ public final class ChamberPlan {
             double r = radius * (0.22 + rng.nextDouble() * 0.12);
             lobes.add(new Disc(Math.cos(a) * (radius - r), Math.sin(a) * (radius - r), r));
         }
+        if(city.layout==CityPlan.Layout.PILLARS) {
+            for(int sx:new int[]{-1,1}) for(int sz:new int[]{-1,1})
+                pillars.add(new Disc(sx*city.pier,sz*city.pier,city.pierRadius));
+            return;
+        }
         // Reserve both axes for the main avenues and the stepped aqueduct.
         for (int i = 0; i < 500 && pillars.size() < columns; i++) {
             int x = rng.nextInt(-radius, radius), z = rng.nextInt(-radius, radius);
             int r = rng.nextInt(2, Math.min(8, radius / 12 + 2));
             if (Math.min(Math.abs(x), Math.abs(z)) <= r + 4 || Math.hypot(x, z) > radius * 0.73
                     || Math.hypot(x, z) < pool + r + 5) continue;
+            if (city.layout==CityPlan.Layout.CANYON && Math.abs(Math.abs(x)-city.bridge)<=r+2 && i<450) continue;
             if (city.reserved(x, z, r) && i < 450) continue;
             if (pillars.stream().noneMatch(p -> p.distance(x, z) < p.radius + r + 5))
                 pillars.add(new Disc(x, z, r));
@@ -109,6 +115,23 @@ public final class ChamberPlan {
         int floor = step * Math.clamp((int) ((terrace - 0.24) * tiers / 0.76 + 0.5), 0, tiers - 1);
         int roof = Math.min(height, (int) (height * (0.36 + 0.64 * Math.sqrt(dome))
             + 3 * waviness + 2 * noise(x, z, 4, 67) - 1));
+        if (city.layout==CityPlan.Layout.CANYON) {
+            // Two vertical quarry faces border an east-west ravine.
+            floor=Math.abs(z)<=pool+2 ? 0 : city.deck;
+        } else if (city.layout==CityPlan.Layout.TERRACES && d>pool+2) {
+            int terraceLevel=Math.clamp((z+radius/4)/(radius/4),0,tiers-1);
+            floor=Math.max(0,Math.min(roof-6,terraceLevel*step));
+        } else if (city.layout==CityPlan.Layout.TWIN) {
+            // Leave a natural rib between the two rooms. Carve a vaulted central
+            // opening for the aqueduct and two narrower passages for the streets.
+            int band=Math.abs(z-pool-3);
+            if (band<=2) {
+                int a=Math.abs(x);
+                if (a<=5) roof=Math.min(roof,(tiers-1)*step+11-a);
+                else if (Math.abs(a-city.ring)<=city.half+1) roof=Math.min(roof,city.deck+7);
+                else return null;
+            }
+        }
         for (Disc pillar : pillars) {
             double gap = pillar.distance(x, z) - pillar.radius + waviness;
             if (gap < 0) return null;

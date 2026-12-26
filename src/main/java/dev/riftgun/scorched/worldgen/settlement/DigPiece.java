@@ -72,8 +72,10 @@ public final class DigPiece extends StructurePiece {
 
     public BlockPos origin() { return new BlockPos(boundingBox.minX()+radius+7,boundingBox.minY()+12,boundingBox.minZ()+radius+7); }
     public boolean protects(BlockPos pos) {
-        if(kind!=0) return false;
         var d=pos.subtract(origin());
+        if(kind==1 && Ruins.activeCamp(seed)) return Math.max(Math.abs(d.getX()),Math.abs(d.getZ()))<radius
+            && d.getY()>0 && d.getY()<5;
+        if(kind!=0) return false;
         return d.getY()>=-4 && d.getY()<Ruins.ceiling(d.getX(),d.getZ());
     }
 

@@ -5,6 +5,7 @@ import static dev.riftgun.RiftGun.SUNBURN;
 import dev.riftgun.scorched.ScorchedWorld;
 import dev.riftgun.scorched.ecology.BerryDrips;
 import dev.riftgun.scorched.worldgen.settlement.ChamberPiece;
+import dev.riftgun.scorched.worldgen.settlement.Network;
 import dev.riftgun.scorched.worldgen.settlement.SettlementStructure;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
@@ -34,6 +35,7 @@ final class ScorchedScenario {
         var pos = terrain(level);
         long cityStart=System.nanoTime();
         chamber(level);
+        declining(level);
         long cityEnd=System.nanoTime();
         reservoir(level);
         System.out.println("Scorched timings city="+(cityEnd-cityStart)/1000000+"ms reservoir="+(System.nanoTime()-cityEnd)/1000000+"ms");
@@ -156,12 +158,23 @@ final class ScorchedScenario {
     private static void passage(ServerLevel level) {
         var network=new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed());
         for(int i=-12;i<12;i++) for(int j=-12;j<12;j++) {
-            var anchor=dev.riftgun.scorched.worldgen.settlement.Network.candidate(level.getSeed(),i,j,48,17,79135268);
+            var anchor=dev.riftgun.scorched.worldgen.settlement.Network.candidate(level.getSeed(),i,j,Network.CITY_SPACING,Network.CITY_SEPARATION,Network.CITY_SALT);
             for(var r:network.routes(anchor,180)) {
                 if(r.condition()>1 || r.a().z()!=r.b().z() || Math.abs(r.a().x()-r.b().x())<240) continue;
                 int seam=Math.floorDiv(Math.min(r.a().x(),r.b().x())+160,96)*96+96;
                 if(seam>=Math.max(r.a().x(),r.b().x())-3) continue;
                 int z=r.a().z();
+                // A layout candidate is not a structure until both endpoints pass the terrain checks.
+                boolean eligible=true;
+                for (var end:java.util.List.of(r.from(),r.to())) {
+                    var chunk=level.getChunkAt(new BlockPos(end.x(),0,end.z())).getPos();
+                    if(level.structureManager().startsForStructure(chunk,s->s instanceof SettlementStructure).isEmpty()) {
+                        System.out.println("No settlement at "+end);
+                        eligible=false;
+                        break;
+                    }
+                }
+                if (!eligible) continue;
                 int previous=-1000;
                 for(int dx=2;dx>=-2;dx--) {
                     var pos=new BlockPos(seam+dx,0,z);
@@ -173,6 +186,11 @@ final class ScorchedScenario {
                             floor=y;
                             break;
                         }
+                    }
+                    if(floor== -1000) {
+                        var starts=level.structureManager().startsForStructure(level.getChunkAt(pos).getPos(),
+                            s->s instanceof dev.riftgun.scorched.worldgen.settlement.Excavation);
+                        for(var start:starts) System.out.println("Seam bounds "+start.getBoundingBox());
                     }
                     check(floor!= -1000 && (dx==2 || Math.abs(floor-previous)<=1),"Tunnel seam "+pos+" "+r);
                     previous=floor;
@@ -194,7 +212,17 @@ final class ScorchedScenario {
         var dig=(dev.riftgun.scorched.worldgen.settlement.DigPiece)start;
         var o=dig.origin();
         check(dig.protects(o.above()) && !dig.protects(o.above(22)) && !dig.protects(o.east(22)),"Reservoir volume");
-        check(level.getBlockState(o).is(Blocks.WATER) && level.getBlockState(o.below(4)).is(Blocks.STONE_BRICKS),"Clear basin");
+        int sources=0;
+        for(int x=-7;x<=7;x++) for(int z=-7;z<=7;z++) for(int y=-4;y<=0;y++) {
+            var at=o.offset(x,y,z);
+            level.getChunkAt(at);
+            if (level.getFluidState(at).isSource()) {
+                check(y==-3 && level.getBlockState(at).is(Blocks.WATER),"Reservoir leak");
+                sources++;
+            }
+        }
+        check(sources>=4 && sources<=9 && level.getBlockState(o.below(4)).is(Blocks.STONE_BRICKS),"Remnant water "+sources);
+        System.out.println("Water budget "+sources);
         for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {
             for(int i=0;i<6;i++) {
                 var shell=o.relative(direction,22+i).above(3);
@@ -205,14 +233,53 @@ final class ScorchedScenario {
         System.out.println("Sealed reservoir "+o);
     }
 
+    private static void declining(ServerLevel level) {
+        var placement=new RandomSpreadStructurePlacement(Network.CITY_SPACING,Network.CITY_SEPARATION,
+            RandomSpreadType.LINEAR,Network.CITY_SALT);
+        for(int i=0;i<64;i++) {
+            var target=placement.getPotentialStructureChunk(level.getSeed(),i*Network.CITY_SPACING,0);
+            level.getChunkAt(new BlockPos(target.getMiddleBlockX(),0,target.getMiddleBlockZ()));
+            var starts=level.structureManager().startsForStructure(target,s->s instanceof SettlementStructure);
+            if(starts.isEmpty()) continue;
+            var piece=(ChamberPiece)starts.getFirst().getPieces().getFirst();
+            var city=piece.plan().city;
+            if(!city.declining) continue;
+            var o=piece.origin();
+            int pool=piece.plan().pool, drop=pool>=5 ? 2 : 1;
+            check(level.getFluidState(o).isEmpty() && level.getFluidState(o.below(drop)).isSource(),"Declining pool");
+            check(level.getFluidState(o.offset(0,-drop,pool-1)).isSource(),"Waterfall landing");
+            check(level.getFluidState(o.offset(-pool-1,0,0)).isEmpty(),"Dry branch");
+            check(level.getFluidState(o.offset(pool+1,-drop,0)).isSource(),"Live branch");
+            int beds=0;
+            for(var a:city.plots) {
+                if(a.index()>=city.homes) break;
+                for(int u:new int[]{-1,1}) {
+                    var bed=o.offset(a.x(u,5),city.roadHeight(a.z())+1,a.z(u,5));
+                    level.getChunkAt(bed);
+                    boolean furnished=level.getBlockState(bed).is(dev.riftgun.scorched.CityContent.BED.get());
+                    check(furnished==(a.index()<city.livedIn),"Vacancy mismatch "+bed);
+                    if(furnished) beds++;
+                }
+            }
+            check(beds>=city.people,"Insufficient beds");
+            System.out.println("Declining city "+o+" beds="+beds+" people="+city.people);
+            return;
+        }
+        throw new IllegalStateException("No declining city");
+    }
+
     private static void chamber(ServerLevel level) {
-        var placement = new RandomSpreadStructurePlacement(48, 17, RandomSpreadType.LINEAR, 79135268);
-        for (int i = 0; i < 8; i++) {
-            var target = placement.getPotentialStructureChunk(level.getSeed(), i * 48, 0);
+        var placement = new RandomSpreadStructurePlacement(Network.CITY_SPACING, Network.CITY_SEPARATION, RandomSpreadType.LINEAR, Network.CITY_SALT);
+        for (int i = 0; i < 32; i++) {
+            var target = placement.getPotentialStructureChunk(level.getSeed(), i * Network.CITY_SPACING, 0);
             level.getChunkAt(new BlockPos(target.getMiddleBlockX(), 0, target.getMiddleBlockZ()));
             var starts = level.structureManager().startsForStructure(target, s -> s instanceof SettlementStructure);
             if (starts.isEmpty()) continue;
             var piece = (ChamberPiece) starts.getFirst().getPieces().getFirst();
+            if (piece.plan().state!=dev.riftgun.scorched.worldgen.settlement.ChamberPlan.State.THRIVING
+                    || piece.plan().city.layout==dev.riftgun.scorched.worldgen.settlement.CityPlan.Layout.TERRACES
+                    || piece.plan().city.layout==dev.riftgun.scorched.worldgen.settlement.CityPlan.Layout.PILLARS
+                    || piece.plan().pool>7) continue;
             var origin = piece.origin();
             var city=piece.plan().city;
             check(piece.plan().seed==new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed()).layout(
@@ -221,7 +288,7 @@ final class ScorchedScenario {
             check(!piece.protects(origin.below(7)) && piece.protects(origin.above())==city.occupied,"Protection volume");
             if(city.occupied) {
                 var a=city.plots.getFirst();
-                var bed=origin.offset(a.x(-1,5),city.deck+1,a.z(-1,5));
+                var bed=origin.offset(a.x(-1,5),city.roadHeight(a.z())+1,a.z(-1,5));
                 level.getChunkAt(bed);
                 var state=level.getBlockState(bed);
                 check(state.is(dev.riftgun.scorched.CityContent.BED.get()) && level.getBlockEntity(bed)!=null,"Missing bed "+bed);
@@ -238,13 +305,13 @@ final class ScorchedScenario {
                 sleeper.stopSleeping();
                 for (var site:city.plots) {
                     for(int v=-2;v<=1;v++) {
-                        var door=origin.offset(site.x(0,v),city.deck+1,site.z(0,v));
+                        var door=origin.offset(site.x(0,v),city.roadHeight(site.z())+1,site.z(0,v));
                         check(level.isEmptyBlock(door) && level.isEmptyBlock(door.above()),"Blocked approach "+door);
                         check(!level.isEmptyBlock(door.below()),"Missing approach "+door);
                     }
                 }
                 var farm=city.plots.get(city.homes);
-                var site=origin.offset(farm.x(2,2),city.deck+1,farm.z(2,2));
+                var site=origin.offset(farm.x(2,2),city.roadHeight(farm.z())+1,farm.z(2,2));
                 check(level.getBlockState(site).is(dev.riftgun.scorched.CityContent.FARM.get()),"Farm plot");
                 check(net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(level.getBlockState(site))
                     .orElseThrow().is(net.minecraft.tags.PoiTypeTags.ACQUIRABLE_JOB_SITE),"Farm job");
@@ -259,13 +326,13 @@ final class ScorchedScenario {
                 check(level.getBlockState(gate.north().east()).is(Blocks.STONE_BRICK_STAIRS),"Missing first step");
                 int inner=city.ring-city.half;
                 for(int z=-city.ring;z<=city.ring;z++) {
-                    var road=origin.offset(city.ring,city.deck+1,z);
+                    var road=origin.offset(city.ring,city.roadHeight(z)+1,z);
                     level.getChunkAt(road);
                     int brightness=level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,road);
                     check(brightness>=10,"Dark street "+road+" light="+brightness+" floor="+level.getBlockState(road.below()));
                 }
                 for(int z=city.half+2;z<=inner;z++) {
-                    var rail=origin.offset(inner,city.deck+1,z);
+                    var rail=origin.offset(inner,city.roadHeight(z)+1,z);
                     var wall=level.getBlockState(rail);
                     check(wall.is(Blocks.STONE_BRICK_WALL),"Railing missing "+rail);
                     if(z<inner) check(wall.getValue(BlockStateProperties.SOUTH_WALL)
@@ -305,7 +372,7 @@ final class ScorchedScenario {
             System.out.println("Scorched chamber crossed chunks at " + origin);
             return;
         }
-        throw new IllegalStateException("No generated chamber in eight candidate regions");
+        throw new IllegalStateException("No generated chamber in 32 candidate regions");
     }
 
     private static BlockPos terrain(ServerLevel level) {
