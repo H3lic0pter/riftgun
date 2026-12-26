@@ -213,6 +213,7 @@ public final class ClientModEvents {
                 com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(range, far));
             }
         }, dev.riftgun.acid.AcidContent.TYPE.get());
+        event.registerFluidType(fluidStyle(0xFFB52E), dev.riftgun.scorched.fluid.GlowJuice.TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.UNSTABLE_RGB), PortalFluids.UNSTABLE_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.PORTAL_RGB), PortalFluids.PORTAL_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.DIMENSIONAL_RGB), PortalFluids.DIMENSIONAL_TYPE.get());
@@ -222,7 +223,8 @@ public final class ClientModEvents {
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(new DynamicFluidContainerModel.Colors(),
             PortalFluids.UNSTABLE_BUCKET.get(), PortalFluids.PORTAL_BUCKET.get(),
-            PortalFluids.DIMENSIONAL_BUCKET.get(), dev.riftgun.acid.AcidContent.BUCKET.get());
+            PortalFluids.DIMENSIONAL_BUCKET.get(), dev.riftgun.acid.AcidContent.BUCKET.get(),
+            dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
         event.register(new dev.riftgun.client.model.PortalGunItemColors(),
             RiftContent.PORTAL_GUN.get());
     }

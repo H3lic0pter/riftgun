@@ -1,4 +1,8 @@
 {
+  "block.riftgun.glow_berry_juice": "Glow Berry Juice",
+  "fluid.riftgun.glow_berry_juice": "Glow Berry Juice",
+  "item.riftgun.glow_berry_juice_bucket": "Glow Berry Juice Bucket",
+  "message.riftgun.scorched.no_growth": "Trees cannot grow in the heat of this world.",
   "dimension.riftgun.scorched_world": "Scorched World",
   "effect.riftgun.sunburn": "Sunburn",
   "biome.riftgun.scorched_desert": "Scorched Desert",

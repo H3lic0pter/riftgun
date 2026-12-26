@@ -1,4 +1,8 @@
 {
+  "block.riftgun.glow_berry_juice": "荧光果汁",
+  "fluid.riftgun.glow_berry_juice": "荧光果汁",
+  "item.riftgun.glow_berry_juice_bucket": "荧光果汁桶",
+  "message.riftgun.scorched.no_growth": "灼境的环境无法维持树木生长。",
   "dimension.riftgun.scorched_world": "灼境",
   "effect.riftgun.sunburn": "日灼",
   "biome.riftgun.scorched_desert": "灼热沙漠",

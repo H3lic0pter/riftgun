@@ -3,6 +3,10 @@ package dev.riftgun.acid;
 import static dev.riftgun.RiftGun.SUNBURN;
 
 import dev.riftgun.scorched.ScorchedWorld;
+import dev.riftgun.scorched.fluid.GlowJuice;
+import net.minecraft.world.item.BoneMealItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import dev.riftgun.scorched.Sunlight;
 import java.util.HashMap;
 import java.util.Objects;
@@ -82,6 +86,25 @@ final class ScorchedScenario {
         level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState().setValue(BlockStateProperties.LEVEL, 3));
         Sunlight.flush(level);
         check(level.isEmptyBlock(pos), "Flowing water");
+        level.setBlockAndUpdate(pos, GlowJuice.BLOCK.get().defaultBlockState());
+        Sunlight.flush(level);
+        check(level.getFluidState(pos).isSource() && level.getFluidState(pos).is(GlowJuice.SOURCE.get())
+            && GlowJuice.SOURCE.get().getBucket() == GlowJuice.BUCKET.get(), "Juice source or bucket");
+        level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+        for (var block : new net.minecraft.world.level.block.Block[]{Blocks.OAK_SAPLING,
+                Blocks.AZALEA, Blocks.BAMBOO_SAPLING, Blocks.MANGROVE_PROPAGULE}) {
+            var state = block.defaultBlockState();
+            level.setBlockAndUpdate(pos, state);
+            var meal = new ItemStack(Items.BONE_MEAL, 16);
+            for (int i = 0; i < 12; i++) {
+                check(BoneMealItem.applyBonemeal(meal, level, pos, player), "Failed fertilizing " + block);
+            }
+            check(meal.getCount() == 4 && level.getBlockState(pos).equals(state), "Growth rule " + block);
+        }
+        level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, Blocks.CAVE_VINES.defaultBlockState());
+        BoneMealItem.applyBonemeal(new ItemStack(Items.BONE_MEAL), level, pos, null);
+        check(level.getBlockState(pos).getValue(BlockStateProperties.BERRIES), "Berries did not ripen");
         System.out.println("Scorched exposure, immunity, shade, fire and evaporation passed");
     }
 

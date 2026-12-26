@@ -193,6 +193,8 @@ public final class ClientModEvents {
             new Material(Identifier.fromNamespaceAndPath("riftgun", "block/acid_flow")),
             null, FluidTintSources.constant(0xFFFFFFFF)),
             dev.riftgun.acid.AcidContent.SOURCE, dev.riftgun.acid.AcidContent.FLOWING);
+        registerFluidModel(event, dev.riftgun.scorched.fluid.GlowJuice.SOURCE,
+            dev.riftgun.scorched.fluid.GlowJuice.FLOWING, 0xFFB52E);
         registerFluidModel(event, PortalFluids.UNSTABLE, PortalFluids.FLOWING_UNSTABLE,
             PortalFuelProfiles.UNSTABLE_RGB);
         registerFluidModel(event, PortalFluids.PORTAL, PortalFluids.FLOWING_PORTAL,

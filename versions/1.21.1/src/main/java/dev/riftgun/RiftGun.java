@@ -140,6 +140,7 @@ public final class RiftGun {
         PortalModuleMenus.register(modBus);
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
+        dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
         EFFECTS.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
@@ -180,6 +181,7 @@ public final class RiftGun {
         event.accept(PortalFluids.PORTAL_BUCKET.get());
         event.accept(PortalFluids.DIMENSIONAL_BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
+        event.accept(dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());
         event.accept(PRIVACY_TERMINAL_ITEM.get());
