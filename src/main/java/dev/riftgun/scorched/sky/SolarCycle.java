@@ -1,0 +1,46 @@
+package dev.riftgun.scorched.sky;
+
+/** Uses the same eight days as the lunar clock. No client state or wall time. */
+public final class SolarCycle {
+    public static final int DUSK = 13670;
+    public static final int DAWN = 22330;
+    private static final int[] LIGHT = {12, 10, 8, 6, 4, 6, 8, 10};
+    private static final int[] SKY = {0xffac55, 0xdf7439, 0xa24727, 0x63251b, 0x081028, 0x63251b, 0xa24727, 0xdf7439};
+
+    private SolarCycle() {}
+
+    public static int phase(long ticks) {
+        return Math.floorMod(Math.floorDiv(ticks, 24000), 8);
+    }
+
+    public static boolean eclipse(long ticks) {
+        int t = Math.floorMod(ticks, 24000);
+        return phase(ticks) == 4 && t >= DUSK && t < DAWN;
+    }
+
+    // Blend through twilight, returning to full daylight before the phase changes.
+    private static float night(long ticks) {
+        int t = Math.floorMod(ticks, 24000);
+        return Math.clamp(Math.min(t - 12000, 24000 - t) / 1670f, 0f, 1f);
+    }
+
+    public static int light(long ticks) {
+        return 15 - Math.round((15 - LIGHT[phase(ticks)]) * night(ticks));
+    }
+
+    public static float factor(long ticks) {
+        return 1f - (15 - LIGHT[phase(ticks)]) * (0.76f / 11) * night(ticks);
+    }
+
+    public static int color(long ticks) {
+        int target = SKY[phase(ticks)];
+        float weight = night(ticks);
+        int rgb = 0xff000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int day = (0xfff3cc >> shift) & 255;
+            int dusk = (target >> shift) & 255;
+            rgb |= Math.round(day + (dusk - day) * weight) << shift;
+        }
+        return rgb;
+    }
+}

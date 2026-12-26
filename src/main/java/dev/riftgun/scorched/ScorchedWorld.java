@@ -13,6 +13,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
 public final class ScorchedWorld {
+    public static long time(net.minecraft.world.level.Level level) {
+        //? if >=1.21.11 {
+        /*return level.getDefaultClockTime();
+        *///?} else {
+        return level.getDayTime();
+        //?}
+    }
+
     public static final String ID = "riftgun:scorched_world";
     public static final float SUN_SCALE = 5.0F;
     //? if >=1.21.11 {
@@ -37,6 +45,7 @@ public final class ScorchedWorld {
         if (!KEY.equals(level.dimension()) || !entity.isAlive() || entity.fireImmune()
                 || entity.hasEffect(MobEffects.FIRE_RESISTANCE)
                 || entity instanceof Player player && (player.isCreative() || player.isSpectator())
+                || dev.riftgun.scorched.sky.SolarCycle.eclipse(time(level))
                 || !Sunlight.exposed(level, entity.getX(), entity.getEyeY(), entity.getZ())) {
             if (active) entity.removeEffect(SUNBURN);
             return 0;

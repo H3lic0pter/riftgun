@@ -15,6 +15,10 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 @EventBusSubscriber(modid = "riftgun")
 public class AcidTest {
+    static void setSolarTime(net.minecraft.server.level.ServerLevel level, long ticks) {
+        level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), ticks);
+    }
+
     // NeoForge FakePlayer ignores damage. Mirror GameTestHelper's mock in the tested dimension.
     static net.minecraft.world.entity.player.Player survivalPlayer(net.minecraft.server.level.ServerLevel level) {
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "sun-test");

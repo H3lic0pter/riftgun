@@ -9,6 +9,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder
 @PrefixGameTestTemplate(false)
 public class AcidTest {
+    static void setSolarTime(net.minecraft.server.level.ServerLevel level, long ticks) {
+        level.getServer().overworld().setDayTime(ticks);
+    }
+
     // NeoForge FakePlayer ignores damage. Mirror GameTestHelper's mock in the tested dimension.
     static net.minecraft.world.entity.player.Player survivalPlayer(net.minecraft.server.level.ServerLevel level) {
         var profile = new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "sun-test");

@@ -46,6 +46,20 @@ final class ScorchedScenario {
             player.baseTick();
             check(player.hasEffect(SUNBURN), "Glass blocked sunlight");
         }
+        long before = ScorchedWorld.time(level);
+        try {
+            AcidTest.setSolarTime(level, 4 * 24000L + 18000);
+            player.baseTick();
+            check(!player.hasEffect(SUNBURN), "Total eclipse must clear sunburn");
+            level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+            Sunlight.flush(level);
+            check(level.isEmptyBlock(pos), "Water survived eclipse");
+            AcidTest.setSolarTime(level, 4 * 24000L + 22330);
+            player.baseTick();
+            check(player.hasEffect(SUNBURN), "Sunrise failed to resume sunburn");
+        } finally {
+            AcidTest.setSolarTime(level, before);
+        }
         player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
         player.baseTick();
         check(!player.hasEffect(SUNBURN), "Resistance");
