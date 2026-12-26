@@ -4,7 +4,7 @@
     "riftgun:dry_deep_ocean", "riftgun:dry_ocean", "riftgun:dry_river",
     "riftgun:scorched_desert", "riftgun:scorched_badlands", "riftgun:scorched_spires"
   ],
-  "step": "top_layer_modification",
+  "step": "vegetal_decoration",
   "spawn_overrides": {},
   "terrain_adaptation": "none"
 }

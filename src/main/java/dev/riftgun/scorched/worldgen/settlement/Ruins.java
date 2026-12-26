@@ -223,14 +223,24 @@ final class Ruins {
         pos.set(x,floor,z);
         int y=floor-origin.getY();
         var rng=new Random(seed ^ x*341873128712L ^ z*132897987541L);
-        boolean frame=distance%7==3 && (kind==5 || kind==9 || rng.nextInt(5)!=0);
-        put(y,rng.nextInt(5)==0 ? GRAVEL : STONE);
+        boolean link=kind>=5 && kind<=8;
+        // Only the two outer ends touch a city. The inside ends meet at a bend.
+        boolean gate=link && alongX && ((along==start && q[1]==q[5] && Math.abs(start-q[4])<100)
+            || (along==end && q[3]==q[7] && Math.abs(end-q[6])<100));
+        boolean frame=gate || distance%7==3 && (kind==5 || kind==9 || rng.nextInt(5)!=0);
+        Block floorBlock=rng.nextInt(5)==0 ? GRAVEL : STONE;
+        // Paint the bend as a landing so either segment can be generated last.
+        boolean landing=distance<=width || Math.abs(along-end)<=width;
+        put(y,link && (cross==0 || landing) ? YELLOW_TERRACOTTA : floorBlock);
         if(kind==11 && distance>=3 && distance<11)
             put(y,STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH));
         for(int j=1;j<=h;j++) {
-            if(frame && (j==h || cross==width)) put(y+j,j==h?STONE_BRICKS:POLISHED_ANDESITE);
+            if(gate && cross==width) put(y+j,j==2 ? OCHRE_FROGLIGHT : CHISELED_STONE_BRICKS);
+            else if(frame && (j==h || cross==width)) put(y+j,j==h?STONE_BRICKS:POLISHED_ANDESITE);
             else put(y+j,CAVE_AIR);
         }
+        if(link && kind<=6 && cross==1 && !landing && distance%14==10)
+            put(y,OCHRE_FROGLIGHT);
         if(frame && cross==0 && kind!=8 && distance%(kind==6 ? 35 : 14)==3) vine(y+h-1,true,true);
         if(kind==7 && distance%79<3 || kind==8 && distance%13<5)
             for(int j=1;j<=1+rng.nextInt(h);j++) put(y+j,rng.nextBoolean()?COBBLESTONE:GRAVEL);

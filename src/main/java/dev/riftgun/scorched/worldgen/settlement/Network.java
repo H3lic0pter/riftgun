@@ -60,7 +60,8 @@ public final class Network {
                 if(p.near(candidate(seed,i,j,RUIN_SPACING,RUIN_SEPARATION,RUIN_SALT),half+34)) return false;
         }
         for(Node n:around(p)) if(p.near(n.pos,half+179)) return false;
-        return routes(new Point(p.x-half,p.z-half),half*2).isEmpty();
+        var corner=new Point(p.x-half,p.z-half);
+        return routes(corner,half*2).isEmpty() && mines(corner,half*2).isEmpty();
     }
 
     private final class Node {
@@ -114,7 +115,7 @@ public final class Network {
             (Math.abs(r.a.x-r.b.x)+Math.abs(r.a.z-r.b.z))/2+5);
     }
 
-    public List<Route> routes(Point min,int width) {
+    public List<Route> mines(Point min,int width) {
         var result=new ArrayList<Route>();
         for(Node n:around(new Point(min.x+width/2,min.z+width/2))) {
             if(n.pos.near(min,width+200) && !waterNear(n.pos,181) && n.plan().size!=ChamberPlan.Size.SMALL) {
@@ -127,6 +128,14 @@ public final class Network {
                     new Route(new Point(end-9,z),new Point(end-9,z-16),6,n.id,n.pos,n.pos)))
                     if(r.hits(min,width,3)) result.add(r);
             }
+        }
+        return result;
+    }
+
+    /** Only inter-settlement links belong to the locatable stone_passage structure. */
+    public List<Route> routes(Point min,int width) {
+        var result=new ArrayList<Route>();
+        for(Node n:around(new Point(min.x+width/2,min.z+width/2))) {
             Node b=n.preferred();
             if(b==null || !n.accepts(b) || !b.accepts(n) || b.preferred()==n && n.id>b.id) continue;
             Node left=n.pos.x<b.pos.x ? n:b, right=left==n ? b:n;

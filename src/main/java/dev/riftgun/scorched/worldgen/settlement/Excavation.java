@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
 public final class Excavation extends Structure {
     private static final MapCodec<Excavation> CODEC=RecordCodecBuilder.mapCodec(i -> i.group(
-        settingsCodec(i),Codec.intRange(0,3).fieldOf("kind").forGetter(e -> e.kind)).apply(i,Excavation::new));
+        settingsCodec(i),Codec.intRange(0,4).fieldOf("kind").forGetter(e -> e.kind)).apply(i,Excavation::new));
     public static final StructureType<Excavation> TYPE=()->CODEC;
     public static final StructurePieceType PIECE=(context,tag)->new DigPiece(tag);
     private final int kind;
@@ -32,10 +32,11 @@ public final class Excavation extends Structure {
         // Skip expensive regional planning for generators that cannot contain a scorched biome.
         if (c.biomeSource().possibleBiomes().stream().noneMatch(c.validBiome())) return Optional.empty();
         var network=new Network(c.seed());
-        if(kind==3) {
+        if(kind==3 || kind==4) {
             var corner=new Network.Point(x-8,z-8);
             var pieces=new ArrayList<DigPiece>();
-            for(var route:network.routes(corner,Network.CELL-1)) {
+            var routes=kind==3 ? network.routes(corner,Network.CELL-1) : network.mines(corner,Network.CELL-1);
+            for(var route:routes) {
                 int start=gate(c,network,route.from());
                 int end=route.from().equals(route.to()) ? start : gate(c,network,route.to());
                 if(start==Integer.MIN_VALUE || end==Integer.MIN_VALUE) continue;

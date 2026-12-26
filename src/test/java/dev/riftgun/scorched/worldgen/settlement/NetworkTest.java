@@ -5,6 +5,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NetworkTest {
+    @Test void mineBranchesAreNotIntercityRoutes() {
+        var network=new Network(345903);
+        var corner=new Network.Point(192,192);
+        var mines=network.mines(corner,200);
+        var links=network.routes(corner,200);
+        assertFalse(mines.isEmpty());
+        assertFalse(links.isEmpty());
+        assertTrue(mines.stream().allMatch(r->r.condition()>=4 && r.from().equals(r.to())));
+        assertTrue(links.stream().allMatch(r->r.condition()<4 && !r.from().equals(r.to())));
+    }
+
     @Test void independentCellsAgreeOnEveryCrossing() {
         var network = new Network(345903);
         Set<Network.Route> routes=new HashSet<>();

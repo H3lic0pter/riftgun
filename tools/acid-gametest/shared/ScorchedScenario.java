@@ -155,51 +155,66 @@ final class ScorchedScenario {
         System.out.println("Scorched exposure, immunity, shade, fire and evaporation passed");
     }
 
+    private static ChamberPiece cityAt(ServerLevel level,Network.Point p) {
+        var chunk=level.getChunkAt(new BlockPos(p.x(),0,p.z())).getPos();
+        for(var start:level.structureManager().startsForStructure(chunk,s->s instanceof SettlementStructure))
+            for(var part:start.getPieces()) if(part instanceof ChamberPiece city
+                    && city.origin().getX()==p.x() && city.origin().getZ()==p.z()) return city;
+        throw new IllegalStateException("No actual city at "+p);
+    }
+
     private static void passage(ServerLevel level) {
-        var network=new dev.riftgun.scorched.worldgen.settlement.Network(level.getSeed());
-        for(int i=-12;i<12;i++) for(int j=-12;j<12;j++) {
-            var anchor=dev.riftgun.scorched.worldgen.settlement.Network.candidate(level.getSeed(),i,j,Network.CITY_SPACING,Network.CITY_SEPARATION,Network.CITY_SALT);
-            for(var r:network.routes(anchor,180)) {
-                if(r.condition()>1 || r.a().z()!=r.b().z() || Math.abs(r.a().x()-r.b().x())<240) continue;
-                int seam=Math.floorDiv(Math.min(r.a().x(),r.b().x())+160,96)*96+96;
-                if(seam>=Math.max(r.a().x(),r.b().x())-3) continue;
-                int z=r.a().z();
-                // A layout candidate is not a structure until both endpoints pass the terrain checks.
-                boolean eligible=true;
-                for (var end:java.util.List.of(r.from(),r.to())) {
-                    var chunk=level.getChunkAt(new BlockPos(end.x(),0,end.z())).getPos();
-                    if(level.structureManager().startsForStructure(chunk,s->s instanceof SettlementStructure).isEmpty()) {
-                        System.out.println("No settlement at "+end);
-                        eligible=false;
-                        break;
+        int errors=0;
+        var network=new Network(level.getSeed());
+        for(var pair:new int[][]{{72,-936,264,-504},{2264,264,2632,312},{264,2184,696,2184}}) {
+            var from=new Network.Point(pair[0],pair[1]);
+            var to=new Network.Point(pair[2],pair[3]);
+            var midpoint=new Network.Point((from.x()+to.x())/2,(from.z()+to.z())/2);
+            var routes=network.routes(new Network.Point(midpoint.x()-500,midpoint.z()-500),1000);
+            check(routes.stream().filter(r->r.from().equals(from) && r.to().equals(to)
+                && r.condition()<=1).count()==3,"Missing planned link "+from);
+            var first=cityAt(level,from);
+            var last=cityAt(level,to);
+            var a=first.plan().city;
+            var b=last.plan().city;
+            int y1=first.origin().getY()+a.deck, y2=last.origin().getY()+b.deck;
+            boolean loop=to.x()-from.x()<270;
+            int bend=loop ? to.x()+125 : (from.x()+to.x())/2;
+            int x1=from.x()+a.ring,x2=to.x()+(loop?1:-1)*b.ring;
+            var vertices=new int[][]{{x1,from.z()},{bend,from.z()},{bend,to.z()},{x2,to.z()}};
+            int prev=y2,steps=0,failed=0;
+            System.out.println("Link "+x1+" "+y1+" "+from.z()+" via "+bend+" to "+x2+" "+y2+" "+to.z());
+            for(int i=3;i>0;i--) {
+                int[] start=vertices[i],end=vertices[i-1];
+                int dx=Integer.signum(end[0]-start[0]),dz=Integer.signum(end[1]-start[1]);
+                int len=Math.abs(end[0]-start[0])+Math.abs(end[1]-start[1]);
+                for(int j=0;j<=len;j++) {
+                    int x=start[0]+dx*j,z=start[1]+dz*j;
+                    boolean axis=Math.abs(from.z()-to.z())<270;
+                    int run=Math.abs(axis?x-from.x():z-from.z());
+                    int delta=Math.abs(axis?to.x()-from.x():to.z()-from.z());
+                    int y=y1+(int)Math.round((y2-y1)*Math.clamp((run-110.0)/(delta-220),0,1));
+                    var floor=new BlockPos(x,y,z);
+                    level.getChunkAt(floor);
+                    boolean passage=!(z==from.z() && Math.abs(x-x1)<=a.half
+                        || z==to.z() && Math.abs(x-x2)<=b.half);
+                    if((passage && !level.getBlockState(floor).is(Blocks.YELLOW_TERRACOTTA))
+                            || Math.abs(y-prev)>1 || !level.getBlockState(floor).isSolid()
+                            || !level.isEmptyBlock(floor.above()) || !level.isEmptyBlock(floor.above(2))) {
+                        if(failed++<6) System.out.println("Break "+floor+" "+level.getBlockState(floor)+" "+level.getBlockState(floor.above())+" "+level.getBlockState(floor.above(2)));
                     }
+                    prev=y;
+                    steps++;
                 }
-                if (!eligible) continue;
-                int previous=-1000;
-                for(int dx=2;dx>=-2;dx--) {
-                    var pos=new BlockPos(seam+dx,0,z);
-                    level.getChunkAt(pos);
-                    int floor=-1000;
-                    for(int y=-47;y<=30;y++) {
-                        var p=new BlockPos(seam+dx,y,z);
-                        if(level.getBlockState(p).isSolid() && level.isEmptyBlock(p.above()) && level.isEmptyBlock(p.above(2))) {
-                            floor=y;
-                            break;
-                        }
-                    }
-                    if(floor== -1000) {
-                        var starts=level.structureManager().startsForStructure(level.getChunkAt(pos).getPos(),
-                            s->s instanceof dev.riftgun.scorched.worldgen.settlement.Excavation);
-                        for(var start:starts) System.out.println("Seam bounds "+start.getBoundingBox());
-                    }
-                    check(floor!= -1000 && (dx==2 || Math.abs(floor-previous)<=1),"Tunnel seam "+pos+" "+r);
-                    previous=floor;
-                }
-                System.out.println("Passage joined in reverse order at "+seam+" "+previous+" "+z);
-                return;
             }
+            for(int side:new int[]{-2,2}) {
+                check(level.getBlockState(new BlockPos(x1+a.half+1,y1+2,from.z()+side)).is(Blocks.OCHRE_FROGLIGHT),"Left gate");
+                check(level.getBlockState(new BlockPos(x2+(loop?1:-1)*(b.half+1),y2+2,to.z()+side)).is(Blocks.OCHRE_FROGLIGHT),"Right gate");
+            }
+            System.out.println("Passage steps="+steps+" breaks="+failed);
+            errors+=failed;
         }
-        throw new IllegalStateException("No connected route in test region");
+        check(errors==0,"Disconnected passages "+errors);
     }
 
     private static void reservoir(ServerLevel level) {
