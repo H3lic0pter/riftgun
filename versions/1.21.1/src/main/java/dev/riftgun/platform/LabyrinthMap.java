@@ -59,14 +59,18 @@ public final class LabyrinthMap implements LootItemFunction {
         }
         points.sort(Comparator.comparingDouble(p->p.getMiddleBlockPosition(from.getY()).distSqr(from)));
         var cache=CACHE.computeIfAbsent(level.getServer().getResourceManager(),k->new LinkedHashMap<>(512,.75f,true));
+        var visits=LabyrinthVisits.get(level);
+        Optional<BlockPos> nearest=Optional.empty();
         for (var p:points) {
             var found=cache.computeIfAbsent(p,c->holder.value().findValidGenerationPoint(new Structure.GenerationContext(
                 level.registryAccess(),generator,generator.getBiomeSource(),source.randomState(),level.getStructureManager(),
                 level.getSeed(),c,level,holder.value().biomes()::contains)).map(stub->((AcidLabyrinth.Piece)stub.getPiecesBuilder().build().pieces().getFirst()).spire()));
             if (cache.size()>512) cache.remove(cache.keySet().iterator().next());
-            if (found.isPresent()) return found;
+            if (found.isEmpty()) continue;
+            if (!visits.contains(p.toLong())) return found;
+            if (nearest.isEmpty()) nearest=found;
         }
-        return Optional.empty();
+        return nearest;
     }
 
     @Override public ItemStack apply(ItemStack input,LootContext context) {

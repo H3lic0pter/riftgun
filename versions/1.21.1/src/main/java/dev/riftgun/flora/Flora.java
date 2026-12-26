@@ -38,11 +38,12 @@ public final class Flora {
     public static final Supplier<Block> SOIL = block("mycelium", () -> new Soil(Properties.ofFullCopy(Blocks.DIRT).sound(SoundType.GRASS)));
     public static final Supplier<Block> STEM = block("mushroom_stem", () -> new Block(Properties.ofFullCopy(Blocks.MUSHROOM_STEM)));
     public static final Supplier<Block> CAP = block("mushroom_cap", () -> new Cap(Properties.ofFullCopy(Blocks.RED_MUSHROOM_BLOCK)
-        .lightLevel(s -> s.getValue(HugeMushroomBlock.DOWN) ? 10 : 6)));
-    public static final Supplier<Block> MUSHROOM = block("mushroom", () -> new Mushroom(plant(7).offsetType(OffsetType.XZ)));
-    public static final Supplier<Block> FLOWER = block("flower", () -> new Herb(plant(9).offsetType(OffsetType.XZ)));
+        .lightLevel(s -> s.getValue(HugeMushroomBlock.DOWN) ? 12 : 7)));
+    public static final Supplier<Block> MUSHROOM = block("mushroom", () -> new Mushroom(plant(9).offsetType(OffsetType.XZ)));
+    public static final Supplier<Block> FLOWER = block("flower", () -> new Herb(plant(10).offsetType(OffsetType.XZ)));
     public static final Supplier<Block> SPROUT = block("sprout", () -> new Herb(plant(0).offsetType(OffsetType.XYZ)));
-    public static final Supplier<Block> VINE = block("vines", () -> new Vine(plant(0)));
+    public static final Supplier<Block> VINE = block("vines", () -> new Vine(plant(0)
+        .lightLevel(s -> s.getValue(Vine.TIP) ? 6 : 0)));
     static final Supplier<StructureType<Landmark>> LANDMARK = TYPES.register("giant_mushroom", () -> () -> Landmark.CODEC);
     static final Supplier<StructurePieceType> PIECE = PIECES.register("giant_mushroom", () -> Landmark.Piece::new);
     public static BiConsumer<Level, BlockPos> spores = (level, pos) -> {};

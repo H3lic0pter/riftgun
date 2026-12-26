@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:acid/sea",
+  "display": {
+    "icon": {
+      "id": "riftgun:chiseled_abyssal_bricks"
+    },
+    "title": {
+      "translate": "advancement.riftgun.labyrinth"
+    },
+    "description": {
+      "translate": "advancement.riftgun.labyrinth.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

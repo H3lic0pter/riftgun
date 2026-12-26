@@ -15,10 +15,12 @@ public final class CorrosionController {
     private static final Map<LivingEntity, Contact> CONTACTS = new WeakHashMap<>();
     private static final Map<ServerLevel, LinkedHashSet<LivingEntity>> QUEUES = new WeakHashMap<>();
     private static final int RENEWAL = 20;
-    private static final Map<LivingEntity, Long> MIST_UNTIL = new WeakHashMap<>();
+    private record Mist(long until, java.util.UUID owner) {}
+    private static final Map<LivingEntity, Mist> MIST = new WeakHashMap<>();
 
-    public static void mist(LivingEntity target, long until) {
-        MIST_UNTIL.merge(target, until, Math::max);
+    public static void mist(LivingEntity target, long until, java.util.UUID owner) {
+        var old = MIST.get(target);
+        if (old == null || old.until() <= until) MIST.put(target, new Mist(until, owner));
     }
 
     //? if <1.21.11 {
@@ -60,6 +62,7 @@ public final class CorrosionController {
         int level;
         long deadline = Long.MIN_VALUE;
         boolean immersed;
+        java.util.UUID sprayer;
 
         Contact(LivingEntity entity, MobEffectInstance effect) {
             level = effect == null ? 1 : effect.getAmplifier() + 1;
@@ -100,9 +103,9 @@ public final class CorrosionController {
     public static void observe(LivingEntity entity) {
         if (!(entity.level() instanceof ServerLevel world) || !entity.isAlive()) return;
         long now = world.getGameTime();
-        Long until = MIST_UNTIL.get(entity);
-        boolean mist = until != null && until > now;
-        if (until != null && !mist) MIST_UNTIL.remove(entity);
+        Mist cloud = MIST.get(entity);
+        boolean mist = cloud != null && cloud.until() > now;
+        if (cloud != null && !mist) MIST.remove(entity);
         boolean liquid = inAcid(entity) || touchesAcidPart(entity, world);
         boolean wet = liquid || mist;
         var effect = entity.getEffect(AcidContent.CORROSION);
@@ -117,6 +120,11 @@ public final class CorrosionController {
         boolean core = CorrosionEffect.hasCore(entity);
         if (entity instanceof Player) {
             boolean changed = CorrosionEffect.setInverted(entity.getAttributes(), core);
+            //? if <1.21.11 {
+            if (changed && core && effect != null && effect.getAmplifier() == 9
+                    && entity instanceof net.minecraft.server.level.ServerPlayer player)
+                dev.riftgun.platform.AcidProgress.coreEquipped(player);
+            //?}
             var marker = entity.getAttribute(Attributes.MAX_HEALTH).getModifier(CorrosionEffect.ID);
             if (effect != null && (changed || marker == null || (marker.amount() == 0) != core)) {
                 AcidContent.CORROSION.get().addAttributeModifiers(entity.getAttributes(), effect.getAmplifier());
@@ -139,6 +147,8 @@ public final class CorrosionController {
         }
         if (effect != null && !exited && effect.getAmplifier() + 1 == contact.level
                 && (!wet || effect.isInfiniteDuration() || effect.getDuration() > contact.deadline - now - RENEWAL)) return;
+        // Capture attribution when the exposure is queued, even if the cloud expires before flush.
+        contact.sprayer = mist ? cloud.owner() : null;
         if (entity instanceof Player) apply(entity, contact, now);
         else QUEUES.computeIfAbsent(world, ignored -> new LinkedHashSet<>()).add(entity);
     }
@@ -167,13 +177,21 @@ public final class CorrosionController {
             return;
         }
         // Both vanilla bosses override addEffect to reject ordinary potions.
-        entity.forceAddEffect(new MobEffectInstance(AcidContent.CORROSION, remaining, contact.level - 1), null);
+        var next = new MobEffectInstance(AcidContent.CORROSION, remaining, contact.level - 1);
+        entity.forceAddEffect(next, null);
+        //? if <1.21.11 {
+        if ((active == null || active.getAmplifier() < next.getAmplifier()) && entity.getEffect(AcidContent.CORROSION) == next)
+            dev.riftgun.platform.AcidProgress.applied(entity, contact.level, contact.sprayer);
+        //?}
         if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
     }
 
     public static void finish(LivingEntity entity) {
         if (!(entity.level() instanceof ServerLevel)) return;
         CONTACTS.remove(entity);
+        //? if <1.21.11 {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player) dev.riftgun.platform.AcidProgress.finish(player);
+        //?}
         CorrosionEffect.setInverted(entity.getAttributes(), false);
         if (entity instanceof Player || !entity.isAlive()) return;
         var health = entity.getAttribute(Attributes.MAX_HEALTH);
@@ -186,14 +204,14 @@ public final class CorrosionController {
 
     public static void leave(net.minecraft.world.entity.Entity entity) {
         if (!(entity.level() instanceof ServerLevel world) || !(entity instanceof LivingEntity living)) return;
-        MIST_UNTIL.remove(living);
+        MIST.remove(living);
         CONTACTS.remove(living);
         var queue = QUEUES.get(world);
         if (queue != null) queue.remove(living);
     }
 
     public static void clear() {
-        MIST_UNTIL.clear();
+        MIST.clear();
         CONTACTS.clear();
         QUEUES.clear();
         CorrosionPolicy.invalidate();

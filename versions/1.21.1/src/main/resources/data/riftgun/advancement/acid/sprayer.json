@@ -1,0 +1,33 @@
+{
+  "parent": "riftgun:acid/platform",
+  "display": {
+    "icon": {
+      "id": "riftgun:acid_sprayer"
+    },
+    "title": {
+      "translate": "advancement.riftgun.sprayer"
+    },
+    "description": {
+      "translate": "advancement.riftgun.sprayer.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "riftgun:acid_sprayer"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

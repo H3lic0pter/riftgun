@@ -101,6 +101,13 @@ final class AcidLabyrinth extends Structure {
             return boundingBox.getCenter().atY(boundingBox.maxY()-height+1);
         }
 
+        boolean inside(BlockPos pos) {
+            // Ignore the foundations, roof ornaments and swimmers passing over the spire.
+            int y=pos.getY()-origin().getY();
+            return y>=2 && y<=20 && pos.getX()>=boundingBox.minX()+2 && pos.getX()<=boundingBox.maxX()-2
+                && pos.getZ()>=boundingBox.minZ()+2 && pos.getZ()<=boundingBox.maxZ()-2;
+        }
+
         BlockPos spire() {
             return origin().offset(new BlockPos(0,H-1,SPIRE_Z-RADIUS).rotate(turn));
         }

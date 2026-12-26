@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:acid/sea",
+  "display": {
+    "icon": {
+      "id": "riftgun:steel_plate"
+    },
+    "title": {
+      "translate": "advancement.riftgun.platform"
+    },
+    "description": {
+      "translate": "advancement.riftgun.platform.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

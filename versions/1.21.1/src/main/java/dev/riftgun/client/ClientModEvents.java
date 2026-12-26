@@ -209,7 +209,7 @@ public final class ClientModEvents {
                     net.minecraft.client.renderer.FogRenderer.FogMode mode, float distance, float tick,
                     float near, float far, com.mojang.blaze3d.shaders.FogShape shape) {
                 com.mojang.blaze3d.systems.RenderSystem.setShaderFogStart(0.25F);
-                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.getEntity()) ? 48F : 8F;
+                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.getEntity()) ? 48F : 16F;
                 com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(range, far));
             }
         }, dev.riftgun.acid.AcidContent.TYPE.get());

@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:root",
+  "display": {
+    "icon": {
+      "id": "riftgun:acid_bucket"
+    },
+    "title": {
+      "translate": "advancement.riftgun.sea"
+    },
+    "description": {
+      "translate": "advancement.riftgun.sea.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "sea": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "riftgun:corrosive_sea"
+      }
+    }
+  }
+}

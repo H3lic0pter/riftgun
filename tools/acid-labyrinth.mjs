@@ -70,18 +70,39 @@ json(data+'worldgen/structure_set/acid_labyrinths',{structures:[{structure:ruin,
 json(data+'tags/worldgen/structure/on_labyrinth_maps',{values:[ruin]})
 json(root+'data/minecraft/tags/worldgen/biome/water_on_map_outlines',{values:[id('corrosive_ocean')]})
 const item=(name,weight,functions)=>({type:'minecraft:item',name:'minecraft:'+name,weight,functions})
+const uniform=(min,max)=>({type:'minecraft:uniform',min,max})
+const stack=(name,weight,min,max)=>item(name,weight,[{function:'minecraft:set_count',count:uniform(min,max)}])
+const potion=kind=>item('potion',2,[{function:'minecraft:set_potion',id:'minecraft:long_'+kind}])
 json(data+'loot_table/chests/acid_labyrinth_corridor',{type:'minecraft:chest',pools:[
- {rolls:{type:'minecraft:uniform',min:2,max:5},entries:[
- ...['iron_ingot','emerald','cooked_cod','bread','arrow'].map(n=>item(n,12)),
- item('gold_ingot',17),item('lapis_lazuli',5),item('diamond',1),item('golden_apple',1),
- item('potion',1,[{function:'minecraft:set_potion',id:'minecraft:water_breathing'}])]}
+ {rolls:uniform(4,8),entries:[
+   stack('iron_ingot',16,3,8),stack('gold_ingot',12,2,5),stack('emerald',12,2,5),
+   stack('lapis_lazuli',9,4,10),stack('cooked_beef',12,3,6),stack('arrow',11,8,16),
+   stack('golden_carrot',7,2,5),stack('experience_bottle',8,3,8),stack('diamond',6,1,2),
+   item('golden_apple',3),potion('water_breathing'),potion('night_vision')]}
 ]})
+// Book levels are curated separately from the vanilla enchanting rolls on gear.
+const books=[
+ ['mending',1,2],['unbreaking',3],['efficiency',uniform(4,5)],['fortune',3],['silk_touch',1],
+ ['sharpness',uniform(4,5)],['looting',3],['power',uniform(4,5)],['protection',4],['feather_falling',4],
+ ['aqua_affinity',1,5],['respiration',3,5],['depth_strider',3,5]
+]
+const equipment=['sword','pickaxe','axe','shovel','helmet','chestplate','leggings','boots']
+const enchants=['unbreaking','mending','vanishing_curse','binding_curse','efficiency','silk_touch','fortune',
+ 'sharpness','smite','bane_of_arthropods','looting','sweeping_edge','knockback','fire_aspect','protection',
+ 'fire_protection','blast_protection','projectile_protection','thorns','feather_falling','depth_strider',
+ 'frost_walker','respiration','aqua_affinity'].map(n=>'minecraft:'+n)
 json(data+'loot_table/chests/acid_labyrinth',{type:'minecraft:chest',pools:[
- {rolls:{type:'minecraft:uniform',min:4,max:7},entries:[
-   ...['iron_ingot','gold_ingot','emerald'].map(x=>item(x,20,[{function:'minecraft:set_count',count:{type:'minecraft:uniform',min:1,max:4}}])),
-   item('diamond',7),item('golden_apple',4),
-   item('book',5,[{function:'minecraft:enchant_randomly',options:['minecraft:aqua_affinity','minecraft:depth_strider']}]),
-   item('enchanted_golden_apple',1)]}
+ {rolls:uniform(4,7),entries:[
+   stack('iron_ingot',24,3,7),stack('gold_ingot',21,2,5),stack('emerald',16,2,5),
+   stack('experience_bottle',18,4,8),stack('lapis_lazuli',9,4,8),item('golden_apple',9),stack('golden_carrot',3,2,6)]},
+ {rolls:1,entries:[stack('diamond',1,2,4)]},
+ {rolls:uniform(1,2),entries:[
+   ...equipment.map(part=>item('diamond_'+part,4,[
+     {function:'minecraft:set_damage',damage:uniform(0.4,1)},
+     {function:'minecraft:enchant_with_levels',levels:uniform(25,35),options:enchants}])),
+   ...books.map(([name,level,weight=3])=>item('book',weight,[
+     {function:'minecraft:set_enchantments',enchantments:{['minecraft:'+name]:level}}])),
+   item('enchanted_golden_apple',8),stack('netherite_scrap',12,1,2)]}
 ]})
 
 // Single-palette structure NBT. Rooms contain the interior only; the maze supplies the walls.

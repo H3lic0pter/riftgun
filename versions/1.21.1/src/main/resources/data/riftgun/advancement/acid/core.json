@@ -1,0 +1,33 @@
+{
+  "parent": "riftgun:acid/labyrinth",
+  "display": {
+    "icon": {
+      "id": "riftgun:eternal_acid_core"
+    },
+    "title": {
+      "translate": "advancement.riftgun.core"
+    },
+    "description": {
+      "translate": "advancement.riftgun.core.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "riftgun:eternal_acid_core"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

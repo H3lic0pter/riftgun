@@ -25,6 +25,7 @@ public final class AcidMistEntity extends Entity {
     //?}
     private static final EntityDataAccessor<String> MASK = SynchedEntityData.defineId(AcidMistEntity.class, EntityDataSerializers.STRING);
     private MistCone cone;
+    private java.util.UUID sprayer;
 
     public MistCone cone() { return cone; }
 
@@ -48,6 +49,7 @@ public final class AcidMistEntity extends Entity {
         Vec3 start = eye.add(direction.scale(0.5));
         if (clip(level, player, eye, start).getType() != HitResult.Type.MISS) return false;
         var cloud = new AcidMistEntity(AcidContent.MIST.get(), level);
+        cloud.sprayer = player.getUUID();
         cloud.setPos(start);
         cloud.cone = new MistCone(start, direction, end -> {
             var hit = clip(level, player, start, end);
@@ -81,7 +83,7 @@ public final class AcidMistEntity extends Entity {
             long until = Math.min(entityData.get(BORN) + LIFE, now + PERIOD + 1);
             for (var living : level().getEntitiesOfClass(LivingEntity.class, cone.bounds(length))) {
                 if (living.isAlive() && cone.hits(living.getBoundingBox(), length)) {
-                    CorrosionController.mist(living, until);
+                    CorrosionController.mist(living, until, sprayer);
                 }
             }
         }
