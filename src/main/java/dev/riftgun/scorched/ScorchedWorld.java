@@ -23,6 +23,8 @@ public final class ScorchedWorld {
 
     public static final String ID = "riftgun:scorched_world";
     public static final float SUN_SCALE = 5.0F;
+    // The colored disc fills 24/64 of our sprite versus 8/32 of the primary.
+    public static final float SECONDARY_RADIUS = 30f * 3f * (8f / 32f) / (24f / 64f);
     //? if >=1.21.11 {
     /*private static net.minecraft.resources.Identifier id(String name) {
         return net.minecraft.resources.Identifier.parse(name);

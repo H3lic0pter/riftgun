@@ -16,6 +16,7 @@ abstract class ScorchedLightMixin {
         if (!level.dimension().equals(ScorchedWorld.KEY)) return builder;
         return builder.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_LEVEL,
                 (base, tick) -> (float) SolarCycle.light(level.getDefaultClockTime()))
+            .addTimeBasedLayer(EnvironmentAttributes.STAR_BRIGHTNESS, (base, tick) -> 0f)
             .addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR,
                 (base, tick) -> SolarCycle.color(level.getDefaultClockTime()))
             .addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_FACTOR,

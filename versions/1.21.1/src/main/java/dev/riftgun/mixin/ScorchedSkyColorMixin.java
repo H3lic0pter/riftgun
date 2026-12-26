@@ -10,6 +10,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientLevel.class)
 abstract class ScorchedSkyColorMixin {
+    // Vanilla draws stars after the lunar quad, which would put them on top of the eclipse.
+    @ModifyReturnValue(method = "getStarBrightness", at = @At("RETURN"))
+    private float riftgun$stars(float original) {
+        return ((ClientLevel) (Object) this).dimension().equals(ScorchedWorld.KEY) ? 0f : original;
+    }
+
     @ModifyReturnValue(method = "getSkyDarken(F)F", at = @At("RETURN"))
     private float riftgun$factor(float original) {
         ClientLevel level = (ClientLevel) (Object) this;

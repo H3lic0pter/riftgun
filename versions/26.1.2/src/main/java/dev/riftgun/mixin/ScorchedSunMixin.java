@@ -41,7 +41,7 @@ abstract class ScorchedSunMixin {
 
     @ModifyConstant(method = "renderMoon", constant = @Constant(floatValue = 20.0F), require = 2, allow = 2)
     private float riftgun$secondary(float radius) {
-        return riftgun$active() ? 90f : radius;
+        return riftgun$active() ? ScorchedWorld.SECONDARY_RADIUS : radius;
     }
 
     @ModifyExpressionValue(method = "renderMoon", at = @At(value = "FIELD",

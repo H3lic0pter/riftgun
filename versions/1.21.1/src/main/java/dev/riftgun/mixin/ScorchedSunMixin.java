@@ -16,7 +16,7 @@ abstract class ScorchedSunMixin {
     @ModifyConstant(method = "renderSky", constant = @Constant(floatValue = 20.0F), require = 1, allow = 1)
     private float riftgun$secondSunRadius(float radius) {
         var level = Minecraft.getInstance().level;
-        return level != null && level.dimension().equals(ScorchedWorld.KEY) ? 90f : radius;
+        return level != null && level.dimension().equals(ScorchedWorld.KEY) ? ScorchedWorld.SECONDARY_RADIUS : radius;
     }
 
     @ModifyExpressionValue(method = "renderSky", at = @At(value = "FIELD",
