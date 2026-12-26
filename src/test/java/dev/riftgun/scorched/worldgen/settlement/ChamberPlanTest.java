@@ -58,6 +58,7 @@ class ChamberPlanTest {
                 for(int u=-s.half();u<=s.half();u++) for(int v=0;v<=s.depth();v++) {
                     int x=s.x(u,v), z=s.z(u,v);
                     assertTrue(cells.add(x*512+z));
+                    assertTrue(z<=-p.pool-3 && Math.abs(z)<c.ring-c.half);
                     assertTrue(c.poolDistrict(x,z,p.pool));
                     assertTrue(Math.hypot(x,z)>p.pool && z!=0 && Math.abs(x)>c.half);
                     assertFalse(c.street(x,z) || c.crossing(x,z));

@@ -109,7 +109,8 @@ final class StoneCity {
                         }
                     }
                 }
-                if (city.occupied && a==w+1 && z < -p.pool-2 && b<r-w && b%4==0) {
+                if (city.occupied && a==w+1 && z < -p.pool-2 && b<r-w && b%4==0
+                        && !city.poolDistrict(x,z,p.pool)) {
                     int h = Math.clamp(b-(r-w-y-1),0,y);
                     for (int k=0;k<=h;k++) put(x,k,z,stone);
                     put(x,h+1,z,OCHRE_FROGLIGHT);

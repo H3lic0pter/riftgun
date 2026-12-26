@@ -25,11 +25,12 @@ public final class CityPlan {
         public int z(int u,int v) { return z+u*dx+v*dz; }
     }
     public final List<Shop> shops;
-    public final int frontage;
+    public final int frontage, shopLine;
 
     boolean poolDistrict(int x,int z,int pool) {
         int a=Math.abs(x);
         if(z>=-pool-2 && z<=-pool-1 && a<=frontage) return true;
+        if(z>-shopLine && z<-pool-2 && a>=half+2 && a<=frontage) return true;
         if(a>pool && a<=pool+2 && Math.abs(z)<=pool) return true;
         for(var s:shops) {
             int v=(x-s.x)*s.dx+(z-s.z)*s.dz;
@@ -53,32 +54,28 @@ public final class CityPlan {
         pier=ring*2/3;
         pierRadius=Math.max(2,ring/10);
         occupied = p.state.ordinal() < 2;
-        // North row runs out from the stairs. Narrow pillar halls instead put
-        // the press on the west bank, clear of the gallery around each pier.
-        int limit=ring-half-1;
-        if(layout==Layout.CANYON) limit=bridge-2;
-        if(layout==Layout.PILLARS) limit=practicalPierLimit();
-        frontage=Math.max(p.pool+2,Math.min(limit,p.pool+7+size*4));
+        // Only the stair side gets buildings. Leave both channel banks and
+        // the entire waterfall end open, including in cramped pillar halls.
+        int limit=switch(layout) {
+            case CANYON -> bridge-2;
+            case PILLARS -> practicalPierLimit();
+            default -> ring-half-1;
+        };
+        int setback=Math.min(3,ring-half-1-p.pool-7);
+        shopLine=p.pool+3+setback;
+        int marketEdge=p.pool+2;
         var stores=new ArrayList<Shop>();
         for(int sign:new int[]{-1,1}) {
-            int start=half+2;
-            boolean northRow=start+2<=limit;
+            int start=limit<half+4 ? half+1 : half+2;
             for(int i=0;i<=size && start+2<=limit;i++) {
                 int width=start+4<=limit ? 2 : 1;
                 Use use=i==0 ? (sign<0 ? Use.PRESS : Use.FARM) : i==1 ? Use.STORE : Use.MARKET;
-                stores.add(new Shop(sign*(start+width),-p.pool-3,0,-1,width,4,use));
-                start+=2*width+2;
-            }
-            int span=Math.min(p.pool,layout==Layout.PILLARS ? practicalPierLimit() : p.pool);
-            if(p.pool+5<= (layout==Layout.CANYON ? limit : ring-half-1) && span>=3) {
-                int width=span>=5 ? 2 : 1;
-                for(int bank:new int[]{-1,1}) {
-                    Use use=Use.MARKET;
-                    if(bank<0) use=sign>0 ? Use.FARM : northRow ? Use.STORE : Use.PRESS;
-                    stores.add(new Shop(sign*(p.pool+3),bank*(width+1),sign,0,width,2,use));
-                }
+                stores.add(new Shop(sign*(start+width),-shopLine,0,-1,width,4,use));
+                marketEdge=Math.max(marketEdge,start+2*width);
+                start+=2*width+4;
             }
         }
+        frontage=marketEdge;
         shops=List.copyOf(stores);
         var rng = new Random(p.seed ^ 0x75534dL);
         var sites = new ArrayList<Plot>();

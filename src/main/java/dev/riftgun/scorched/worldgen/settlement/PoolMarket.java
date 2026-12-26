@@ -18,6 +18,9 @@ final class PoolMarket {
     void build() {
         int r=p.pool;
         for(int side:new int[]{-1,1}) {
+            // Keep the steps and their lamps intact between the shop approaches.
+            for(int i=p.city.half+2;i<=p.city.frontage;i++)
+                for(int b=r+3;b<p.city.shopLine;b++) path(side*i,-b);
             for(int lane=1;lane<=2;lane++) {
                 for(int i=side<0 ? 1 : 0;i<=p.city.frontage;i++) path(side*i,-r-lane);
                 for(int z=-r;z<=r;z++) {
@@ -65,7 +68,7 @@ final class PoolMarket {
             for(int y=1;y<h;y++) city.put(x,y,z,y==1 || y==h-1 ? CHISELED_STONE_BRICKS : city.trim);
         } else if(end) {
             for(int y=1;y<h;y++) city.put(x,y,z,brick);
-            if(active && s.dz()!=0) {
+            if(active) {
                 city.put(x,2,z,IRON_BARS);
                 if(h>4) city.put(x,3,z,IRON_BARS);
             }
