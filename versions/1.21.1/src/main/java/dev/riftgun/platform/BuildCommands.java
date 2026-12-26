@@ -78,7 +78,8 @@ public final class BuildCommands {
     }
 
     private static List<String> names(CommandSourceStack source) {
-        var options=new ArrayList<>(List.of(BuildTemplate.PLATFORM));
+        var options=new ArrayList<>(List.of(BuildTemplate.PLATFORM,LabyrinthPlan.ID));
+        for (String type:MazeGraph.TYPES) options.add(LabyrinthPlan.PREFIX+type);
         var root=BuildTemplate.folder(source.getServer());
         if (Files.isDirectory(root)) try (var paths=Files.walk(root,8)) {
             paths.filter(p->p.getFileName().toString().endsWith(".nbt")).limit(512)
@@ -136,7 +137,7 @@ public final class BuildCommands {
             }))));
         debug.then(expand);
         var loot=literal("loot");
-        var markers=new ArrayList<>(List.of("sprayer","tool_frame"));
+        var markers=new ArrayList<>(List.of("sprayer","tool_frame","core"));
         var choices=new ArrayList<>(PlatformPlan.TABLES);
         choices.add("clear");
         for (String type:choices) {
@@ -204,7 +205,7 @@ public final class BuildCommands {
                     markLoot(p,clicked,type.substring(5));
                     return;
                 }
-            } else if (!type.equals("sprayer") && !type.equals("tool_frame")) return;
+            } else if (!type.equals("sprayer") && !type.equals("tool_frame") && !type.equals("core")) return;
             var face=event.getHitVec().getDirection();
             if (!type.startsWith("loot:") && (face.getAxis().isVertical() ||
                 !level.getBlockState(clicked).isFaceSturdy(level,clicked,face)))

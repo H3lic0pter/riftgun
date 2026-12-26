@@ -1,0 +1,9 @@
+{
+  "type": "riftgun:acid_labyrinth",
+  "biomes": [
+    "riftgun:corrosive_ocean",
+    "riftgun:corrosive_sea"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

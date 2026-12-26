@@ -97,16 +97,19 @@ final class BuildJobs {
             rotation=preview ? PlatformPlan.rotation(seed) : Rotation.NONE;
             var server=level.getServer();
             Path path=BuildTemplate.file(server,name);
-            draft=!builtin && Files.isRegularFile(path);
+            draft=!name.equals(LabyrinthPlan.ID) && !builtin && Files.isRegularFile(path);
             var resources=server.getResourceManager();
             read=CompletableFuture.supplyAsync(()->{
-                try { return draft ? BuildTemplate.read(path,name) : BuildTemplate.builtin(resources,name); }
+                try {
+                    if (name.equals(LabyrinthPlan.ID)) return new LabyrinthPlan(server,seed,!preview,!builtin).template();
+                    return draft ? BuildTemplate.read(path,name) : BuildTemplate.builtin(resources,name); }
                 catch (IOException ex) { throw new IllegalArgumentException("无法读取模板 "+name+" · "+ex.getMessage(),ex); }
             },Util.ioPool());
         }
 
         private void prepare() {
             template=read.join();
+            LabyrinthPlan.validate(name,template);
             boolean platform=name.equals(BuildTemplate.PLATFORM);
             BlockPos start=position;
             if (start==null) {
@@ -169,8 +172,10 @@ final class BuildJobs {
             if (cursor<template.cells().size()) return false;
             plan.finish(level,new BoundingBox(area.min().getX(),level.getMinBuildHeight(),area.min().getZ(),
                 area.max().getX(),area.max().getY(),area.max().getZ()));
+            if (preview) for (var offset:template.guards()) AcidDrowned.spawn(level,plan.world(offset));
             if (!preview) area.remember(player);
-            player.sendSystemMessage(Component.literal((preview?"预览":"编辑")+" · "+name+(draft?"（存档）":"（内置）")+
+            player.sendSystemMessage(Component.literal((preview?"预览":"编辑")+" · "+name+
+                (name.equals(LabyrinthPlan.ID)?" · seed "+seed:(draft?"（存档）":"（内置）"))+
                 " · 锚点 "+area.anchor().toShortString()+" · "+area.min().toShortString()+" 至 "+area.max().toShortString()));
             return true;
         }
@@ -179,6 +184,7 @@ final class BuildJobs {
     static void export(ServerPlayer p,BuildSelection area) {
         available(p);
         area.check(p.serverLevel());
+        if (area.name().equals(LabyrinthPlan.ID)) throw new IllegalArgumentException("请用其他名称另存随机迷宫，或单独导出 labyrinth/ 房间");
         QUEUE.add(new Export(p,area));
         p.sendSystemMessage(Component.literal("正在导出 "+area.name()+" …"));
     }
@@ -235,7 +241,7 @@ final class BuildJobs {
             if (cursor<volume) return false;
             var result=new BuildTemplate(size,area.anchor().subtract(area.min()),cells);
             write=CompletableFuture.runAsync(()->{
-                try { result.save(path); }
+                try { LabyrinthPlan.validate(area.name(),result); result.save(path); }
                 catch (IOException ex) { throw new CompletionException(ex); }
             },Util.ioPool());
             return false;

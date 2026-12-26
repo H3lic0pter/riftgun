@@ -21,7 +21,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 
 /** Sparse single-palette vanilla structure NBT. Positions in memory are relative to the build anchor. */
-record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells) {
+record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, List<BlockPos> guards) {
+    BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells) {
+        this(size,anchor,cells,List.of());
+    }
     record Cell(BlockPos offset, BlockState state, CompoundTag data) {}
     static final String PLATFORM = "acid_platform";
     static final BlockPos DECK = new BlockPos(19,11,19);

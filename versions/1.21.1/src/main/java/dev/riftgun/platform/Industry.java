@@ -23,6 +23,32 @@ public final class Industry {
 
     static final Supplier<StructureType<AcidPlatform>> TYPE = TYPES.register(ID, () -> () -> AcidPlatform.CODEC);
     static final Supplier<StructurePieceType> PIECE = PIECES.register(ID, () -> AcidPlatform.Piece::new);
+    static final Supplier<StructureType<AcidLabyrinth>> RUIN = TYPES.register("acid_labyrinth", () -> () -> AcidLabyrinth.CODEC);
+    static final Supplier<StructurePieceType> RUIN_PIECE = PIECES.register("acid_labyrinth", () -> AcidLabyrinth.Piece::new);
+    static final Supplier<Block> BRICK = block("abyssal_bricks", () -> new Block(stone()));
+    static final Supplier<Block> TILE = block("abyssal_tiles", () -> new Block(stone()));
+    static final Supplier<Block> CARVED = block("chiseled_abyssal_bricks", () -> new Block(stone()));
+    static final Supplier<Block> LIGHT = block("luminous_abyssal_bricks", () -> new Block(stone().lightLevel(s -> 9)));
+    static final Supplier<Block> NEST = block("infested_abyssal_bricks", () -> new AcidSilverfish.Nest(stone()));
+    private static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> MOBS =
+        DeferredRegister.create(Registries.ENTITY_TYPE, RiftGun.MOD_ID);
+    public static final Supplier<net.minecraft.world.entity.EntityType<AcidSilverfish>> FISH = MOBS.register("acid_silverfish",
+        () -> net.minecraft.world.entity.EntityType.Builder.of(AcidSilverfish::new, net.minecraft.world.entity.MobCategory.MONSTER)
+            .sized(0.4F,0.3F).clientTrackingRange(8).build("riftgun:acid_silverfish"));
+    public static final Supplier<net.minecraft.world.entity.EntityType<AcidDrowned>> DROWNED = MOBS.register("acid_drowned",
+        () -> net.minecraft.world.entity.EntityType.Builder.of(AcidDrowned::new, net.minecraft.world.entity.MobCategory.MONSTER)
+            .sized(0.6F,1.95F).eyeHeight(1.74F).clientTrackingRange(8).build("riftgun:acid_drowned"));
+    static {
+        ITEMS.register("acid_drowned_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(
+            DROWNED,0x28514a,0xc6ff43,new Item.Properties()));
+        ITEMS.register("acid_silverfish_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(
+            FISH,0x304743,0xb6f542,new Item.Properties()));
+    }
+
+    private static Properties stone() {
+        return Properties.ofFullCopy(Blocks.DEEPSLATE_BRICKS).strength(15,1200).requiresCorrectToolForDrops();
+    }
+
     static final Supplier<Block> STEEL = block("steel_plate", () -> new Block(metal()));
     static final Supplier<Block> RUST = block("rusted_steel_plate", () -> new Block(metal()));
     static final Supplier<Block> STRIPE = block("caution_plate", () -> new Block(metal()));
@@ -52,6 +78,12 @@ public final class Industry {
     }
 
     public static void register(IEventBus bus) {
+        MOBS.register(bus);
+        LabyrinthMap.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> {
+            e.put(FISH.get(), AcidSilverfish.createAttributes().add(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE,12).build());
+            e.put(DROWNED.get(),AcidDrowned.createAttributes().build());
+        });
         BLOCKS.register(bus);
         ITEMS.register(bus);
         TYPES.register(bus);

@@ -48,6 +48,7 @@ public record CorrosionPolicy(double speed, int cap) {
 
     private static CorrosionPolicy resolve(EntityType<?> type) {
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
+        if (id.equals("riftgun:acid_drowned") || id.equals("riftgun:acid_silverfish")) return IMMUNE;
         for (String target : snapshot.immuneEntities()) {
             if (matches(type, id, target)) return IMMUNE;
         }

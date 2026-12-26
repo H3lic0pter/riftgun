@@ -11,6 +11,11 @@
     "riftgun:industrial_grate",
     "riftgun:industrial_lamp",
     "riftgun:warning_beacon",
-    "riftgun:corrosion_sign"
+    "riftgun:corrosion_sign",
+    "riftgun:abyssal_bricks",
+    "riftgun:abyssal_tiles",
+    "riftgun:chiseled_abyssal_bricks",
+    "riftgun:luminous_abyssal_bricks",
+    "riftgun:infested_abyssal_bricks"
   ]
 }

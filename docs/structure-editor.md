@@ -59,3 +59,31 @@
 支持单调色板结构 NBT、方块状态及方块实体数据。跳过空气、结构空位和实体。普通展示框、盔甲架、生物不会导出。平台额外跳过甲板下 8 格及以下的酸液和所有流动酸液。请在编辑版本上修改，避免把预览里的损坏和已开箱物品固化。
 
 每轴最多 128 格，最多 262,144 个有效方块。区块须已加载。放置和采集分多个 tick 执行，读写与压缩在后台完成。操作期间请保持在附近，等待成功消息后再切换维度、退出或继续编辑。
+
+## 蚀海遗宫
+
+在蚀海用 `/locate structure riftgun:acid_labyrinth` 搜索自然遗迹。建议先在单独的创造世界编辑。下列指令沿用上文的位置、`builtin`、`force`、边框与权限规则。
+
+```mcfunction
+/riftgun debug spawn acid_labyrinth
+/riftgun debug spawn labyrinth/core
+/riftgun debug marker core
+/riftgun debug export labyrinth/core
+/riftgun debug spawn acid_labyrinth preview
+```
+
+- 第一条在前方生成一座随机的干燥样本。坐标锚点为底面中心，含入口尖塔的建筑 XYZ 为 39 × 30 × 39。建议在空中施工，干燥模式不会抽走原有流体。
+- 第二条单独放置核心大厅的内饰。房间不含外墙、地板和天花板，建议在创造飞行状态下查看。保留最外圈净空供随机通道接入。
+- 仅在移动酸核时需要第三条。拆掉旧的 DATA 结构方块，持标记右击实心背板的侧面。保留恰好一个标记和正面通路。
+- 第四条覆盖当前存档的房间草稿。完整迷宫按种子组装，不能直接覆盖为同名固定模板。整栋要留档可以另存其他名字。
+- 第五条在新位置随机生成带真实酸液、虫蚀、藏宝箱和酸核的预览。非和平难度每层还会生成 3～5 只酸蚀溺尸，干燥样本和独立房间不会生成守卫。**入口会流出酸液**，请远离建筑和生物。预览不改变当前编辑选区。加 `builtin` 可忽略各房间的存档草稿。
+- 自然生成只读取正式资源。房间定稿后，将相应 NBT 放入 `versions/1.21.1/src/main/resources/data/riftgun/structure/labyrinth/` 并重新构建。不要将整个随机迷宫替换成某一间房。
+
+| 名称 | XYZ 尺寸 | 备注 |
+| --- | --- | --- |
+| `labyrinth/core` | 13 × 9 × 13 | 一个酸核标记 |
+| `labyrinth/treasure` | 8 × 4 × 8 | 单箱，瞄准空箱执行 `/riftgun debug loot labyrinth` |
+| `labyrinth/shaft` | 8 × 9 × 8 | 跨层竖井 |
+| `labyrinth/pillars`、`labyrinth/shrine`、`labyrinth/rubble`、`labyrinth/nest` | 8 × 4 × 8 | 石柱、祭祀、坍塌、虫巢内饰 |
+
+导出时会检查房间尺寸、周边净空、奖励数量、背板和奖励通路。编辑时请使用普通深蚀砖，预览与自然生成会按区域替换部分砖。

@@ -166,5 +166,7 @@ for(let n=0;n<=6;n++){
 }
 for(const [room,contents] of Object.entries(stock))
   json(data+'loot_table/chests/acid_platform/'+room+'.json',{type:'minecraft:chest',pools:[
-    {rolls:{type:'minecraft:uniform',min:2,max:4},entries:contents.map(entry)}
+    {rolls:{type:'minecraft:uniform',min:2,max:4},entries:contents.map(entry)},
+    ...(room==='control'?[{rolls:1,conditions:[{condition:'minecraft:random_chance',chance:0.3}],
+      entries:[{...entry('map'),functions:[{function:'riftgun:labyrinth_map'}]}]}]:[])
   ]})

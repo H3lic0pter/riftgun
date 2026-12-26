@@ -25,7 +25,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** Template-local coordinates are relative to the deck. Editing never runs gameplay processors. */
 final class PlatformPlan {
-    static final List<String> TABLES = List.of("storage","stores","workshop","maintenance","quarters","lab","control");
+    static final List<String> TABLES = List.of("storage","stores","workshop","maintenance","quarters","lab","control","labyrinth","corridor");
     static final int WATERLINE = -8; // Y63 at the standard deck height of Y71
     static final String STORAGE = table("storage");
     static final String LOOT_TAG = "riftgun:editor_loot";
@@ -81,8 +81,9 @@ final class PlatformPlan {
     }
 
     static String table(String type) {
+        if (type.equals("corridor")) return "riftgun:chests/acid_labyrinth_corridor";
         if (!TABLES.contains(type)) throw new IllegalArgumentException("未知战利品表 "+type);
-        return "riftgun:chests/acid_platform/"+type;
+        return type.equals("labyrinth")?"riftgun:chests/acid_labyrinth":"riftgun:chests/acid_platform/"+type;
     }
 
     private static boolean secondary(BlockState s) {
@@ -111,11 +112,12 @@ final class PlatformPlan {
                 data.putString("LootTable",table(key.substring(5)));
             } else {
                 String[] parts = key.split(":");
-                if (parts.length>0 && (parts[0].equals("sprayer") || parts[0].equals("tool_frame"))) {
+                if (parts.length>0 && (parts[0].equals("sprayer") || parts[0].equals("tool_frame") || parts[0].equals("core"))) {
                     Direction face = parts.length>1 ? Direction.byName(parts[1]) : Direction.NORTH;
                     if (face==null || face.getAxis().isVertical()) face=Direction.NORTH;
-                    level.setBlock(p,Blocks.AIR.defaultBlockState(),FLAGS);
-                    hang(level,p,rotation.rotate(face),parts[0].equals("sprayer"));
+                    boolean core=parts[0].equals("core");
+                    level.setBlock(p,core?AcidContent.BLOCK.get().defaultBlockState():Blocks.AIR.defaultBlockState(),FLAGS);
+                    hang(level,p,rotation.rotate(face),parts[0]);
                 }
                 return;
             }
@@ -168,10 +170,12 @@ final class PlatformPlan {
     }
 
     // Use the air cell's chunk, not the backing block's, to own the frame across chunk seams.
-    private void hang(WorldGenLevel level, BlockPos pos, Direction face, boolean reward) {
+    private void hang(WorldGenLevel level, BlockPos pos, Direction face, String type) {
+        boolean reward=!type.equals("tool_frame");
         ItemFrame frame = reward ? new GlowItemFrame(level.getLevel(),pos,face) : new ItemFrame(level.getLevel(),pos,face);
-        ItemStack stack = new ItemStack(reward ? AcidContent.SPRAYER.get() : Items.SHEARS);
-        if (reward) SprayerFluids.fill(stack);
+        ItemStack stack = new ItemStack(type.equals("core") ? AcidContent.CORE.get() :
+            reward ? AcidContent.SPRAYER.get() : Items.SHEARS);
+        if (type.equals("sprayer")) SprayerFluids.fill(stack);
         frame.setItem(stack,false);
         level.addFreshEntity(frame);
     }

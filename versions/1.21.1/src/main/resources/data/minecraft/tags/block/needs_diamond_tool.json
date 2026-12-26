@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "riftgun:abyssal_bricks",
+    "riftgun:abyssal_tiles",
+    "riftgun:chiseled_abyssal_bricks",
+    "riftgun:luminous_abyssal_bricks",
+    "riftgun:infested_abyssal_bricks"
+  ]
+}

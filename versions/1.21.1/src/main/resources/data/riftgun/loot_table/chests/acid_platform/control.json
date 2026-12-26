@@ -29,6 +29,26 @@
           "name": "minecraft:redstone"
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.3
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:map",
+          "functions": [
+            {
+              "function": "riftgun:labyrinth_map"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
