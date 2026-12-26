@@ -95,10 +95,18 @@ final class ScorchedScenario {
                 int x = chunk.getPos().getMinBlockX() + (i & 15);
                 int z = chunk.getPos().getMinBlockZ() + (i >> 4);
                 int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-                var state = chunk.getBlockState(new BlockPos(x, y, z));
-                check(!Sunlight.water(state) && !state.is(BlockTags.BASE_STONE_OVERWORLD),
-                    "Exposed " + state + " at " + x + "," + y + "," + z);
+                var cursor = new BlockPos.MutableBlockPos(x, y, z);
+                var state = chunk.getBlockState(cursor);
                 top.merge(state.getBlock().toString(), 1, Integer::sum);
+                if (state.is(Blocks.DEAD_BUSH)) state = chunk.getBlockState(cursor.setY(--y));
+                check(!Sunlight.water(state) && !state.is(BlockTags.BASE_STONE_OVERWORLD)
+                        && !state.is(Blocks.GRAVEL) && !state.is(Blocks.CLAY),
+                    "Exposed " + state + " at " + x + "," + y + "," + z);
+                for (int below = y - 1; below > -64; below--) {
+                    if (chunk.getBlockState(cursor.setY(below)).isAir()) {
+                        throw new IllegalStateException("Underground air at " + cursor + " surface " + y);
+                    }
+                }
                 check(chunk.getBlockState(new BlockPos(x, -64, z)).is(Blocks.BEDROCK), "Missing bedrock");
             }
             System.out.println("Scorched surface " + entry.getKey() + " " + pos + " " + top);

@@ -17,8 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChunkGenerator.class)
 abstract class ScorchedSurfaceMixin {
-    // Carvers run after surface rules. Dry the rare open aquifer and cap exposed
-    // stone at the bottom of ravines, never modifying already inhabited chunks.
+    // Finish exposed columns after decoration, without touching existing builds.
     @Inject(method = "applyBiomeDecoration", at = @At("TAIL"))
     private void riftgun$finishSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) {
         if (!ScorchedWorld.KEY.equals(level.getLevel().dimension())) return;
@@ -31,7 +30,8 @@ abstract class ScorchedSurfaceMixin {
                 var state = chunk.getBlockState(pos.set(x, y--, z));
                 if (state.isAir() || state.is(Blocks.DEAD_BUSH)) continue;
                 boolean wet = Sunlight.water(state);
-                if (!wet && !state.is(BlockTags.BASE_STONE_OVERWORLD)) break;
+                if (!wet && !state.is(BlockTags.BASE_STONE_OVERWORLD)
+                        && !state.is(Blocks.GRAVEL) && !state.is(Blocks.CLAY)) break;
                 var replacement = wet ? Blocks.AIR : Blocks.SANDSTONE;
                 //? if >=1.21.11 {
                 /*chunk.setBlockState(pos, replacement.defaultBlockState());

@@ -1,11 +1,5 @@
 {
-  "carvers": {
-    "air": [
-      "minecraft:cave",
-      "minecraft:cave_extra_underground",
-      "minecraft:canyon"
-    ]
-  },
+  "carvers": {},
   "creature_spawn_probability": 0.03,
   "downfall": 0,
   "effects": {
@@ -24,18 +18,14 @@
   },
   "features": [
     [],
-    [
-      "minecraft:lake_lava_underground"
-    ],
-    [
-      "minecraft:amethyst_geode"
-    ],
+    [],
+    [],
     [],
     [],
     [],
     [
       "minecraft:ore_dirt",
-      "minecraft:ore_gravel",
+      "riftgun:buried_gravel",
       "minecraft:ore_granite_upper",
       "minecraft:ore_granite_lower",
       "minecraft:ore_diorite_upper",
