@@ -33,6 +33,29 @@ final class ScorchedScenario {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
         var pos = terrain(level);
         chamber(level);
+        var local = dev.riftgun.scorched.Residents.create(level,false);
+        local.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES,11));
+        check(!local.canBreed(),"11 berries insufficient");
+        local.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES));
+        check(local.canBreed(),"12 berries required");
+        var child = local.getBreedOffspring(level,dev.riftgun.scorched.Residents.create(level,false));
+        check(dev.riftgun.scorched.Residents.local(child),"Local child");
+        local.eatAndDigestFood();
+        check(!local.canBreed() && local.getInventory().countItem(Items.GLOW_BERRIES)==0,"Single meal");
+        var head=dev.riftgun.scorched.CityContent.BED.get().defaultBlockState()
+            .setValue(net.minecraft.world.level.block.BedBlock.PART,net.minecraft.world.level.block.state.properties.BedPart.HEAD);
+        check(net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(head).orElseThrow()
+            .is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME),"Stone bed HOME");
+        var table=pos.above(7);
+        var farm=dev.riftgun.scorched.CityContent.FARM.get().defaultBlockState();
+        level.setBlock(table,farm,2);
+        level.setBlock(table.above(2),Blocks.STONE.defaultBlockState(),2);
+        for (int i=0;i<3;i++) {
+            level.setBlock(table.above(),Blocks.CAVE_VINES.defaultBlockState(),2);
+            farm.randomTick(level,table,level.getRandom());
+            check(net.minecraft.world.level.block.CaveVines.hasGlowBerries(level.getBlockState(table.above())),"Crop cycle");
+        }
+        for (int i=0;i<3;i++) level.setBlock(table.above(i),Blocks.AIR.defaultBlockState(),2);
         var roof = pos.above(12);
         var player = AcidTest.survivalPlayer(level);
         player.setPos(pos.getCenter().x, pos.getY(), pos.getCenter().z);
@@ -134,6 +157,15 @@ final class ScorchedScenario {
             if (starts.isEmpty()) continue;
             var piece = (ChamberPiece) starts.getFirst().getPieces().getFirst();
             var origin = piece.origin();
+            var city=piece.plan().city;
+            System.out.println("City "+piece.plan().size+" "+piece.plan().state+" homes="+city.homes+" people="+city.people);
+            check(!piece.protects(origin.below(7)) && piece.protects(origin.above())==city.occupied,"Protection volume");
+            if(city.occupied) {
+                var a=city.plots.getFirst();
+                var bed=origin.offset(a.x(-1,5),city.deck+1,a.z(-1,5));
+                level.getChunkAt(bed);
+                check(level.getBlockState(bed).is(dev.riftgun.scorched.CityContent.BED.get()),"Missing bed "+bed);
+            }
             var context = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(level);
             var saved = piece.createTag(context);
             var restored = (ChamberPiece) piece.getType().load(context, saved);

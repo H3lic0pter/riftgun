@@ -150,6 +150,7 @@ public final class RiftGun {
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
         dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
+        dev.riftgun.scorched.CityContent.register(modBus);
         var types = DeferredRegister.create(Registries.STRUCTURE_TYPE, "riftgun");
         var pieces = DeferredRegister.create(Registries.STRUCTURE_PIECE, "riftgun");
         types.register("scorched_settlement", () -> SettlementStructure.TYPE);

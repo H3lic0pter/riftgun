@@ -3,7 +3,8 @@
   "minVersion": "0.8",
   "package": "dev.riftgun.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ScorchedGrowthMixin", "ScorchedLightMixin", "ScorchedColumnMixin", "ScorchedSpiresMixin", "ScorchedSurfaceMixin", "ScorchedWeatherMixin", "SunburnMixin",
+  "mixins": ["HotBedMixin", "StoneBedPoiMixin", "SettlementSpawnMixin", "BerryFoodMixin", "BerryShareMixin",
+    "ScorchedGrowthMixin", "ScorchedLightMixin", "ScorchedColumnMixin", "ScorchedSpiresMixin", "ScorchedSurfaceMixin", "ScorchedWeatherMixin", "SunburnMixin",
     "AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "NewGunPresentationMixin", "CommandGunPresentationMixin", "TemplateGunPresentationMixin"],
   "client": [
     "EntityMixin", "BerryDripsMixin", "JuiceSplashMixin", "ScorchedSunMixin"

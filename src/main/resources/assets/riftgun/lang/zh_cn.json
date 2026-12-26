@@ -1,4 +1,13 @@
 {
+  "block.riftgun.stone_bed": "石床",
+  "block.riftgun.stone_cabinet": "石柜",
+  "block.riftgun.berry_table": "石质栽培台",
+  "block.riftgun.juice_press": "石制压榨台",
+  "block.riftgun.ore_sorter": "矿石分拣台",
+  "entity.minecraft.villager.riftgun.berry_grower": "浆果农",
+  "entity.minecraft.villager.riftgun.juicer": "榨汁师",
+  "entity.minecraft.villager.riftgun.miner": "矿工",
+  "message.riftgun.scorched.no_sleep": "这里酷热难耐，你根本无法入睡。",
   "block.riftgun.glow_berry_juice": "荧光果汁",
   "fluid.riftgun.glow_berry_juice": "荧光果汁",
   "item.riftgun.glow_berry_juice_bucket": "荧光果汁桶",

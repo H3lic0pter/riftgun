@@ -1,4 +1,13 @@
 {
+  "block.riftgun.stone_bed": "Stone Bed",
+  "block.riftgun.stone_cabinet": "Stone Cabinet",
+  "block.riftgun.berry_table": "Berry Growing Table",
+  "block.riftgun.juice_press": "Stone Juice Press",
+  "block.riftgun.ore_sorter": "Ore Sorter",
+  "entity.minecraft.villager.riftgun.berry_grower": "Berry Grower",
+  "entity.minecraft.villager.riftgun.juicer": "Juicer",
+  "entity.minecraft.villager.riftgun.miner": "Miner",
+  "message.riftgun.scorched.no_sleep": "It's far too hot to sleep here.",
   "block.riftgun.glow_berry_juice": "Glow Berry Juice",
   "fluid.riftgun.glow_berry_juice": "Glow Berry Juice",
   "item.riftgun.glow_berry_juice_bucket": "Glow Berry Juice Bucket",

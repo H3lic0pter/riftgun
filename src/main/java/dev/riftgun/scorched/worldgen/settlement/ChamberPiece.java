@@ -44,6 +44,21 @@ public final class ChamberPiece extends StructurePiece {
         tag.putInt("Surface", surface);
     }
 
+    public ChamberPlan plan() { return plan; }
+
+    public boolean protects(BlockPos pos) {
+        if (!plan.city.occupied || surface == 0) return false;
+        var local = pos.subtract(origin());
+        int x = local.getX(), y = local.getY(), z = local.getZ();
+        var c = plan.column(x,z);
+        if (c != null && y>c.floor() && y<c.roof()) return true;
+        if (y<=plan.city.deck || y>plan.city.deck+6) return false;
+        if (plan.city.street(x,z)) return true;
+        for (var a : plan.city.plots)
+            if (Math.abs(x-a.x(0,3))<=3 && Math.abs(z-a.z(0,3))<=3) return true;
+        return false;
+    }
+
     public BlockPos origin() {
         var center = boundingBox.getCenter();
         return new BlockPos(center.getX(), boundingBox.minY() + FOUNDATION, center.getZ());

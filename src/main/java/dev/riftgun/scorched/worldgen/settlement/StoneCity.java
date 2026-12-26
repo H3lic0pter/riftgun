@@ -1,5 +1,16 @@
 package dev.riftgun.scorched.worldgen.settlement;
 
+import dev.riftgun.scorched.CityContent;
+import dev.riftgun.scorched.Residents;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+//? if >=1.21.11 {
+/*import net.minecraft.world.entity.animal.golem.IronGolem;
+*///?} else {
+import net.minecraft.world.entity.animal.IronGolem;
+//?}
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
@@ -70,8 +81,68 @@ final class StoneCity {
             if (!bounds.intersects(origin.getX()+site.x()-7,origin.getZ()+site.z()-7,
                     origin.getX()+site.x()+7,origin.getZ()+site.z()+7)) continue;
             building(site);
+            furnish(site);
+        }
+        if (city.occupied) {
+            int n = p.state==ChamberPlan.State.DECLINING ? 0 : 1+p.size.ordinal();
+            for(int i=0;i<n;i++) {
+                spawn(i*3-3,y+1,-r,0);
+                spawn(i*3-3,y+1,-r+1,1);
+            }
         }
         shaft(surface);
+    }
+
+    private void spawn(int x, int y, int z, int kind) {
+        var pos=origin.offset(x,y,z);
+        if (!bounds.isInside(pos) || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) return;
+        Mob mob=switch(kind) {
+            case 0 -> new IronGolem(EntityType.IRON_GOLEM,level.getLevel());
+            //? if >=1.21.11 {
+            /*case 1 -> new net.minecraft.world.entity.animal.feline.Cat(EntityType.CAT,level.getLevel());
+            *///?} else {
+            case 1 -> new net.minecraft.world.entity.animal.Cat(EntityType.CAT,level.getLevel());
+            //?}
+            default -> Residents.create(level.getLevel(),kind==3);
+        };
+        mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        mob.setPersistenceRequired();
+        level.addFreshEntity(mob);
+    }
+
+    private void furnish(CityPlan.Plot s) {
+        int y=city.deck+1;
+        if (s.use()==CityPlan.Use.HOUSE) {
+            var facing=s.dx()==1 ? Direction.EAST : s.dx()==-1 ? Direction.WEST : s.dz()==1 ? Direction.SOUTH : Direction.NORTH;
+            for (int u : new int[]{-1,1}) {
+                if (!city.occupied && p.sample(s.x(),u,24)<.6) continue;
+                for(int v=4;v<=5;v++) put(s.x(u,v),y,s.z(u,v),CityContent.BED.get().defaultBlockState()
+                    .setValue(BedBlock.PART,v==5 ? BedPart.HEAD : BedPart.FOOT).setValue(BedBlock.FACING,facing));
+                int person=s.index()+(u==1 ? city.homes : 0);
+                if (person<city.people) spawn(s.x(u,2),y,s.z(u,2),person%7==5 ? 3 : 2);
+            }
+            put(s.x(1,1),y,s.z(1,1),CityContent.CABINET.get());
+            return;
+        }
+        if (s.use()==CityPlan.Use.FARM) {
+            for(int u:new int[]{-2,2}) for(int v=1;v<=5;v++) {
+                int x=s.x(u,v),z=s.z(u,v);
+                put(x,y,z,CityContent.FARM.get());
+                put(x,y+2,z,trim);
+                if (p.state!=ChamberPlan.State.DEAD) put(x,y+1,z,CAVE_VINES.defaultBlockState()
+                    .setValue(BlockStateProperties.AGE_25,25).setValue(BlockStateProperties.BERRIES,true));
+            }
+            return;
+        }
+        Block job=switch(s.use()) {
+            case MASON -> STONECUTTER;
+            case FORGE -> BLAST_FURNACE;
+            case MINE -> CityContent.SORTER.get();
+            case PRESS -> CityContent.PRESS.get();
+            case STORE -> CityContent.CABINET.get();
+            default -> null;
+        };
+        if (job!=null) for(int u=-2;u<=2;u+=2) put(s.x(u,4),y,s.z(u,4),job);
     }
 
     private void building(CityPlan.Plot site) {
