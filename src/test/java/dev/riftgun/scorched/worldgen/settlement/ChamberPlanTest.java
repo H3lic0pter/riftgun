@@ -50,6 +50,11 @@ class ChamberPlanTest {
         for(int i=0;i<3000;i++) {
             var p=new ChamberPlan(seeds.nextLong());
             var c=p.city;
+            if(c.shops.isEmpty()) {
+                assertTrue(c.layout==CityPlan.Layout.CANYON || c.layout==CityPlan.Layout.PILLARS);
+                assertTrue(c.ring<=22);
+                continue;
+            }
             assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.PRESS));
             assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.FARM));
             var cells=new java.util.HashSet<Integer>();
@@ -58,7 +63,9 @@ class ChamberPlanTest {
                 for(int u=-s.half();u<=s.half();u++) for(int v=0;v<=s.depth();v++) {
                     int x=s.x(u,v), z=s.z(u,v);
                     assertTrue(cells.add(x*512+z));
-                    assertTrue(z<=-p.pool-3 && Math.abs(z)<c.ring-c.half);
+                    assertTrue(Math.abs(x)>=Math.max(c.half+5,c.ring/2));
+                    assertTrue(Math.hypot(x,z)>=p.pool+5);
+                    assertTrue(Math.max(Math.abs(x),Math.abs(z))<=c.ring-c.half-3);
                     assertTrue(c.poolDistrict(x,z,p.pool));
                     assertTrue(Math.hypot(x,z)>p.pool && z!=0 && Math.abs(x)>c.half);
                     assertFalse(c.street(x,z) || c.crossing(x,z));

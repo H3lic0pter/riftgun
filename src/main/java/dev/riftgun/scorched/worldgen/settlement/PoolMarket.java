@@ -1,6 +1,7 @@
 package dev.riftgun.scorched.worldgen.settlement;
 
 import dev.riftgun.scorched.CityContent;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import static net.minecraft.world.level.block.Blocks.*;
@@ -18,11 +19,8 @@ final class PoolMarket {
     void build() {
         int r=p.pool;
         for(int side:new int[]{-1,1}) {
-            // Keep the steps and their lamps intact between the shop approaches.
-            for(int i=p.city.half+2;i<=p.city.frontage;i++)
-                for(int b=r+3;b<p.city.shopLine;b++) path(side*i,-b);
             for(int lane=1;lane<=2;lane++) {
-                for(int i=side<0 ? 1 : 0;i<=p.city.frontage;i++) path(side*i,-r-lane);
+                for(int i=side<0 ? 1 : 0;i<=r+2;i++) path(side*i,-r-lane);
                 for(int z=-r;z<=r;z++) {
                     int x=side*(r+lane);
                     if(z==0) {
@@ -34,10 +32,28 @@ final class PoolMarket {
             }
         }
         for(var shop:p.city.shops) {
+            approach(shop);
             if(!city.bounds.intersects(city.origin.getX()+shop.x()-5,city.origin.getZ()+shop.z()-5,
                     city.origin.getX()+shop.x()+5,city.origin.getZ()+shop.z()+5)) continue;
             for(int u=-shop.half();u<=shop.half();u++)
                 for(int v=0;v<=shop.depth();v++) stall(shop,u,v);
+        }
+    }
+
+    private void approach(CityPlan.Shop shop) {
+        int side=Integer.signum(shop.x()), bank=shop.dz();
+        int stop=Math.abs(shop.z());
+        for(int i=p.pool+3;i<Math.abs(shop.x());i++) path(side*i,bank*2);
+        for(int b=2;b<stop;b++) {
+            int y=Math.clamp(b-(stop-2-shop.level()),0,shop.level());
+            for(int u=-1;u<=1;u++) {
+                int x=shop.x()+u,z=bank*b;
+                if(!city.bounds.isInside(city.origin.offset(x,y,z))) continue;
+                city.pave(x,y,z,3);
+                if(y>0 && b<stop-1) city.put(x,y,z,STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING,bank<0 ? Direction.NORTH : Direction.SOUTH));
+                else if(u!=0 && p.city.occupied && b%5==2) city.put(x,y,z,OCHRE_FROGLIGHT);
+            }
         }
     }
 
@@ -51,66 +67,66 @@ final class PoolMarket {
     }
 
     private void stall(CityPlan.Shop s,int u,int v) {
-        int x=s.x(u,v), z=s.z(u,v);
+        int x=s.x(u,v), z=s.z(u,v), base=s.level();
         if(!city.bounds.isInside(city.origin.offset(x,0,z))) return;
         boolean side=Math.abs(u)==s.half(), end=v==s.depth();
         int h=s.half()==1 || s.use()==CityPlan.Use.MARKET || s.use()==CityPlan.Use.STORE ? 4 : 5;
         boolean dead=p.state==ChamberPlan.State.DEAD;
         boolean active=p.city.occupied && (!p.city.declining || s.use()==CityPlan.Use.PRESS);
         double wear=p.sample(x,z,850);
-        city.pave(x,0,z,h+2);
+        city.pave(x,base,z,h+2);
         if(!p.city.occupied && wear<(dead?.54:.15)) {
-            if(wear<.10) city.put(x,1,z,COBBLESTONE);
+            if(wear<.10) city.put(x,base+1,z,COBBLESTONE);
             return;
         }
         Block brick=active ? city.stone : dead ? CRACKED_STONE_BRICKS : MOSSY_STONE_BRICKS;
         if(side && (v==0 || end)) {
-            for(int y=1;y<h;y++) city.put(x,y,z,y==1 || y==h-1 ? CHISELED_STONE_BRICKS : city.trim);
+            for(int y=1;y<h;y++) city.put(x,base+y,z,y==1 || y==h-1 ? CHISELED_STONE_BRICKS : city.trim);
         } else if(end) {
-            for(int y=1;y<h;y++) city.put(x,y,z,brick);
+            for(int y=1;y<h;y++) city.put(x,base+y,z,brick);
             if(active) {
-                city.put(x,2,z,IRON_BARS);
-                if(h>4) city.put(x,3,z,IRON_BARS);
+                city.put(x,base+2,z,IRON_BARS);
+                if(h>4) city.put(x,base+3,z,IRON_BARS);
             }
         } else if(side || v==0) {
-            city.put(x,h-1,z,city.trim);
+            city.put(x,base+h-1,z,city.trim);
         }
-        city.put(x,h,z,side || end || v==0 ? city.trim : brick);
+        city.put(x,base+h,z,side || end || v==0 ? city.trim : brick);
         if(!side && v>0 && !end) {
             if(active && s.use()==CityPlan.Use.FARM) {
-                city.put(x,h+1,z,MOSS_BLOCK);
-                if(u!=0 && v%2==1) city.put(x,h+2,z,FERN);
-            } else city.put(x,h+1,z,STONE_BRICK_SLAB);
+                city.put(x,base+h+1,z,MOSS_BLOCK);
+                if(u!=0 && v%2==1) city.put(x,base+h+2,z,FERN);
+            } else city.put(x,base+h+1,z,STONE_BRICK_SLAB);
         }
         if(!active) {
-            if(!dead && wear>.55 && !end && !side) city.put(x,1,z,MOSS_CARPET);
+            if(!dead && wear>.55 && !end && !side) city.put(x,base+1,z,MOSS_CARPET);
             return;
         }
-        if(u==0 && v==1) city.put(x,h,z,OCHRE_FROGLIGHT);
+        if(u==0 && v==1) city.put(x,base+h,z,OCHRE_FROGLIGHT);
         if(v==0 && !side && u==0)
-            city.put(x,h-1,z,switch(s.use()) {
+            city.put(x,base+h-1,z,switch(s.use()) {
                 case PRESS -> YELLOW_TERRACOTTA;
                 case FARM -> GREEN_TERRACOTTA;
                 case STORE -> RED_TERRACOTTA;
                 default -> CHISELED_STONE_BRICKS;
             });
         if(v==1 && Math.abs(u)==1 && !side && s.depth()>2)
-            city.put(x,h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
+            city.put(x,base+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
                 .setValue(BlockStateProperties.BERRIES,true));
         if(!side && v==s.depth()/2) {
-            city.put(x,1,z,u==0 ? switch(s.use()) {
+            city.put(x,base+1,z,u==0 ? switch(s.use()) {
                 case PRESS -> CityContent.PRESS.get();
                 case STORE -> CityContent.CABINET.get();
                 case FARM -> CityContent.FARM.get();
                 default -> SMOOTH_STONE_SLAB;
             } : SMOOTH_STONE_SLAB);
             if(s.use()==CityPlan.Use.FARM || u!=0)
-                city.put(x,h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
+                city.put(x,base+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
                     .setValue(BlockStateProperties.BERRIES,true));
         }
         if(side && v==1 && s.half()>1) {
-            city.put(x,1,z,city.stone);
-            city.put(x,2,z,s.use()==CityPlan.Use.FARM ? POTTED_FERN : FLOWER_POT);
+            city.put(x,base+1,z,city.stone);
+            city.put(x,base+2,z,s.use()==CityPlan.Use.FARM ? POTTED_FERN : FLOWER_POT);
         }
     }
 }

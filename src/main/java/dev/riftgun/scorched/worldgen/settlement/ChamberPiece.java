@@ -52,7 +52,7 @@ public final class ChamberPiece extends StructurePiece {
         int x = local.getX(), y = local.getY(), z = local.getZ();
         var c = plan.column(x,z);
         if (c != null && y>c.floor() && y<c.roof()) return true;
-        if (y>0 && y<=5 && plan.city.poolDistrict(x,z,plan.pool)) return true;
+        if (y>0 && y<=plan.city.deck/2+5 && plan.city.poolDistrict(x,z,plan.pool)) return true;
         int h=plan.city.roadHeight(z);
         if (y<=h || y>h+6) return false;
         if (plan.city.street(x,z) || plan.city.crossing(x,z)) return true;

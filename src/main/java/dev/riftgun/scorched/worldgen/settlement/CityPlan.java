@@ -20,25 +20,46 @@ public final class CityPlan {
     public final boolean damagedGuard;
     private final int damageStart, collapseStart, stairCount;
     public final List<Plot> plots;
-    public record Shop(int x,int z,int dx,int dz,int half,int depth,Use use) {
+    public record Shop(int x,int z,int dx,int dz,int half,int depth,int level,Use use) {
         public int x(int u,int v) { return x+u*dz+v*dx; }
         public int z(int u,int v) { return z+u*dx+v*dz; }
     }
     public final List<Shop> shops;
-    public final int frontage, shopLine;
-
+    // The lower promenade ends at the two banks. Side paths follow the
+    // channels, then turn up a short flight to each outlying terrace.
     boolean poolDistrict(int x,int z,int pool) {
         int a=Math.abs(x);
-        if(z>=-pool-2 && z<=-pool-1 && a<=frontage) return true;
-        if(z>-shopLine && z<-pool-2 && a>=half+2 && a<=frontage) return true;
+        if(z>=-pool-2 && z<=-pool-1 && a<=pool+2) return true;
         if(a>pool && a<=pool+2 && Math.abs(z)<=pool) return true;
         for(var s:shops) {
-            int v=(x-s.x)*s.dx+(z-s.z)*s.dz;
-            int u=(x-s.x)*s.dz+(z-s.z)*s.dx;
-            if(v>=0 && v<=s.depth && Math.abs(u)<=s.half) return true;
+            int b=z*s.dz;
+            if(b==2 && a>pool+2 && a<=Math.abs(s.x) && x*s.x>0) return true;
+            if(b>=2 && b<Math.abs(s.z) && Math.abs(x-s.x)<=1) return true;
+            if(b>=Math.abs(s.z) && b<=Math.abs(s.z)+s.depth && Math.abs(x-s.x)<=s.half) return true;
         }
         return false;
     }
+
+    private Shop terrace(ChamberPlan p,int side,int bank,Use use) {
+        int outer=ring-half-3;
+        // Search from the outer ledge inward. Use a compact pavilion before
+        // considering a position any closer to the centre.
+        for(int width=2;width>=1;width--) {
+            int depth=2*width;
+            for(int b=outer-depth;b>=3;b--) {
+                for(int a=outer-width;a-width>=half+3;a--) {
+                    if(a-width<Math.max(half+5,ring/2)) continue;
+                    if(a<p.pool+4 || Math.hypot(a-width,b)<p.pool+5) continue;
+                    if(layout==Layout.CANYON && Math.abs(a-bridge)<=width+1) continue;
+                    if(layout==Layout.PILLARS && b+depth>=pier-pierRadius-2) continue;
+                    int rise=Math.min(Math.max(0,b-4),Math.max(1,deck/2));
+                    return new Shop(side*a,bank*b,0,bank,width,depth,rise,use);
+                }
+            }
+        }
+        return null;
+    }
+
     public final boolean occupied;
 
     CityPlan(ChamberPlan p) {
@@ -54,28 +75,15 @@ public final class CityPlan {
         pier=ring*2/3;
         pierRadius=Math.max(2,ring/10);
         occupied = p.state.ordinal() < 2;
-        // Only the stair side gets buildings. Leave both channel banks and
-        // the entire waterfall end open, including in cramped pillar halls.
-        int limit=switch(layout) {
-            case CANYON -> bridge-2;
-            case PILLARS -> practicalPierLimit();
-            default -> ring-half-1;
-        };
-        int setback=Math.min(3,ring-half-1-p.pool-7);
-        shopLine=p.pool+3+setback;
-        int marketEdge=p.pool+2;
         var stores=new ArrayList<Shop>();
-        for(int sign:new int[]{-1,1}) {
-            int start=limit<half+4 ? half+1 : half+2;
-            for(int i=0;i<=size && start+2<=limit;i++) {
-                int width=start+4<=limit ? 2 : 1;
-                Use use=i==0 ? (sign<0 ? Use.PRESS : Use.FARM) : i==1 ? Use.STORE : Use.MARKET;
-                stores.add(new Shop(sign*(start+width),-shopLine,0,-1,width,4,use));
-                marketEdge=Math.max(marketEdge,start+2*width);
-                start+=2*width+4;
+        for(int side:new int[]{-1,1}) {
+            var main=terrace(p,side,-1,side<0 ? Use.PRESS : Use.FARM);
+            if(main!=null) stores.add(main);
+            if(size>0 && layout!=Layout.TWIN) {
+                var annex=terrace(p,side,1,side<0 ? Use.STORE : Use.MARKET);
+                if(annex!=null) stores.add(annex);
             }
         }
-        frontage=marketEdge;
         shops=List.copyOf(stores);
         var rng = new Random(p.seed ^ 0x75534dL);
         var sites = new ArrayList<Plot>();
@@ -130,7 +138,6 @@ public final class CityPlan {
         plots = List.copyOf(result);
     }
 
-    private int practicalPierLimit() { return pier-pierRadius-3; }
 
     public Home home(int index) {
         if (index<livedIn) return Home.LIVED_IN;
@@ -162,6 +169,11 @@ public final class CityPlan {
 
     boolean reserved(int x, int z, int margin) {
         int r = Math.max(Math.abs(x), Math.abs(z));
+        for(var shop:shops) {
+            int b=z*shop.dz;
+            if(Math.abs(x-shop.x)<=shop.half+margin && b>=2-margin
+                    && b<=Math.abs(shop.z)+shop.depth+margin) return true;
+        }
         return r >= ring-half-margin && r <= ring+half+7+margin;
     }
 }
