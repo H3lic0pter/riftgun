@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {"model":"riftgun:block/sulfur_rock_0"},
+      {"model":"riftgun:block/sulfur_rock_0","y":90},
+      {"model":"riftgun:block/sulfur_rock_0","y":180},
+      {"model":"riftgun:block/sulfur_rock_0","y":270},
+      {"model":"riftgun:block/sulfur_rock_1"},
+      {"model":"riftgun:block/sulfur_rock_1","y":90},
+      {"model":"riftgun:block/sulfur_rock_1","y":180},
+      {"model":"riftgun:block/sulfur_rock_1","y":270},
+      {"model":"riftgun:block/sulfur_rock_2"},
+      {"model":"riftgun:block/sulfur_rock_2","y":90},
+      {"model":"riftgun:block/sulfur_rock_2","y":180},
+      {"model":"riftgun:block/sulfur_rock_2","y":270}
+    ]
+  }
+}

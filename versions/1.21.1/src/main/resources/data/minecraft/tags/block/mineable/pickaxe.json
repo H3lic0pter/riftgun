@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "riftgun:etchstone",
+    "riftgun:porous_etchstone",
+    "riftgun:sulfur_rock",
+    "riftgun:crystalline_etchstone"
+  ]
+}

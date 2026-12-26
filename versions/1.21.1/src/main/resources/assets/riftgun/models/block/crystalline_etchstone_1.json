@@ -1,0 +1,7 @@
+{
+  "parent": "riftgun:block/etchstone_glow",
+  "textures": {
+    "all": "riftgun:block/crystalline_etchstone_1",
+    "glow": "riftgun:block/crystalline_etchstone_1_lit"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {"model":"riftgun:block/crystalline_etchstone_0"},
+      {"model":"riftgun:block/crystalline_etchstone_0","y":90},
+      {"model":"riftgun:block/crystalline_etchstone_0","y":180},
+      {"model":"riftgun:block/crystalline_etchstone_0","y":270},
+      {"model":"riftgun:block/crystalline_etchstone_1"},
+      {"model":"riftgun:block/crystalline_etchstone_1","y":90},
+      {"model":"riftgun:block/crystalline_etchstone_1","y":180},
+      {"model":"riftgun:block/crystalline_etchstone_1","y":270},
+      {"model":"riftgun:block/crystalline_etchstone_2"},
+      {"model":"riftgun:block/crystalline_etchstone_2","y":90},
+      {"model":"riftgun:block/crystalline_etchstone_2","y":180},
+      {"model":"riftgun:block/crystalline_etchstone_2","y":270}
+    ]
+  }
+}

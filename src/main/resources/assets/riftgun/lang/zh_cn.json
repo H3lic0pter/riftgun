@@ -1,4 +1,9 @@
 {
+  "block.riftgun.etchstone": "蚀岩",
+  "block.riftgun.porous_etchstone": "多孔蚀岩",
+  "block.riftgun.sulfur_rock": "硫磺岩",
+  "block.riftgun.crystalline_etchstone": "晶化蚀岩",
+  "block.riftgun.acid_gravel": "酸蚀砂砾",
   "block.riftgun.fluorescent_mycelium": "荧蚀菌丝",
   "block.riftgun.fluorescent_mushroom": "荧蚀菇",
   "block.riftgun.fluorescent_flower": "荧蚀花",

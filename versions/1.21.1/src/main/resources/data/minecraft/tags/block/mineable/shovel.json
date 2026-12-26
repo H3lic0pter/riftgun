@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "riftgun:fluorescent_mycelium"
+    "riftgun:fluorescent_mycelium",
+    "riftgun:acid_gravel"
   ]
 }

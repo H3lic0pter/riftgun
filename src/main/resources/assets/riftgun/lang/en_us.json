@@ -1,4 +1,9 @@
 {
+  "block.riftgun.etchstone": "Etchstone",
+  "block.riftgun.porous_etchstone": "Porous Etchstone",
+  "block.riftgun.sulfur_rock": "Sulfur Rock",
+  "block.riftgun.crystalline_etchstone": "Crystalline Etchstone",
+  "block.riftgun.acid_gravel": "Acid Gravel",
   "block.riftgun.fluorescent_mycelium": "Fluorescent Mycelium",
   "block.riftgun.fluorescent_mushroom": "Fluorescent Mushroom",
   "block.riftgun.fluorescent_flower": "Fluorescent Flower",

@@ -1,6 +1,6 @@
 {
   "carvers": {},
-  "features": [[], [], [], [], [], [], [], [], [], ["riftgun:fungal_grove"]],
+  "features": [[], [], ["riftgun:acid_geology"], [], [], [], [], [], [], ["riftgun:fungal_grove"]],
   "downfall": 0,
   "temperature": 0.6,
   "has_precipitation": false,
