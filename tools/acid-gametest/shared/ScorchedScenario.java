@@ -3,6 +3,7 @@ package dev.riftgun.acid;
 import static dev.riftgun.RiftGun.SUNBURN;
 
 import dev.riftgun.scorched.ScorchedWorld;
+import dev.riftgun.scorched.ecology.BerryDrips;
 import dev.riftgun.scorched.worldgen.settlement.ChamberPiece;
 import dev.riftgun.scorched.worldgen.settlement.SettlementStructure;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -110,6 +111,17 @@ final class ScorchedScenario {
         level.setBlockAndUpdate(pos, Blocks.CAVE_VINES.defaultBlockState());
         BoneMealItem.applyBonemeal(new ItemStack(Items.BONE_MEAL), level, pos, null);
         check(level.getBlockState(pos).getValue(BlockStateProperties.BERRIES), "Berries did not ripen");
+        level.setBlockAndUpdate(pos.below(3), GlowJuice.BLOCK.get().defaultBlockState());
+        check(!BerryDrips.aboveJuice(level, pos), "Drip through soil");
+        level.setBlockAndUpdate(pos.below(), Blocks.AIR.defaultBlockState());
+        check(BerryDrips.aboveJuice(level, pos), "Missing juice drip");
+        level.setBlockAndUpdate(pos.below(), Blocks.GLASS.defaultBlockState());
+        check(!BerryDrips.aboveJuice(level, pos), "Drip through transparent bridge");
+        level.setBlockAndUpdate(pos.below(), Blocks.WATER.defaultBlockState());
+        check(!BerryDrips.aboveJuice(level, pos), "Drip above clear water");
+        level.setBlockAndUpdate(pos.below(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos, Blocks.CAVE_VINES.defaultBlockState());
+        check(!BerryDrips.aboveJuice(level, pos), "Drip after picking fruit");
         System.out.println("Scorched exposure, immunity, shade, fire and evaporation passed");
     }
 
@@ -122,11 +134,30 @@ final class ScorchedScenario {
             if (starts.isEmpty()) continue;
             var piece = (ChamberPiece) starts.getFirst().getPieces().getFirst();
             var origin = piece.origin();
-            check(level.isEmptyBlock(origin.above(4)), "Solid chamber center " + origin);
+            var context = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(level);
+            var saved = piece.createTag(context);
+            var restored = (ChamberPiece) piece.getType().load(context, saved);
+            check(origin.equals(restored.origin()) && saved.equals(restored.createTag(context)), "Layout save round trip");
+            int vines = 0, fruit = 0, falls = 0;
+            for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+                for (int y = 1; y <= piece.getBoundingBox().maxY() - origin.getY(); y++) {
+                    var block = level.getBlockState(origin.offset(dx, y, dz));
+                    if (block.is(Blocks.CAVE_VINES)) vines++;
+                    if (net.minecraft.world.level.block.CaveVines.hasGlowBerries(block)) fruit++;
+                    if (block.is(GlowJuice.BLOCK.get()) && !block.getFluidState().isSource()) falls++;
+                }
+            }
+            System.out.println("Chamber sample vines=" + vines + " fruit=" + fruit + " falls=" + falls);
+            check(vines > 0, "Bare ceiling at " + origin);
+            check(falls > 0, "Missing waterfall in seed 0 fixture");
+            check(level.getBlockState(origin).is(GlowJuice.BLOCK.get()), "Missing pool");
+            check(fruit > 0, "No glowing berries at " + origin);
+            check(level.getFluidState(origin).isSource(), "Missing central source");
             for (int offset : new int[]{-10, -9, 7, 8, 9}) {
                 var sample = origin.offset(offset, 0, 0);
                 level.getChunkAt(sample);
-                check(level.isEmptyBlock(sample.above(4)), "Disconnected chamber " + sample);
+                check(level.isEmptyBlock(sample.above(2)) || level.getBlockState(sample.above(2)).is(Blocks.CAVE_VINES)
+                    || level.getBlockState(sample.above(2)).is(Blocks.CAVE_VINES_PLANT), "Disconnected chamber " + sample);
                 check(level.getBlockState(new BlockPos(sample.getX(), -64, sample.getZ())).is(Blocks.BEDROCK), "Bedrock");
             }
             System.out.println("Scorched chamber crossed chunks at " + origin);

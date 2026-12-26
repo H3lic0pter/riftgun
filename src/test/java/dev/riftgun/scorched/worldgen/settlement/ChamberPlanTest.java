@@ -5,6 +5,29 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChamberPlanTest {
+    @Test void canopyCoverageAndClearance() {
+        var seeds = new Random(473);
+        int[] total = new int[4], covered = new int[4];
+        for (int i = 0; i < 180; i++) {
+            var plan = new ChamberPlan(seeds.nextLong());
+            int state = plan.state.ordinal();
+            for (int x = -plan.radius; x <= plan.radius; x++) for (int z = -plan.radius; z <= plan.radius; z++) {
+                var c = plan.column(x, z);
+                if (c == null) continue;
+                int space = c.roof() - c.floor() - 4;
+                int n = Canopy.length(plan, x, z, space);
+                assertTrue(n >= 0 && n <= space);
+                total[state]++;
+                if (n > 0) covered[state]++;
+            }
+        }
+        for (int i = 0; i < total.length; i++) {
+            double fraction = (double) covered[i] / total[i];
+            assertTrue(fraction >= new double[]{.45, .45, .65, 0}[i]);
+            assertTrue(fraction <= new double[]{.65, .65, .9, .1}[i]);
+        }
+    }
+
     @Test void reproducibleTerracesAndClearCentralAxes() {
         Random seeds = new Random(473);
         int[] sizes = new int[3];

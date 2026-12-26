@@ -1,5 +1,6 @@
 package dev.riftgun;
 
+import dev.riftgun.scorched.worldgen.settlement.SettlementStructure;
 import dev.riftgun.api.RiftGunApiBootstrap;
 import dev.riftgun.core.runtime.RiftRuntime;
 import dev.riftgun.config.ClientConfig;
@@ -149,7 +150,12 @@ public final class RiftGun {
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
         dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
-        dev.riftgun.scorched.worldgen.settlement.SettlementStructure.register(modBus);
+        var types = DeferredRegister.create(Registries.STRUCTURE_TYPE, "riftgun");
+        var pieces = DeferredRegister.create(Registries.STRUCTURE_PIECE, "riftgun");
+        types.register("scorched_settlement", () -> SettlementStructure.TYPE);
+        pieces.register("scorched_chamber", () -> SettlementStructure.PIECE);
+        types.register(modBus);
+        pieces.register(modBus);
         EFFECTS.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);

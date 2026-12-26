@@ -6,7 +6,7 @@
   "mixins": ["ScorchedGrowthMixin", "ScorchedLightMixin", "ScorchedColumnMixin", "ScorchedSpiresMixin", "ScorchedSurfaceMixin", "ScorchedWeatherMixin", "SunburnMixin",
     "AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "NewGunPresentationMixin", "CommandGunPresentationMixin", "TemplateGunPresentationMixin"],
   "client": [
-    "EntityMixin", "JuiceSplashMixin", "ScorchedSunMixin"
+    "EntityMixin", "BerryDripsMixin", "JuiceSplashMixin", "ScorchedSunMixin"
   ],
   "injectors": {
     "defaultRequire": 1

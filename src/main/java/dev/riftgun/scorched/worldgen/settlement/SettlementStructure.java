@@ -3,27 +3,15 @@ package dev.riftgun.scorched.worldgen.settlement;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class SettlementStructure extends Structure {
     private static final MapCodec<SettlementStructure> CODEC = simpleCodec(SettlementStructure::new);
-    private static final StructureType<SettlementStructure> TYPE = () -> CODEC;
-    static final StructurePieceType PIECE = (context, tag) -> new ChamberPiece(tag);
-
-    public static void register(IEventBus bus) {
-        var types = DeferredRegister.create(Registries.STRUCTURE_TYPE, "riftgun");
-        var pieces = DeferredRegister.create(Registries.STRUCTURE_PIECE, "riftgun");
-        types.register("scorched_settlement", () -> TYPE);
-        pieces.register("scorched_chamber", () -> PIECE);
-        types.register(bus);
-        pieces.register(bus);
-    }
+    public static final StructureType<SettlementStructure> TYPE = () -> CODEC;
+    public static final StructurePieceType PIECE = (context, tag) -> new ChamberPiece(tag);
 
     private SettlementStructure(StructureSettings settings) { super(settings); }
 

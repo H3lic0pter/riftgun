@@ -16,23 +16,17 @@ abstract class JuiceSplashMixin {
     @Unique private boolean riftgun$inJuice;
 
     // 26 also generates blue splashes for water-like fluids. Replace only the client visual.
-    //? if >=1.21.11 {
-    /*@Inject(method = "doWaterSplashEffect", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "doWaterSplashEffect", at = @At("HEAD"), cancellable = true)
     private void riftgun$waterSplash(CallbackInfo ci) {
         var e = (Entity) (Object) this;
         if (e.level().isClientSide() && e.getFluidHeight(GlowJuice.TYPE.get()) > 0) ci.cancel();
     }
-    *///?}
 
     @Inject(method = "baseTick", at = @At("TAIL"))
     private void riftgun$splash(CallbackInfo ci) {
         var e = (Entity) (Object) this;
         if (!e.level().isClientSide()) return;
-        //? if >=1.21.11 {
-        /*double depth = e.getFluidHeight(GlowJuice.TYPE.get());
-        *///?} else {
-        double depth = e.getFluidTypeHeight(GlowJuice.TYPE.get());
-        //?}
+        double depth = e.getFluidHeight(GlowJuice.TYPE.get());
         boolean entered = !riftgun$inJuice && depth > 0;
         riftgun$inJuice = depth > 0;
         if (!entered || e.tickCount < 2) return;

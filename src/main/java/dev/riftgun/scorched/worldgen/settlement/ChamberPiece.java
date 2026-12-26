@@ -49,6 +49,7 @@ public final class ChamberPiece extends StructurePiece {
                             RandomSource random, BoundingBox bounds, ChunkPos chunk, BlockPos reference) {
         if (!level.getLevel().dimension().equals(ScorchedWorld.KEY)) return;
         BlockPos origin = origin();
+        var garden = new ChamberGarden(plan, origin.getY());
         var cursor = new BlockPos.MutableBlockPos();
         for (int x = Math.max(bounds.minX(), boundingBox.minX()); x <= Math.min(bounds.maxX(), boundingBox.maxX()); x++) {
             for (int z = Math.max(bounds.minZ(), boundingBox.minZ()); z <= Math.min(bounds.maxZ(), boundingBox.maxZ()); z++) {
@@ -68,6 +69,7 @@ public final class ChamberPiece extends StructurePiece {
                 for (int y = floor + 1; y < roof; y++) {
                     level.setBlock(cursor.set(x, y, z), Blocks.CAVE_AIR.defaultBlockState(), 2);
                 }
+                garden.decorate(level, cursor, dx, dz, floor, roof);
             }
         }
     }

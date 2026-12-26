@@ -27,10 +27,6 @@ public final class VegetationRules {
         var player = event.getPlayer();
         if (player == null) return;
         var message = Component.translatable("message.riftgun.scorched.no_growth");
-        //? if >=1.21.11 {
-        /*player.sendOverlayMessage(message);
-        *///?} else {
         player.displayClientMessage(message, true);
-        //?}
     }
 }
