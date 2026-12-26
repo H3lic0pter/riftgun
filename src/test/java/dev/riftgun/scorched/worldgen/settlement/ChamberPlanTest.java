@@ -5,6 +5,25 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChamberPlanTest {
+    @Test void plotsAndStreetCapacity() {
+        Random seeds = new Random(902);
+        for (int i=0;i<2000;i++) {
+            var p = new ChamberPlan(seeds.nextLong());
+            var c = p.city;
+            assertTrue(c.homes >= (4 << p.size.ordinal()) && c.people < 2*c.homes);
+            var cells = new java.util.HashSet<Integer>();
+            for (var plot:c.plots) {
+                assertTrue(c.street(plot.x(0,-1),plot.z(0,-1)));
+                for(int u=-3;u<=3;u++) for(int v=0;v<=6;v++) {
+                    int x=plot.x(u,v), z=plot.z(u,v);
+                    assertTrue(cells.add(x*512+z));
+                    assertFalse(c.street(x,z));
+                    assertTrue(Math.max(Math.abs(x),Math.abs(z))<=p.radius);
+                }
+            }
+        }
+    }
+
     @Test void canopyCoverageAndClearance() {
         var seeds = new Random(473);
         int[] total = new int[4], covered = new int[4];

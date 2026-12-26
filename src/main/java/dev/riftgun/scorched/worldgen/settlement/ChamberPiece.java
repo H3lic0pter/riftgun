@@ -17,19 +17,23 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 public final class ChamberPiece extends StructurePiece {
     private static final int FOUNDATION = 6;
     private final ChamberPlan plan;
+    private final int surface;
 
-    ChamberPiece(BlockPos origin, ChamberPlan plan) {
+    ChamberPiece(BlockPos origin, ChamberPlan plan, int surface) {
         super(SettlementStructure.PIECE, 0, new BoundingBox(
             origin.getX() - plan.radius, origin.getY() - FOUNDATION, origin.getZ() - plan.radius,
             origin.getX() + plan.radius, origin.getY() + plan.height + 1, origin.getZ() + plan.radius));
         this.plan = plan;
+        this.surface = surface;
     }
 
     ChamberPiece(CompoundTag tag) {
         super(SettlementStructure.PIECE, tag);
         //? if >=1.21.11 {
-        /*plan = new ChamberPlan(tag.getLongOr("Layout", 0L));
+        /*surface = tag.getIntOr("Surface", 0);
+        plan = new ChamberPlan(tag.getLongOr("Layout", 0L));
         *///?} else {
+        surface = tag.getInt("Surface");
         plan = new ChamberPlan(tag.getLong("Layout"));
         //?}
     }
@@ -37,6 +41,7 @@ public final class ChamberPiece extends StructurePiece {
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putLong("Layout", plan.seed);
+        tag.putInt("Surface", surface);
     }
 
     public BlockPos origin() {
@@ -72,5 +77,6 @@ public final class ChamberPiece extends StructurePiece {
                 garden.decorate(level, cursor, dx, dz, floor, roof);
             }
         }
+        if (surface > 0) new StoneCity(level, bounds, origin, plan).build(surface);
     }
 }

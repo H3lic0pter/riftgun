@@ -32,7 +32,9 @@ public final class SettlementStructure extends Structure {
         }
         int floor = Math.min(10 - plan.height / 2, lowest - plan.height - 19);
         if (floor < -46) return Optional.empty();
+        int surface = context.chunkGenerator().getFirstOccupiedHeight(x, z - plan.city.ring - 5,
+            Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
         var center = new BlockPos(x, floor, z);
-        return Optional.of(new GenerationStub(center, pieces -> pieces.addPiece(new ChamberPiece(center, plan))));
+        return Optional.of(new GenerationStub(center, pieces -> pieces.addPiece(new ChamberPiece(center, plan, surface-floor))));
     }
 }

@@ -20,6 +20,7 @@ public final class ChamberPlan {
     private final List<Disc> lobes = new ArrayList<>();
     private final List<Disc> pillars = new ArrayList<>();
     private final double angle;
+    public final CityPlan city;
 
     public ChamberPlan(long seed) {
         this.seed = seed;
@@ -56,6 +57,7 @@ public final class ChamberPlan {
             }
         }
         step = rng.nextInt(4, 8);
+        city = new CityPlan(this);
         angle = rng.nextDouble() * Math.PI * 2;
         for (int i = 0; i < wings; i++) {
             double a = angle + i * Math.PI * 2 / wings;
@@ -68,6 +70,7 @@ public final class ChamberPlan {
             int r = rng.nextInt(2, Math.min(8, radius / 12 + 2));
             if (Math.min(Math.abs(x), Math.abs(z)) <= r + 4 || Math.hypot(x, z) > radius * 0.73
                     || Math.hypot(x, z) < pool + r + 5) continue;
+            if (city.reserved(x, z, r) && i < 450) continue;
             if (pillars.stream().noneMatch(p -> p.distance(x, z) < p.radius + r + 5))
                 pillars.add(new Disc(x, z, r));
         }

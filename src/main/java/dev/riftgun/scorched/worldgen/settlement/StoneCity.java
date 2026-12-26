@@ -1,0 +1,158 @@
+package dev.riftgun.scorched.worldgen.settlement;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import static net.minecraft.world.level.block.Blocks.*;
+
+final class StoneCity {
+    final WorldGenLevel level;
+    final BoundingBox bounds;
+    final BlockPos origin;
+    final ChamberPlan p;
+    final CityPlan city;
+    final Block stone, trim;
+    private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+    StoneCity(WorldGenLevel level, BoundingBox bounds, BlockPos origin, ChamberPlan plan) {
+        this.level = level;
+        this.bounds = bounds;
+        this.origin = origin;
+        p = plan;
+        city = p.city;
+        int style = Math.floorMod(plan.seed, 5);
+        stone = new Block[]{STONE_BRICKS, DEEPSLATE_BRICKS, STONE, STONE_BRICKS, TUFF_BRICKS}[style];
+        trim = new Block[]{POLISHED_ANDESITE, POLISHED_DEEPSLATE, SMOOTH_SANDSTONE, RED_SANDSTONE, POLISHED_TUFF}[style];
+    }
+
+    void put(int x, int y, int z, Block b) { put(x,y,z,b.defaultBlockState()); }
+    void put(int x, int y, int z, BlockState state) {
+        cursor.set(origin.getX()+x,origin.getY()+y,origin.getZ()+z);
+        if (bounds.isInside(cursor)) level.setBlock(cursor,state,2);
+    }
+
+    void pave(int x, int y, int z, int clear) {
+        var c = p.column(x,z);
+        int ground = c == null ? y : c.floor();
+        for (int h = ground; h < y; h++) put(x,h,z,h == y-1 ? stone : COBBLESTONE);
+        put(x,y,z,SMOOTH_STONE);
+        for (int h = y+1; h <= Math.max(ground+3, y+clear); h++) put(x,h,z,CAVE_AIR);
+    }
+
+    void build(int surface) {
+        int r = city.ring, w = city.half, y = city.deck;
+        for (int x = bounds.minX()-origin.getX(); x <= bounds.maxX()-origin.getX(); x++) {
+            for (int z = bounds.minZ()-origin.getZ(); z <= bounds.maxZ()-origin.getZ(); z++) {
+                int a = Math.abs(x), b = Math.abs(z);
+                if (city.street(x,z)) {
+                    pave(x,y,z,4);
+                    if (Math.max(a,b)==r-w && Math.min(a,b)>w+1 && !(z>0 && a==5)) {
+                        put(x,y+1,z,STONE_BRICK_WALL);
+                        if ((a+b)%7==0 && p.state != ChamberPlan.State.DEAD) put(x,y+2,z,SHROOMLIGHT);
+                    }
+                }
+                if (z < -p.pool && b < r-w && (a <= w || b <= p.pool+2 && a<=4)) {
+                    int h = Math.clamp(b-(r-w-y-1),0,y);
+                    pave(x,h,z,5);
+                    if (h>0) put(x,h,z,STONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH));
+                }
+                if (a<=2 && z < -r-w && z >= -r-5) pave(x,y,z,4);
+            }
+        }
+        if (city.occupied) put(3,1,-p.pool-2,BELL);
+        for (var site : city.plots) {
+            if (!bounds.intersects(origin.getX()+site.x()-7,origin.getZ()+site.z()-7,
+                    origin.getX()+site.x()+7,origin.getZ()+site.z()+7)) continue;
+            building(site);
+        }
+        shaft(surface);
+    }
+
+    private void building(CityPlan.Plot site) {
+        int y = city.deck;
+        boolean home = site.use()==CityPlan.Use.HOUSE;
+        boolean open = switch(site.use()) { case FARM, MARKET, SHRINE, HALL -> true; default -> false; };
+        int h = open ? 6 : home ? 4 + site.index()%2 : 5;
+        int w = home && site.index()%3==0 ? 2 : 3;
+        for (int u=-w;u<=w;u++) for (int v=0;v<=6;v++) {
+            int x=site.x(u,v), z=site.z(u,v);
+            if (!bounds.isInside(origin.offset(x,y,z))) continue;
+            int a=Math.abs(u);
+            pave(x,y,z,h+1);
+            double damage=p.sample(x,z,108);
+            if (!city.occupied && damage < (p.state==ChamberPlan.State.DEAD ? .47 : .12)) {
+                for (int k=1;k<=1+(int)(p.sample(x,z,81)*3);k++) put(x,y+k,z,k==1 ? COBBLESTONE : CRACKED_STONE_BRICKS);
+                continue;
+            }
+            boolean corner=a==w && (v==0 || v==6);
+            boolean edge=a==w || v==0 || v==6;
+            for (int k=1;k<h;k++) {
+                if (corner || v==0 && a==2) put(x,y+k,z,k==h-1 ? CHISELED_STONE_BRICKS : trim);
+                else if (edge && !open && !(v==0 && (a==0 && k<=3 || a==1 && k<=2))) {
+                    put(x,y+k,z,k==2 && (v==3 || v==6 && a==0) ? IRON_BARS : stone);
+                } else if (v==0 && k==h-1) put(x,y+k,z,stone);
+            }
+            put(x,y+h,z,edge ? trim : stone);
+            if (corner || edge && (v+u)%3==0) put(x,y+h+1,z,STONE_BRICK_SLAB);
+            if (p.state==ChamberPlan.State.ABANDONED && damage>.6) put(x,y+h+1,z,MOSS_CARPET);
+            if (u==0 && v==2 && p.state!=ChamberPlan.State.DEAD)
+                put(x,y+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES,true)
+                    .setValue(BlockStateProperties.AGE_25,25));
+            if (site.use()==CityPlan.Use.SHRINE && Math.max(a,Math.abs(v-3))==2) put(x,y+1,z,CHISELED_STONE_BRICKS);
+            if (site.use()==CityPlan.Use.MARKET && a==2 && v>=2 && v<=4) put(x,y+1,z,SMOOTH_STONE_SLAB);
+            if (v==5 && u==-1 && !home) put(x,y+1,z,FLOWER_POT);
+        }
+    }
+
+    // A landing at the south edge joins each full turn. Four cardinal corners stay level.
+    private void shaft(int surface) {
+        int z0=-city.ring-7, base=city.deck;
+        if (!bounds.intersects(origin.getX()-3,origin.getZ()+z0-3,origin.getX()+3,origin.getZ()+z0+3)) return;
+        int top=base+12*Math.max(1,(surface-base+11)/12);
+        for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++) {
+            int d=Math.max(Math.abs(x),Math.abs(z));
+            for(int y=base;y<=top+4;y++) {
+                boolean door=z==3 && x==0 && (y>base && y<=base+2 || y>top && y<=top+3);
+                Block b=y==base || y==top+4 || !door && (d==3 || d<2) ? stone : CAVE_AIR;
+                if (x==0 && z==1 && (y-base)%6==3) b=SHROOMLIGHT;
+                if (y==top && z==3) b=trim;
+                put(x,y,z,b);
+            }
+            if(d!=2) continue;
+            int side=z==2 ? 0 : x==2 ? 1 : z==-2 ? 2 : 3;
+            int t=new int[]{x,-z,-x,z}[side];
+            int index=Math.floorMod(side*4+t,16);
+            boolean landing=Math.abs(t)==2 || index==0;
+            int rise=index-(index+2)/4;
+            var facing=new Direction[]{Direction.EAST,Direction.NORTH,Direction.WEST,Direction.SOUTH}[side];
+            for (int h=base+rise;h<=top;h+=12) {
+                put(x,h,z,landing ? SMOOTH_STONE.defaultBlockState() : STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING,facing));
+            }
+            if (index==0) {
+                for(int i=1;i<=top-surface;i++) {
+                    for(int u=-1;u<=1;u++) {
+                        put(u,top-i+1,z0+3+i,STONE_BRICK_STAIRS.defaultBlockState()
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH));
+                        for(int j=0;j<top-surface-i+1;j++) put(u,surface+j,z0+3+i,stone);
+                        for(int j=2;j<=4;j++) put(u,top-i+j,z0+3+i,CAVE_AIR);
+                    }
+                }
+            }
+        }
+        if(city.occupied) {
+            for (int k=1;k<=2;k++) put(0,base+k,z0+3,IRON_DOOR.defaultBlockState()
+                .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,k==1 ?
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER :
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            for (int sign:new int[]{-1,1}) put(1,base+2,z0+3+sign,STONE_BUTTON.defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING,sign>0 ? Direction.SOUTH : Direction.NORTH));
+        } else for (int x=-1;x<=1;x++) put(x,top+1,z0+3,GRAVEL);
+    }
+}
