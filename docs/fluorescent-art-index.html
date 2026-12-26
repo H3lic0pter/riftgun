@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>荧蚀菌林 · 像素图鉴</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 4vw 64px;max-width:1250px;background:#0f191c;color:#ecf1dc;font:15px/1.6 system-ui,sans-serif}
+header,nav,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;margin:4px 0}h2{margin:36px 0 14px;font-size:19px;color:#d1f276}
+small,footer,p{color:#a6bdb2}small{letter-spacing:2px}p{margin:4px 0 16px}
+a{color:#c4ed77;text-decoration:none}a:hover{text-decoration:underline}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}
+article{background:#1b2a2c;padding:16px;border-radius:12px;border:1px solid #334542}
+b{font-size:17px}code{display:block;color:#afc4b9;margin:2px 0 12px;overflow-wrap:anywhere;font-size:13px}
+.pair{flex-wrap:nowrap;align-items:flex-start;text-align:center}
+figure{margin:0;flex:1;min-width:0}figure div{background-color:#263b3d;background-image:repeating-conic-gradient(#314548 0 25%,transparent 0 50%);background-size:16px 16px;border-radius:5px;display:grid;place-items:center;aspect-ratio:1}
+img{width:100%;display:block;image-rendering:pixelated}figure a{display:block}figcaption{margin-top:5px;font-size:13px}
+nav{justify-content:flex-start;gap:20px}footer{margin-top:32px;border-top:1px solid #314548;padding-top:16px}
+</style>
+<header><div><small>RIFTGUN　/　1.21.1</small><h1>荧蚀菌林 · 像素图鉴</h1></div>
+<nav><a href="../docs/assets/fluorescent-flora.png">整套预览</a><a href="../versions/1.21.1/src/main/resources/assets/riftgun/textures/block/">贴图目录 ↗</a></nav></header>
+<p>26 张基础贴图，14 张发光叠层。点击图片可打开对应 PNG。修改正式贴图后刷新即可查看。</p>
+<main></main>
+<footer>孢子继续共用 <a href="../src/main/resources/assets/riftgun/textures/particle/acid_drop.png">acid_drop.png</a>。它也用于酸液飞溅、海面微粒和气泡破裂。<br>发光叠层只画需要自发光的像素，其余部分透明。涂改基础图轮廓时，请同步检查右栏。</footer>
+<script>
+const folder='versions/1.21.1/src/main/resources/assets/riftgun/textures/block/fluorescent_'
+const groups=[
+ ['菌丝地面',[
+   ['mycelium_0','地面 · 菌丝一'],['mycelium_1','地面 · 菌丝二'],['mycelium_2','地面 · 菌丝三'],
+   ['mycelium_3','地面 · 菌丝四 · 物品'],['fringe','泥土上的垂边']]],
+ ['巨型蘑菇',[
+   ['cap_0','菌盖一 · 物品顶面',1],['cap_1','菌盖二',1],['cap_2','菌盖三',1],
+   ['rim_0','伞沿一 · 物品侧面',1],['rim_1','伞沿二',1],['flesh','菌肉 · 菌柄截面'],
+   ['gills','菌褶一 · 物品底面',1],['gills_1','菌褶二',1],['mushroom_stem','菌柄一 · 物品'],['stem_1','菌柄二']]],
+ ['地被与垂藤',[
+   ['mushroom_0','单株菇 · 物品',1],['mushroom_1','双株菇',1],['mushroom_2','丛生菇',1],
+   ['flower_0','荧蚀花一 · 物品',1],['flower_1','荧蚀花二',1],['flower_2','荧蚀花三',1],
+   ['sprout','矮草 · 直立 · 物品'],['sprout_1','矮草 · 舒展'],['sprout_2','矮草 · 茂密'],['vines','菌藤中段'],['tip','垂藤末梢 · 物品',1]]]
+]
+function tile(src,label) {
+ const contents=src?'<img alt="'+label+'" src="'+src+'">':'—'
+ const box='<div>'+contents+'</div><figcaption>'+label+'</figcaption>'
+ return '<figure>'+(src?'<a href="'+src+'">'+box+'</a>':box)+'</figure>'
+}
+for(const [title,list] of groups){
+ const cards=list.map(([name,title,glow])=>{
+   const base=folder+name
+   return '<article><b>'+title+'</b><code>fluorescent_'+name+'.png</code><div class="pair">'+
+     tile('../'+base+'.png','正式贴图')+
+     tile(glow?'../'+base+'_lit.png':null,'发光层')+'</div></article>'
+ })
+ document.querySelector('main').insertAdjacentHTML('beforeend','<h2>'+title+'</h2><section>'+cards.join('')+'</section>')
+}
+</script>
+</html>

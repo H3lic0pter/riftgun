@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "riftgun:block/fluorescent_mushroom_stem"
+      },
+      {
+        "model": "riftgun:block/fluorescent_stem_1"
+      }
+    ]
+  }
+}

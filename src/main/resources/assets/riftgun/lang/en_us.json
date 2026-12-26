@@ -1,4 +1,11 @@
 {
+  "block.riftgun.fluorescent_mycelium": "Fluorescent Mycelium",
+  "block.riftgun.fluorescent_mushroom": "Fluorescent Mushroom",
+  "block.riftgun.fluorescent_flower": "Fluorescent Flower",
+  "block.riftgun.fluorescent_sprout": "Fluorescent Sprout",
+  "block.riftgun.fluorescent_mushroom_stem": "Fluorescent Mushroom Stem",
+  "block.riftgun.fluorescent_mushroom_cap": "Fluorescent Mushroom Cap",
+  "block.riftgun.fluorescent_vines": "Fluorescent Vines",
   "biome.riftgun.corrosive_ocean": "Corrosive Ocean",
   "biome.riftgun.corrosive_plains": "Corrosive Plains",
   "biome.riftgun.corrosive_hills": "Corrosive Hills",

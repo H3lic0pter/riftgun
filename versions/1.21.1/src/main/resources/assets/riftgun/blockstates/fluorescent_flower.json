@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "riftgun:block/fluorescent_flower_0"
+      },
+      {
+        "model": "riftgun:block/fluorescent_flower_1"
+      },
+      {
+        "model": "riftgun:block/fluorescent_flower_2"
+      }
+    ]
+  }
+}

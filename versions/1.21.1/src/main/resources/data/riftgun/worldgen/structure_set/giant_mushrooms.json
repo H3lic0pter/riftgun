@@ -1,0 +1,9 @@
+{
+  "structures": [{ "structure": "riftgun:giant_mushroom", "weight": 1 }],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 22,
+    "separation": 7,
+    "salt": 73402582
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "riftgun:block/fluorescent_cap_2",
+    "layer0": "riftgun:block/fluorescent_cap_2",
+    "layer1": "riftgun:block/fluorescent_cap_2_lit"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "west": {
+          "texture": "#layer0",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.012,
+        -0.012,
+        -0.012
+      ],
+      "to": [
+        16.012,
+        16.012,
+        16.012
+      ],
+      "faces": {
+        "west": {
+          "texture": "#layer1",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "west"
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

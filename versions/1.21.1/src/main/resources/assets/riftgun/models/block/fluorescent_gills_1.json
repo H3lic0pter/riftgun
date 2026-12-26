@@ -1,0 +1,8 @@
+{
+  "parent": "riftgun:block/fluorescent_gills",
+  "textures": {
+    "particle": "riftgun:block/fluorescent_gills_1",
+    "layer0": "riftgun:block/fluorescent_gills_1",
+    "layer1": "riftgun:block/fluorescent_gills_1_lit"
+  }
+}

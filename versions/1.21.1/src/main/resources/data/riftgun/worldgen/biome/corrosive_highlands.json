@@ -1,6 +1,6 @@
 {
   "carvers": {},
-  "features": [],
+  "features": [[], [], [], [], [], [], [], [], [], ["riftgun:fungal_grove"]],
   "downfall": 0,
   "temperature": 0.6,
   "has_precipitation": false,

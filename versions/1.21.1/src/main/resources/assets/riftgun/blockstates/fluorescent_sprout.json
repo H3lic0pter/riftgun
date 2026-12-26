@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "riftgun:block/fluorescent_sprout"
+      },
+      {
+        "model": "riftgun:block/fluorescent_sprout_1"
+      },
+      {
+        "model": "riftgun:block/fluorescent_sprout_2"
+      }
+    ]
+  }
+}

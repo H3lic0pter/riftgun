@@ -1,0 +1,315 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "riftgun:block/fluorescent_inner_north"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "down": "false"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_skin_north_0"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_north_1"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_north_2"
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true",
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_rim_0",
+          "y": 0
+        },
+        {
+          "model": "riftgun:block/fluorescent_rim_1",
+          "y": 0
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "riftgun:block/fluorescent_inner_west"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "down": "false"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_skin_west_0"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_west_1"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_west_2"
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true",
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_rim_0",
+          "y": 270
+        },
+        {
+          "model": "riftgun:block/fluorescent_rim_1",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "riftgun:block/fluorescent_inner_south"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "down": "false"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_skin_south_0"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_south_1"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_south_2"
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true",
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_rim_0",
+          "y": 180
+        },
+        {
+          "model": "riftgun:block/fluorescent_rim_1",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "riftgun:block/fluorescent_inner_east"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "down": "false"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_skin_east_0"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_east_1"
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_east_2"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true",
+        "down": "true"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_rim_0",
+          "y": 90
+        },
+        {
+          "model": "riftgun:block/fluorescent_rim_1",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "riftgun:block/fluorescent_inner_up"
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_skin_up_0",
+          "y": 0,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_0",
+          "y": 90,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_0",
+          "y": 180,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_0",
+          "y": 270,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_1",
+          "y": 0,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_1",
+          "y": 90,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_1",
+          "y": 180,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_1",
+          "y": 270,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_2",
+          "y": 0,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_2",
+          "y": 90,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_2",
+          "y": 180,
+          "weight": 1
+        },
+        {
+          "model": "riftgun:block/fluorescent_skin_up_2",
+          "y": 270,
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "riftgun:block/fluorescent_inner_down"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "facing": "north"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_gills",
+          "y": 0
+        },
+        {
+          "model": "riftgun:block/fluorescent_gills_1",
+          "y": 0
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "facing": "east"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_gills",
+          "y": 90
+        },
+        {
+          "model": "riftgun:block/fluorescent_gills_1",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "facing": "south"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_gills",
+          "y": 180
+        },
+        {
+          "model": "riftgun:block/fluorescent_gills_1",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "down": "true",
+        "facing": "west"
+      },
+      "apply": [
+        {
+          "model": "riftgun:block/fluorescent_gills",
+          "y": 270
+        },
+        {
+          "model": "riftgun:block/fluorescent_gills_1",
+          "y": 270
+        }
+      ]
+    }
+  ]
+}

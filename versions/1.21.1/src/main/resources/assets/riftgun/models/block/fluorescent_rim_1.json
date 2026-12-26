@@ -1,0 +1,8 @@
+{
+  "parent": "riftgun:block/fluorescent_skin_north_0",
+  "textures": {
+    "particle": "riftgun:block/fluorescent_rim_1",
+    "layer0": "riftgun:block/fluorescent_rim_1",
+    "layer1": "riftgun:block/fluorescent_rim_1_lit"
+  }
+}

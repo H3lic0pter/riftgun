@@ -1,0 +1,6 @@
+{
+  "parent": "riftgun:block/fluorescent_sprout",
+  "textures": {
+    "cross": "riftgun:block/fluorescent_sprout_1"
+  }
+}

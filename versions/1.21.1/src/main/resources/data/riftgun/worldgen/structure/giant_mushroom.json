@@ -1,0 +1,6 @@
+{
+  "type": "riftgun:giant_mushroom",
+  "biomes": ["riftgun:corrosive_plains", "riftgun:corrosive_hills", "riftgun:corrosive_highlands", "riftgun:corrosive_ocean"],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

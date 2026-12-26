@@ -90,6 +90,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         dev.riftgun.acid.AcidContent.setSurfaceEffect(CorrosiveSeaAmbient::sample);
+        dev.riftgun.flora.Flora.spores = CorrosiveSeaAmbient::spore;
         EntityRenderers.register(dev.riftgun.acid.AcidContent.MIST.get(),
             net.minecraft.client.renderer.entity.NoopRenderer::new);
         EntityRenderers.register(RiftContent.PORTAL.get(), PortalRenderer::new);

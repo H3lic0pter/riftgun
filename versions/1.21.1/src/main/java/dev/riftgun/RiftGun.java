@@ -134,6 +134,7 @@ public final class RiftGun {
         PortalModuleMenus.register(modBus);
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
+        dev.riftgun.flora.Flora.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
         modBus.addListener(this::addCreativeTabContents);
@@ -175,6 +176,7 @@ public final class RiftGun {
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());
+        dev.riftgun.flora.Flora.items().forEach(event::accept);
         event.accept(PRIVACY_TERMINAL_ITEM.get());
         event.accept(COORDINATE_NOTE.get());
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "riftgun:block/fluorescent_mushroom_stem",
+  "textures": {
+    "side": "riftgun:block/fluorescent_stem_1"
+  }
+}

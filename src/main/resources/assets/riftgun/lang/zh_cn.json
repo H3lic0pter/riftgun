@@ -1,4 +1,11 @@
 {
+  "block.riftgun.fluorescent_mycelium": "荧蚀菌丝",
+  "block.riftgun.fluorescent_mushroom": "荧蚀菇",
+  "block.riftgun.fluorescent_flower": "荧蚀花",
+  "block.riftgun.fluorescent_sprout": "荧蚀菌芽",
+  "block.riftgun.fluorescent_mushroom_stem": "荧蚀菌柄",
+  "block.riftgun.fluorescent_mushroom_cap": "荧蚀菌盖",
+  "block.riftgun.fluorescent_vines": "荧蚀菌藤",
   "biome.riftgun.corrosive_ocean": "蚀海酸洋",
   "biome.riftgun.corrosive_plains": "蚀海平原",
   "biome.riftgun.corrosive_hills": "蚀海丘陵",

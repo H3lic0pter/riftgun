@@ -21,6 +21,40 @@ public final class CorrosionController {
         MIST_UNTIL.merge(target, until, Math::max);
     }
 
+    //? if <1.21.11 {
+    // Keep this snapshot local to the actual effect change. Equipment updates,
+    // reloading saved attributes and swapping a core never enter this path.
+    public record CoreGain(float current, float previousMax) {
+        public void apply(LivingEntity player) {
+            float gain = player.getMaxHealth() - previousMax;
+            if (gain > 0 && player.isAlive()) player.setHealth(current + gain);
+        }
+    }
+
+    public static CoreGain beforeChange(LivingEntity entity, MobEffectInstance effect, boolean added) {
+        if (!(effect.getEffect().value() instanceof CorrosionEffect corrosion)
+                || !(entity instanceof Player) || !(entity.level() instanceof ServerLevel)) return null;
+        boolean core = CorrosionEffect.hasCore(entity);
+        CorrosionEffect.setInverted(entity.getAttributes(), core);
+        if (!core || !entity.isAlive()) return null;
+
+        var health = entity.getAttribute(Attributes.MAX_HEALTH);
+        var marker = health.getModifier(CorrosionEffect.ID);
+        if (added) {
+            // A transfer may already have installed the saved modifier.
+            if (marker != null) return null;
+        } else {
+            int previous = CorrosionEffect.previousLevel(health);
+            if (previous == 0 || previous >= effect.getAmplifier() + 1) return null;
+            if (marker.amount() != 0) {
+                // A same-tick pickup only gets the delta above the inverted old level.
+                corrosion.addAttributeModifiers(entity.getAttributes(), previous - 1);
+            }
+        }
+        return new CoreGain(entity.getHealth(), entity.getMaxHealth());
+    }
+    //?}
+
     private static final class Contact {
         final CorrosionRules.Exposure exposure;
         int level;

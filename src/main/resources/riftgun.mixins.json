@@ -3,6 +3,6 @@
   "package": "dev.riftgun.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": ["CorrosiveSkyMixin"],
-  "mixins": ["AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "NewGunPresentationMixin"],
+  "mixins": ["AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "CorrosionServerPlayerMixin", "NewGunPresentationMixin"],
   "injectors": {"defaultRequire": 1}
 }

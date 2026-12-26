@@ -1,0 +1,70 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "riftgun:block/fluorescent_mycelium_0",
+        "y": 0
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_0",
+        "y": 90
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_0",
+        "y": 180
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_0",
+        "y": 270
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_1",
+        "y": 0
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_1",
+        "y": 90
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_1",
+        "y": 180
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_1",
+        "y": 270
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_2",
+        "y": 0
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_2",
+        "y": 90
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_2",
+        "y": 180
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_2",
+        "y": 270
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_3",
+        "y": 0
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_3",
+        "y": 90
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_3",
+        "y": 180
+      },
+      {
+        "model": "riftgun:block/fluorescent_mycelium_3",
+        "y": 270
+      }
+    ]
+  }
+}

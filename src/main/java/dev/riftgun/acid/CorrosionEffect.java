@@ -25,6 +25,10 @@ public final class CorrosionEffect extends MobEffect {
     public static boolean hasCore(net.minecraft.world.entity.Entity entity) {
         if (!(entity instanceof net.minecraft.world.entity.player.Player player)) return false;
         if (player.getOffhandItem().is(AcidContent.CORE.get())) return true;
+        //? if <1.21.11 {
+        // The cursor belongs to the player even when the open menu is a chest.
+        if (player.containerMenu.getCarried().is(AcidContent.CORE.get())) return true;
+        //?}
         for (int slot = 0; slot < 36; slot++) {
             if (player.getInventory().getItem(slot).is(AcidContent.CORE.get())) return true;
         }
@@ -43,6 +47,20 @@ public final class CorrosionEffect extends MobEffect {
         }
         return 0;
     }
+
+    //? if <1.21.11 {
+    // addEffect mutates the instance before onEffectUpdated. The old modifier is
+    // still installed here, even if the player just picked up a core this tick.
+    static int previousLevel(net.minecraft.world.entity.ai.attributes.AttributeInstance health) {
+        var modifier = health.getModifier(ID);
+        if (modifier == null) return 0;
+        if (modifier.amount() == 0) return coreLevel(health);
+        for (int level = 1; level <= CorrosionRules.MAX_LEVEL; level++) {
+            if (modifier.amount() == CorrosionRules.remaining(level) / 100.0 - 1) return level;
+        }
+        return 0;
+    }
+    //?}
 
     public CorrosionEffect() {
         super(MobEffectCategory.HARMFUL, 0x99d428);

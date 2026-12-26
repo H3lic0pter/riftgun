@@ -23,6 +23,8 @@ final class CorrosiveSeaAmbient {
     private static final int SURFACE_Y = 64;
     private static final int MAX_BOILS = 3;
     private static final int MAX_LIVE = 256;
+    private static final ParticleDynamics SPORE = new ParticleDynamics(
+        56, 0.055F, 0.02F, 0xFFDFFF79, 0x00BDFF45, 0.006F, 0.99F, 0, false, true);
     private static final ParticleDynamics MOTE = new ParticleDynamics(
         52, 0.115F, 0.031F, 0xFFFAFFAA, 0x0089ED36, -0.005F, 0.98F, 0, false, true);
     private static final ParticleDynamics BUBBLE = new ParticleDynamics(
@@ -156,6 +158,15 @@ final class CorrosiveSeaAmbient {
 
     private static void sound(Vec3 pos, SoundEvent sound, float volume, float pitch) {
         world.playLocalSound(pos.x, pos.y, pos.z, sound, SoundSource.BLOCKS, volume, pitch, false);
+    }
+
+    static void spore(Level level, BlockPos pos) {
+        if (density == 0 || level != world || eye == null || !pos.closerToCenterThan(eye, 16)) return;
+        int count = 0;
+        for (Live live : particles) if (live.style == SPORE && ++count >= 64) return;
+        var random = level.getRandom();
+        emit(new Vec3(pos.getX() + random.nextDouble(), pos.getY() - 0.08, pos.getZ() + random.nextDouble()),
+            new Vec3(random.nextGaussian() * 0.012, -0.014, random.nextGaussian() * 0.012), SPORE);
     }
 
     private static void emit(Vec3 pos, Vec3 velocity, ParticleDynamics style) {

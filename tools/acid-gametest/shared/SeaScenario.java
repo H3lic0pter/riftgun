@@ -23,7 +23,7 @@ public final class SeaScenario {
             + fz * density.compute(new DensityFunction.SinglePointContext(left + 4, y, front + 4)));
     }
 
-    public static void run(GameTestHelper helper) {
+    public static void run(GameTestHelper helper, net.minecraft.world.level.block.Block surface) {
         var server = helper.getLevel().getServer();
         var sea = java.util.Objects.requireNonNull(server.getLevel(CorrosiveSea.KEY));
         var density = sea.getChunkSource().randomState().router().finalDensity();
@@ -69,21 +69,25 @@ public final class SeaScenario {
             sea.getChunkAt(pos);
             var target = RandomRiftManager.inspectCandidate(sea, pos.getX(), pos.getZ());
             if (target == null) throw new IllegalStateException("Missing target " + pos);
-            var biome = sea.getBiome(target).unwrapKey().orElseThrow();
+            var ground = target.below();
+            while (i != 0 && ground.getY() > 63 && !sea.getBlockState(ground).is(surface)) {
+                ground = ground.below();
+            }
+            var biome = sea.getBiome(ground).unwrapKey().orElseThrow();
             biomes.add(biome);
             System.out.println("Sea target " + i + " " + target + " " + biome);
             if (!sea.getBlockState(pos).is(Blocks.BEDROCK)
                     || !sea.getBlockState(pos.above(7)).is(Blocks.STONE)
                     || !sea.getBlockState(pos.above(30)).is(AcidContent.BLOCK.get())
-                    || !sea.getBlockState(pos.above(105)).isAir()
+                    || (i == 0 && !sea.getBlockState(pos.above(105)).isAir())
                     || (i == 0 ? target.getY() != 67
                     || !sea.getFluidState(pos.above(63)).isSource()
                     || sea.getBlockState(pos.above(63)).getLightEmission(sea, pos.above(63)) != 12
                     || !sea.getBlockState(pos.above(63)).emissiveRendering(sea, pos.above(63))
-                    : !sea.getBlockState(target.below()).is(Blocks.DIRT)
-                    || !sea.getBlockState(target.below(3)).is(Blocks.DIRT)
-                    || sea.getBlockState(target.below(6)).is(Blocks.DIRT)
-                    || target.getY() < (i != 4 ? 65 : 146) || target.getY() > (i != 4 ? 105 : 191))) {
+                    : !sea.getBlockState(ground).is(surface)
+                    || !sea.getBlockState(ground.below(2)).is(Blocks.DIRT)
+                    || sea.getBlockState(ground.below(5)).is(Blocks.DIRT)
+                    || ground.getY() < (i != 4 ? 64 : 145) || ground.getY() > (i != 4 ? 104 : 190))) {
                 throw new IllegalStateException("Sea column " + i + " " + pos);
             }
         }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=true": {
+      "model": "riftgun:block/fluorescent_tip"
+    },
+    "tip=false": {
+      "model": "riftgun:block/fluorescent_vines"
+    }
+  }
+}

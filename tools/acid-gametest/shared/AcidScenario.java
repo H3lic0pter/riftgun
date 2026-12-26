@@ -12,8 +12,13 @@ import net.minecraft.world.level.block.Blocks;
 
 final class AcidScenario {
     static void run(GameTestHelper helper, Function<EntityType<?>, LivingEntity> spawn) {
+        run(helper, spawn, Blocks.DIRT, 20);
+    }
+
+    static void run(GameTestHelper helper, Function<EntityType<?>, LivingEntity> spawn,
+                    net.minecraft.world.level.block.Block surface, float fullCoreHealth) {
         var world = helper.getLevel();
-        dev.riftgun.service.SeaScenario.run(helper);
+        dev.riftgun.service.SeaScenario.run(helper, surface);
         for (var type : List.of(EntityType.COW, EntityType.WITHER, EntityType.ENDER_DRAGON)) {
             var entity = spawn.apply(type);
             float normal = entity.getMaxHealth();
@@ -56,8 +61,11 @@ final class AcidScenario {
         player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, AcidContent.CORE.get().getDefaultInstance());
         player.setHealth(20);
         player.forceAddEffect(new MobEffectInstance(AcidContent.CORROSION, 1200, 9), null);
-        if (player.getMaxHealth() != 34 || player.getHealth() != 20) throw new IllegalStateException("Initial inversion");
+        if (player.getMaxHealth() != 34 || player.getHealth() != fullCoreHealth) {
+            throw new IllegalStateException("Initial inversion " + player.getHealth() + "/" + player.getMaxHealth());
+        }
         player.removeEffect(AcidContent.CORROSION);
+        if (player.getMaxHealth() != 20 || player.getHealth() != 20) throw new IllegalStateException("Core expiry");
         player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
 
         // Keep the spray origin, target and entire flow pad inside the ticking test chunk.
