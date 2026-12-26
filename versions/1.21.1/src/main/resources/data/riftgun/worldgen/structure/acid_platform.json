@@ -1,0 +1,6 @@
+{
+  "type": "riftgun:acid_platform",
+  "biomes": ["riftgun:corrosive_ocean", "riftgun:corrosive_sea"],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "": {
+      "model": "riftgun:block/rusted_steel_plate",
+      "y": 0
+    }
+  }
+}

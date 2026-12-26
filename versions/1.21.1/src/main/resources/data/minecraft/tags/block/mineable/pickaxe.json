@@ -4,6 +4,13 @@
     "riftgun:etchstone",
     "riftgun:porous_etchstone",
     "riftgun:sulfur_rock",
-    "riftgun:crystalline_etchstone"
+    "riftgun:crystalline_etchstone",
+    "riftgun:steel_plate",
+    "riftgun:rusted_steel_plate",
+    "riftgun:caution_plate",
+    "riftgun:industrial_grate",
+    "riftgun:industrial_lamp",
+    "riftgun:warning_beacon",
+    "riftgun:corrosion_sign"
   ]
 }

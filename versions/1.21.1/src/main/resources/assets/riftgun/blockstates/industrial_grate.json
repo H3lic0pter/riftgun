@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "half=bottom": {
+      "model": "riftgun:block/industrial_grate_bottom",
+      "y": 0
+    },
+    "half=top": {
+      "model": "riftgun:block/industrial_grate_top",
+      "y": 0
+    }
+  }
+}

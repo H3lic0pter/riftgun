@@ -1,0 +1,148 @@
+{
+  "variants": {
+    "facing=north,powered=true,wear=0": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 0
+    },
+    "facing=north,powered=true,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 0
+    },
+    "facing=north,powered=true,wear=2": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 0
+    },
+    "facing=north,powered=false,wear=0": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 0
+    },
+    "facing=north,powered=false,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 0
+    },
+    "facing=north,powered=false,wear=2": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 0
+    },
+    "facing=east,powered=true,wear=0": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 90
+    },
+    "facing=east,powered=true,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 90
+    },
+    "facing=east,powered=true,wear=2": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 90
+    },
+    "facing=east,powered=false,wear=0": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 90
+    },
+    "facing=east,powered=false,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 90
+    },
+    "facing=east,powered=false,wear=2": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 90
+    },
+    "facing=south,powered=true,wear=0": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 180
+    },
+    "facing=south,powered=true,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 180
+    },
+    "facing=south,powered=true,wear=2": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 180
+    },
+    "facing=south,powered=false,wear=0": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 180
+    },
+    "facing=south,powered=false,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 180
+    },
+    "facing=south,powered=false,wear=2": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 180
+    },
+    "facing=west,powered=true,wear=0": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 270
+    },
+    "facing=west,powered=true,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 270
+    },
+    "facing=west,powered=true,wear=2": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 270
+    },
+    "facing=west,powered=false,wear=0": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 270
+    },
+    "facing=west,powered=false,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "y": 270
+    },
+    "facing=west,powered=false,wear=2": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "y": 270
+    },
+    "facing=up,powered=true,wear=0": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 270
+    },
+    "facing=up,powered=true,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 270
+    },
+    "facing=up,powered=true,wear=2": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 270
+    },
+    "facing=up,powered=false,wear=0": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "x": 270
+    },
+    "facing=up,powered=false,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 270
+    },
+    "facing=up,powered=false,wear=2": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "x": 270
+    },
+    "facing=down,powered=true,wear=0": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 90
+    },
+    "facing=down,powered=true,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 90
+    },
+    "facing=down,powered=true,wear=2": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 90
+    },
+    "facing=down,powered=false,wear=0": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "x": 90
+    },
+    "facing=down,powered=false,wear=1": {
+      "model": "riftgun:block/warning_beacon_out",
+      "x": 90
+    },
+    "facing=down,powered=false,wear=2": {
+      "model": "riftgun:block/warning_beacon_lit",
+      "x": 90
+    }
+  }
+}

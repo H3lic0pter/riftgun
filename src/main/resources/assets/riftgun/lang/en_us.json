@@ -1,4 +1,12 @@
 {
+  "block.riftgun.steel_plate": "Steel Plate",
+  "block.riftgun.rusted_steel_plate": "Rusted Steel Plate",
+  "block.riftgun.caution_plate": "Caution Plate",
+  "block.riftgun.industrial_grate": "Industrial Grate",
+  "block.riftgun.industrial_lamp": "Industrial Lamp",
+  "block.riftgun.warning_beacon": "Warning Beacon",
+  "block.riftgun.corrosion_sign": "Radiation Warning Sign",
+  "structure.riftgun.acid_platform": "Abandoned Acid Extraction Platform",
   "block.riftgun.etchstone": "Etchstone",
   "block.riftgun.porous_etchstone": "Porous Etchstone",
   "block.riftgun.sulfur_rock": "Sulfur Rock",

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "": {
+      "model": "riftgun:block/caution_plate",
+      "y": 0
+    }
+  }
+}

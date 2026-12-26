@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "riftgun:block/corrosion_sign",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "riftgun:block/corrosion_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "riftgun:block/corrosion_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "riftgun:block/corrosion_sign",
+      "y": 270
+    }
+  }
+}

@@ -1,4 +1,12 @@
 {
+  "block.riftgun.steel_plate": "工业钢板",
+  "block.riftgun.rusted_steel_plate": "锈蚀工业钢板",
+  "block.riftgun.caution_plate": "警戒钢板",
+  "block.riftgun.industrial_grate": "工业格栅",
+  "block.riftgun.industrial_lamp": "工业灯",
+  "block.riftgun.warning_beacon": "警示灯",
+  "block.riftgun.corrosion_sign": "放射性警告标识",
+  "structure.riftgun.acid_platform": "废弃采酸平台",
   "block.riftgun.etchstone": "蚀岩",
   "block.riftgun.porous_etchstone": "多孔蚀岩",
   "block.riftgun.sulfur_rock": "硫磺岩",

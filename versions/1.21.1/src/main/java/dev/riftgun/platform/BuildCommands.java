@@ -1,0 +1,226 @@
+package dev.riftgun.platform;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.riftgun.RiftGun;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.StructureBlockEntity;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.StructureMode;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+@EventBusSubscriber(modid=RiftGun.MOD_ID)
+public final class BuildCommands {
+    private static final String MARKER="riftgun:build_marker";
+    private static final int PREVIEW=1, BUILTIN=2, FORCE=4;
+
+    @SubscribeEvent public static void tick(ServerTickEvent.Post e) { BuildJobs.tick(e); }
+    @SubscribeEvent public static void stop(ServerStoppedEvent e) { BuildJobs.stop(e); }
+
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && p.hasPermissions(2)) {
+            var area=BuildSelection.previous(p);
+            if (area!=null) area.sync(p);
+        }
+    }
+
+    @FunctionalInterface private interface Action {
+        void apply(ServerPlayer p) throws CommandSyntaxException;
+    }
+
+    private static int run(CommandContext<CommandSourceStack> c,Action action) throws CommandSyntaxException {
+        var p=c.getSource().getPlayerOrException();
+        if (!p.isCreative() || !p.hasPermissions(2)) return 0;
+        try {
+            action.apply(p);
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            c.getSource().sendFailure(Component.literal(ex.getMessage()));
+            return 0;
+        }
+    }
+
+    private static String name(CommandContext<CommandSourceStack> c) {
+        var id=ResourceLocationArgument.getId(c,"name");
+        if (!id.getNamespace().equals("minecraft") && !id.getNamespace().equals(RiftGun.MOD_ID))
+            throw new IllegalArgumentException("请使用 riftgun 命名空间或省略前缀");
+        return BuildTemplate.name(id.getPath());
+    }
+
+    private static List<String> names(CommandSourceStack source) {
+        var options=new ArrayList<>(List.of(BuildTemplate.PLATFORM));
+        var root=BuildTemplate.folder(source.getServer());
+        if (Files.isDirectory(root)) try (var paths=Files.walk(root,8)) {
+            paths.filter(p->p.getFileName().toString().endsWith(".nbt")).limit(512)
+                .map(p->root.relativize(p).toString().replace('\\','/'))
+                .forEach(s->options.add(s.substring(0,s.length()-4)));
+        } catch (IOException ignored) { }
+        return options;
+    }
+
+    private static <B extends ArgumentBuilder<CommandSourceStack,B>> B spawn(B node,int flags,boolean at) {
+        node.executes(c->run(c,p->BuildJobs.spawn(p,name(c),at ? BlockPosArgument.getBlockPos(c,"pos") : null,
+            (flags&PREVIEW)!=0,(flags&BUILTIN)!=0,(flags&FORCE)!=0)));
+        if (!at) node.then(spawn(argument("pos",BlockPosArgument.blockPos()),flags,true));
+        if ((flags&PREVIEW)==0) node.then(spawn(literal("preview"),flags|PREVIEW,at));
+        if ((flags&BUILTIN)==0) node.then(spawn(literal("builtin"),flags|BUILTIN,at));
+        if ((flags&FORCE)==0) node.then(spawn(literal("force"),flags|FORCE,at));
+        return node;
+    }
+
+    @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
+        var debug=literal("debug").requires(s->s.hasPermission(2) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
+        debug.then(literal("spawn").then(spawn(argument("name",ResourceLocationArgument.id())
+            .suggests((c,b)->SharedSuggestionProvider.suggest(names(c.getSource()),b)),0,false)));
+        debug.then(literal("export").then(argument("name",ResourceLocationArgument.id())
+            .suggests((c,b)->SharedSuggestionProvider.suggest(names(c.getSource()),b))
+            .executes(c->run(c,p->{
+                var a=BuildSelection.current(p);
+                BuildJobs.export(p,new BuildSelection(name(c),a.dimension(),a.min(),a.max(),a.anchor(),a.visible()));
+            }))
+            .then(argument("from",BlockPosArgument.blockPos()).then(argument("to",BlockPosArgument.blockPos())
+                .executes(c->run(c,p->{
+                    var from=BlockPosArgument.getBlockPos(c,"from");
+                    var to=BlockPosArgument.getBlockPos(c,"to");
+                    var prev=BuildSelection.previous(p);
+                    boolean reuse=prev!=null && prev.name().equals(name(c)) &&
+                        prev.dimension().equals(p.level().dimension().location().toString()) &&
+                        net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(from,to).isInside(prev.anchor());
+                    BuildJobs.export(p,BuildSelection.create(p.serverLevel(),name(c),from,to,reuse ? prev.anchor() : null));
+                }))))));
+        debug.then(literal("bounds").executes(c->run(c,p->{
+            var a=BuildSelection.current(p);
+            var b=new BuildSelection(a.name(),a.dimension(),a.min(),a.max(),a.anchor(),!a.visible());
+            b.remember(p);
+            p.sendSystemMessage(Component.literal((b.visible()?"显示":"隐藏")+"边界 · "+b.name()+" · "+b.dimension()+
+                " · "+b.min().toShortString()+" 至 "+b.max().toShortString()));
+        })));
+        var expand=literal("expand");
+        for (Direction direction:Direction.values()) expand.then(literal(direction.getName())
+            .then(argument("amount",IntegerArgumentType.integer(1,127)).executes(c->run(c,p->{
+                BuildJobs.available(p);
+                var a=BuildSelection.current(p).expand(direction,IntegerArgumentType.getInteger(c,"amount"));
+                a.check(p.serverLevel());
+                a.remember(p);
+                p.sendSystemMessage(Component.literal("选区已扩大 · "+a.size().toShortString()));
+            }))));
+        debug.then(expand);
+        var loot=literal("loot");
+        var markers=new ArrayList<>(List.of("sprayer","tool_frame"));
+        var choices=new ArrayList<>(PlatformPlan.TABLES);
+        choices.add("clear");
+        for (String type:choices) {
+            if (!type.equals("clear")) markers.add("loot:"+type);
+            loot.then(literal(type).executes(c->run(c,p->{
+                if (!(p.pick(8,1,false) instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK)
+                    throw new IllegalArgumentException("请瞄准 8 格内的箱子或木桶");
+                markLoot(p,hit.getBlockPos(),type);
+            })));
+        }
+        debug.then(loot);
+        var marker=literal("marker");
+        for (String type:markers) marker.then(literal(type).executes(c->run(c,p->{
+            var stack=new ItemStack(Blocks.STRUCTURE_BLOCK);
+            CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.putString(MARKER,type));
+            stack.set(DataComponents.CUSTOM_NAME,Component.literal("DATA · "+type));
+            if (!p.addItem(stack)) throw new IllegalArgumentException("请先腾出一个物品栏位置");
+            p.sendSystemMessage(Component.literal(type+" · 右击墙壁放置，战利品标记也可以直接点容器"));
+        })));
+        debug.then(marker);
+        event.getDispatcher().register(literal("riftgun").then(debug));
+    }
+
+    private static void markLoot(ServerPlayer p, BlockPos pos, String type) {
+        var level=p.serverLevel();
+        var state=level.getBlockState(pos);
+        if (!(level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity first))
+            throw new IllegalArgumentException("目标不是可设置战利品的容器");
+        var targets=new ArrayList<>(List.of(first));
+        if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE) {
+            var other=pos.relative(ChestBlock.getConnectedDirection(state));
+            if (!(level.getBlockEntity(other) instanceof RandomizableContainerBlockEntity second))
+                throw new IllegalArgumentException("双箱另一半未就绪");
+            targets.add(state.getValue(ChestBlock.TYPE)==ChestType.RIGHT ? 0 : 1,second);
+        }
+        // Editor tags cannot roll when someone opens an empty design-time chest.
+        for (var container:targets) {
+            if (!type.equals("clear") && container.getLootTable()==null && !container.isEmpty())
+                throw new IllegalArgumentException("请先清空容器，避免覆盖手工放入的物品");
+        }
+        for (var container:targets) {
+            container.setLootTable(null);
+            container.getPersistentData().remove(PlatformPlan.LOOT_TAG);
+            if (container==targets.getFirst() && !type.equals("clear"))
+                container.getPersistentData().putString(PlatformPlan.LOOT_TAG,PlatformPlan.table(type));
+            container.setChanged();
+        }
+        p.sendSystemMessage(Component.literal((targets.size()==2?"双箱":"容器")+" · "+type));
+    }
+
+    @SubscribeEvent public static void marker(PlayerInteractEvent.RightClickBlock event) {
+        var item=event.getItemStack();
+        if (!item.is(Blocks.STRUCTURE_BLOCK.asItem())) return;
+        String type=item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getString(MARKER);
+        if (type.isEmpty()) return;
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.isCreative() || !p.hasPermissions(2)) return;
+        try {
+            var level=p.serverLevel();
+            var clicked=event.getPos();
+            if (type.startsWith("loot:")) {
+                PlatformPlan.table(type.substring(5));
+                if (level.getBlockEntity(clicked) instanceof RandomizableContainerBlockEntity) {
+                    markLoot(p,clicked,type.substring(5));
+                    return;
+                }
+            } else if (!type.equals("sprayer") && !type.equals("tool_frame")) return;
+            var face=event.getHitVec().getDirection();
+            if (!type.startsWith("loot:") && (face.getAxis().isVertical() ||
+                !level.getBlockState(clicked).isFaceSturdy(level,clicked,face)))
+                throw new IllegalArgumentException("请点选实体墙壁的侧面");
+            var pos=clicked.relative(face);
+            if (!level.mayInteract(p,pos) || level.isOutsideBuildHeight(pos) || !level.isEmptyBlock(pos))
+                throw new IllegalArgumentException("该位置无法放置标记");
+            var state=Blocks.STRUCTURE_BLOCK.defaultBlockState().setValue(StructureBlock.MODE,StructureMode.DATA);
+            level.setBlock(pos,state,Block.UPDATE_ALL);
+            if (level.getBlockEntity(pos) instanceof StructureBlockEntity be) {
+                be.setMetaData(type.startsWith("loot:") ? type : type+":"+face.getName());
+                be.setChanged();
+                level.sendBlockUpdated(pos,state,state,Block.UPDATE_CLIENTS);
+            }
+        } catch (IllegalArgumentException e) { p.sendSystemMessage(Component.literal(e.getMessage())); }
+    }
+
+    private BuildCommands() {}
+}
