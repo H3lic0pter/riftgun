@@ -250,6 +250,29 @@ final class ScorchedScenario {
                     .orElseThrow().is(net.minecraft.tags.PoiTypeTags.ACQUIRABLE_JOB_SITE),"Farm job");
                 var gate=origin.offset(0,city.deck+1,-city.ring-4);
                 check(level.getBlockState(gate).is(Blocks.IRON_DOOR),"Gate lost");
+                check(level.getBlockState(gate.above()).is(Blocks.IRON_DOOR)
+                    && level.getBlockState(gate.below()).isSolid()
+                    && level.getBlockState(gate).canSurvive(level,gate),"Unsupported gate");
+                for(var button:java.util.List.of(gate.south().east().above(),gate.north().east().above()))
+                    check(level.getBlockState(button).canSurvive(level,button),"Unsupported button "+button);
+                check(level.getBlockState(gate.north(2).above(6)).isSolid(),"Missing spiral core");
+                check(level.getBlockState(gate.north().east()).is(Blocks.STONE_BRICK_STAIRS),"Missing first step");
+                int inner=city.ring-city.half;
+                for(int z=-city.ring;z<=city.ring;z++) {
+                    var road=origin.offset(city.ring,city.deck+1,z);
+                    level.getChunkAt(road);
+                    int brightness=level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK,road);
+                    check(brightness>=10,"Dark street "+road+" light="+brightness+" floor="+level.getBlockState(road.below()));
+                }
+                for(int z=city.half+2;z<=inner;z++) {
+                    var rail=origin.offset(inner,city.deck+1,z);
+                    var wall=level.getBlockState(rail);
+                    check(wall.is(Blocks.STONE_BRICK_WALL),"Railing missing "+rail);
+                    if(z<inner) check(wall.getValue(BlockStateProperties.SOUTH_WALL)
+                        !=net.minecraft.world.level.block.state.properties.WallSide.NONE,"South rail gap "+rail);
+                    if(z>city.half+2) check(wall.getValue(BlockStateProperties.NORTH_WALL)
+                        !=net.minecraft.world.level.block.state.properties.WallSide.NONE,"North rail gap "+rail);
+                }
                 check(level.getBlockState(gate.south().east().above()).is(Blocks.STONE_BUTTON),"Cannot enter");
                 check(level.getBlockState(gate.north().east().above()).is(Blocks.STONE_BUTTON),"Cannot leave");
             }

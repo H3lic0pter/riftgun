@@ -15,7 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -44,7 +44,11 @@ final class StoneCity {
     void put(int x, int y, int z, Block b) { put(x,y,z,b.defaultBlockState()); }
     void put(int x, int y, int z, BlockState state) {
         cursor.set(origin.getX()+x,origin.getY()+y,origin.getZ()+z);
-        if (bounds.isInside(cursor)) level.setBlock(cursor,state,2);
+        if (!bounds.isInside(cursor)) return;
+        level.setBlock(cursor,state,2);
+        // The other side of a railing or window can belong to a later chunk.
+        if (state.is(STONE_BRICK_WALL) || state.is(IRON_BARS))
+            level.getChunk(cursor).markPosForPostprocessing(cursor);
     }
 
     void pave(int x, int y, int z, int clear) {
@@ -59,6 +63,25 @@ final class StoneCity {
         for (int h = y+1; h <= Math.max(ground+3, y+clear); h++) put(x,h,z,CAVE_AIR);
     }
 
+    private boolean railing(int x, int z) {
+        int a=Math.abs(x), b=Math.abs(z);
+        // Only break the inner railing at the stairs and the aqueduct.
+        return city.street(x,z) && Math.max(a,b)==city.ring-city.half
+            && !(z<0 && a<=city.half);
+    }
+
+    private BlockState railState(int x, int z, boolean lamp) {
+        // Adjacent chunks may not exist yet, so connect using the common plan.
+        boolean n=railing(x,z-1), s=railing(x,z+1), e=railing(x+1,z), w=railing(x-1,z);
+        var side=lamp ? WallSide.TALL : WallSide.LOW;
+        return STONE_BRICK_WALL.defaultBlockState()
+            .setValue(BlockStateProperties.NORTH_WALL,n ? side : WallSide.NONE)
+            .setValue(BlockStateProperties.SOUTH_WALL,s ? side : WallSide.NONE)
+            .setValue(BlockStateProperties.EAST_WALL,e ? side : WallSide.NONE)
+            .setValue(BlockStateProperties.WEST_WALL,w ? side : WallSide.NONE)
+            .setValue(BlockStateProperties.UP,!(n && s || e && w));
+    }
+
     void build(int surface) {
         int r = city.ring, w = city.half, y = city.deck;
         for (int x = bounds.minX()-origin.getX(); x <= bounds.maxX()-origin.getX(); x++) {
@@ -66,10 +89,22 @@ final class StoneCity {
                 int a = Math.abs(x), b = Math.abs(z);
                 if (city.street(x,z)) {
                     pave(x,y,z,4);
-                    if (Math.max(a,b)==r-w && Math.min(a,b)>w+1 && !(z>0 && a==5)) {
-                        put(x,y+1,z,STONE_BRICK_WALL);
-                        if ((a+b)%7==0 && p.state != ChamberPlan.State.DEAD) put(x,y+2,z,SHROOMLIGHT);
+                    int along = Math.min(a,b);
+                    if (city.occupied && Math.max(a,b)==r && (along%5==0 || along==r))
+                        put(x,y,z,OCHRE_FROGLIGHT);
+                    if (railing(x,z)) {
+                        boolean lamp=along%6==3 && city.occupied;
+                        put(x,y+1,z,railState(x,z,lamp));
+                        if (lamp) {
+                            put(x,y+2,z,OCHRE_FROGLIGHT);
+                            put(x,y+3,z,STONE_BRICK_SLAB);
+                        }
                     }
+                }
+                if (city.occupied && a==w+1 && z < -p.pool-2 && b<r-w && b%4==0) {
+                    int h = Math.clamp(b-(r-w-y-1),0,y);
+                    for (int k=0;k<=h;k++) put(x,k,z,stone);
+                    put(x,h+1,z,OCHRE_FROGLIGHT);
                 }
                 if (z < -p.pool && b < r-w && (a <= w || b <= p.pool+2 && a<=4)) {
                     int h = Math.clamp(b-(r-w-y-1),0,y);
@@ -85,7 +120,13 @@ final class StoneCity {
                     put(x,y+1,z,COBBLESTONE);
                     if(p.sample(x,z,249)<.5) put(x,y+2,z,GRAVEL);
                 }
-                if (a<=2 && z < -r-w && z >= -r-5) pave(x,y,z,4);
+                if (a<=3 && z < -r-w && z > -r-4) {
+                    pave(x,y,z,4);
+                    if (a==3) put(x,y+1,z,STONE_BRICK_WALL.defaultBlockState()
+                        .setValue(BlockStateProperties.NORTH_WALL,WallSide.LOW)
+                        .setValue(BlockStateProperties.SOUTH_WALL,z < -r-w-1 ? WallSide.LOW : WallSide.NONE)
+                        .setValue(BlockStateProperties.UP,z == -r-w-1));
+                }
             }
         }
         if (city.occupied) put(3,1,-p.pool-2,BELL);
@@ -98,8 +139,10 @@ final class StoneCity {
         if (city.occupied) {
             int n = p.state==ChamberPlan.State.DECLINING ? 0 : 1+p.size.ordinal();
             for(int i=0;i<n;i++) {
-                spawn(i*3-3,y+1,-r,0);
-                spawn(i*3-3,y+1,-r+1,1);
+                // Leave both the shaft landing and the central flight open.
+                int guardX = i==0 ? -6 : i==1 ? 6 : -12;
+                spawn(guardX,y+1,-r,0);
+                spawn(guardX+1,y+1,-r,1);
             }
         }
         shaft(surface);
@@ -184,6 +227,11 @@ final class StoneCity {
             put(x,y+h,z,edge ? trim : stone);
             if (corner || edge && (v+u)%3==0) put(x,y+h+1,z,STONE_BRICK_SLAB);
             if (v==0 && a==0) put(x,y+h,z,CHISELED_STONE_BRICKS);
+            if (city.occupied) {
+                if (v==0 && a==2) put(x,y+2,z,OCHRE_FROGLIGHT);
+                if (v==3 && a==0) put(x,y+h,z,OCHRE_FROGLIGHT);
+                if (!home && v==5 && a==0) put(x,y,z,OCHRE_FROGLIGHT);
+            }
             if (v==0 && a==2 && p.state!=ChamberPlan.State.DEAD) {
                 put(x,y+h+1,z,trim);
                 if (site.index()%2==0) put(x,y+h+2,z,STONE_BRICK_SLAB);
@@ -204,13 +252,18 @@ final class StoneCity {
         if (!bounds.intersects(origin.getX()-3,origin.getZ()+z0-3,origin.getX()+3,origin.getZ()+z0+14)) return;
         int top=base+12*Math.max(1,(surface-base+11)/12);
         for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++) {
+            // z is local to the spiral. All writes must use the same offset as its gate.
+            int shaftZ = z0 + z;
             int d=Math.max(Math.abs(x),Math.abs(z));
+            for (int k=0;k<base;k++) put(x,k,shaftZ,stone);
             for(int y=base;y<=top+4;y++) {
                 boolean door=z==3 && x==0 && (y>base && y<=base+2 || y>top && y<=top+3);
                 Block b=y==base || y==top+4 || !door && (d==3 || d<2) ? stone : CAVE_AIR;
-                if (x==0 && z==1 && (y-base)%6==3) b=SHROOMLIGHT;
+                if (d==1 && (x==0 || z==0) && (y-base)%5==3) b=OCHRE_FROGLIGHT;
+                if (d==3 && z==3 && Math.abs(x)==2 && (y==base+2 || y==top+2))
+                    b=OCHRE_FROGLIGHT;
                 if (y==top && z==3) b=trim;
-                put(x,y,z,b);
+                put(x,y,shaftZ,b);
             }
             if(d!=2) continue;
             int side=z==2 ? 0 : x==2 ? 1 : z==-2 ? 2 : 3;
@@ -220,7 +273,7 @@ final class StoneCity {
             int rise=index-(index+2)/4;
             var facing=new Direction[]{Direction.EAST,Direction.NORTH,Direction.WEST,Direction.SOUTH}[side];
             for (int h=base+rise;h<=top;h+=12) {
-                put(x,h,z,landing || h==base ? SMOOTH_STONE.defaultBlockState() : STONE_BRICK_STAIRS.defaultBlockState()
+                put(x,h,shaftZ,landing || h==base ? SMOOTH_STONE.defaultBlockState() : STONE_BRICK_STAIRS.defaultBlockState()
                     .setValue(BlockStateProperties.HORIZONTAL_FACING,facing));
             }
             if (index==0) {

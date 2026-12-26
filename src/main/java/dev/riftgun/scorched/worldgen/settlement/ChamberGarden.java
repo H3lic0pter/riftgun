@@ -60,6 +60,13 @@ final class ChamberGarden {
             }
         }
 
+        // Light the lower terraces independently of the height of the canopy.
+        // Stagger recessed lamps so there are no long dark strips between pillars.
+        if (plan.city.occupied && !pool && !culvert && !rim && z % 6 == 0
+                && Math.floorMod(x + Math.floorDiv(z,6)*3, 7)==0) {
+            level.setBlock(pos.setY(floor), Blocks.OCHRE_FROGLIGHT.defaultBlockState(), 2);
+        }
+
         // A raised header tank feeds the central pool. Keep vertical sheets flowing, never stacked sources.
         int clearance = pool || culvert ? 1 : 4;
         int lip = plan.pool - 1;
