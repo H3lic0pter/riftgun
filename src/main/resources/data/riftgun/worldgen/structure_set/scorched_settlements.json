@@ -1,0 +1,9 @@
+{
+  "structures": [{"structure":"riftgun:scorched_settlement","weight":1}],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 79135268,
+    "spacing": 48,
+    "separation": 17
+  }
+}

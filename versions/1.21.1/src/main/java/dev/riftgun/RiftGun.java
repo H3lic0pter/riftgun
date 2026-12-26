@@ -141,6 +141,7 @@ public final class RiftGun {
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
         dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
+        dev.riftgun.scorched.worldgen.settlement.SettlementStructure.register(modBus);
         EFFECTS.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);

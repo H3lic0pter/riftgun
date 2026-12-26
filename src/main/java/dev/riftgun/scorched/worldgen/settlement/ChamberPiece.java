@@ -1,0 +1,74 @@
+package dev.riftgun.scorched.worldgen.settlement;
+
+import dev.riftgun.scorched.ScorchedWorld;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+
+public final class ChamberPiece extends StructurePiece {
+    private static final int FOUNDATION = 6;
+    private final ChamberPlan plan;
+
+    ChamberPiece(BlockPos origin, ChamberPlan plan) {
+        super(SettlementStructure.PIECE, 0, new BoundingBox(
+            origin.getX() - plan.radius, origin.getY() - FOUNDATION, origin.getZ() - plan.radius,
+            origin.getX() + plan.radius, origin.getY() + plan.height + 1, origin.getZ() + plan.radius));
+        this.plan = plan;
+    }
+
+    ChamberPiece(CompoundTag tag) {
+        super(SettlementStructure.PIECE, tag);
+        //? if >=1.21.11 {
+        /*plan = new ChamberPlan(tag.getLongOr("Layout", 0L));
+        *///?} else {
+        plan = new ChamberPlan(tag.getLong("Layout"));
+        //?}
+    }
+
+    @Override
+    protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+        tag.putLong("Layout", plan.seed);
+    }
+
+    public BlockPos origin() {
+        var center = boundingBox.getCenter();
+        return new BlockPos(center.getX(), boundingBox.minY() + FOUNDATION, center.getZ());
+    }
+
+    @Override
+    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
+                            RandomSource random, BoundingBox bounds, ChunkPos chunk, BlockPos reference) {
+        if (!level.getLevel().dimension().equals(ScorchedWorld.KEY)) return;
+        BlockPos origin = origin();
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int x = Math.max(bounds.minX(), boundingBox.minX()); x <= Math.min(bounds.maxX(), boundingBox.maxX()); x++) {
+            for (int z = Math.max(bounds.minZ(), boundingBox.minZ()); z <= Math.min(bounds.maxZ(), boundingBox.maxZ()); z++) {
+                int dx = x - origin.getX(), dz = z - origin.getZ();
+                var column = plan.column(dx, dz);
+                int base = origin.getY();
+                // Seal exposed springs, including those immediately outside the excavation.
+                for (int y = base - FOUNDATION; y <= base + plan.height + 1; y++) {
+                    cursor.set(x, y, z);
+                    if (!level.getFluidState(cursor).isEmpty())
+                        level.setBlock(cursor, Blocks.STONE.defaultBlockState(), 2);
+                }
+                if (column == null) continue;
+                int floor = base + column.floor();
+                int roof = Math.min(base + column.roof(), level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 16);
+                if (roof - floor < 5) continue;
+                for (int y = floor + 1; y < roof; y++) {
+                    level.setBlock(cursor.set(x, y, z), Blocks.CAVE_AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+}

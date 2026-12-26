@@ -28,7 +28,13 @@ gradle.beforeProject { p ->
                     ]])
                 }
             }
-            p.tasks.named("processResources").configure { from(preset) }
+            p.tasks.named("processResources").configure {
+                inputs.property("enableTestStructures", true)
+                from(preset)
+                filesMatching("riftgun.mixins.json") {
+                    filter { line -> line.replace('"mixins": [', '"mixins": ["EnableTestStructuresMixin", ') }
+                }
+            }
             p.tasks.named("compileJava").configure {
                 source(p.rootProject.file("tools/acid-gametest/shared"))
                 source(p.rootProject.file("tools/acid-gametest/" + p.name))

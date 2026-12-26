@@ -3,6 +3,10 @@ package dev.riftgun.acid;
 import static dev.riftgun.RiftGun.SUNBURN;
 
 import dev.riftgun.scorched.ScorchedWorld;
+import dev.riftgun.scorched.worldgen.settlement.ChamberPiece;
+import dev.riftgun.scorched.worldgen.settlement.SettlementStructure;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 import dev.riftgun.scorched.fluid.GlowJuice;
 import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +31,7 @@ final class ScorchedScenario {
     static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
         var pos = terrain(level);
+        chamber(level);
         var roof = pos.above(12);
         var player = AcidTest.survivalPlayer(level);
         player.setPos(pos.getCenter().x, pos.getY(), pos.getCenter().z);
@@ -108,6 +113,28 @@ final class ScorchedScenario {
         System.out.println("Scorched exposure, immunity, shade, fire and evaporation passed");
     }
 
+    private static void chamber(ServerLevel level) {
+        var placement = new RandomSpreadStructurePlacement(48, 17, RandomSpreadType.LINEAR, 79135268);
+        for (int i = 0; i < 8; i++) {
+            var target = placement.getPotentialStructureChunk(level.getSeed(), i * 48, 0);
+            level.getChunkAt(new BlockPos(target.getMiddleBlockX(), 0, target.getMiddleBlockZ()));
+            var starts = level.structureManager().startsForStructure(target, s -> s instanceof SettlementStructure);
+            if (starts.isEmpty()) continue;
+            var piece = (ChamberPiece) starts.getFirst().getPieces().getFirst();
+            var origin = piece.origin();
+            check(level.isEmptyBlock(origin.above(4)), "Solid chamber center " + origin);
+            for (int offset : new int[]{-10, -9, 7, 8, 9}) {
+                var sample = origin.offset(offset, 0, 0);
+                level.getChunkAt(sample);
+                check(level.isEmptyBlock(sample.above(4)), "Disconnected chamber " + sample);
+                check(level.getBlockState(new BlockPos(sample.getX(), -64, sample.getZ())).is(Blocks.BEDROCK), "Bedrock");
+            }
+            System.out.println("Scorched chamber crossed chunks at " + origin);
+            return;
+        }
+        throw new IllegalStateException("No generated chamber in eight candidate regions");
+    }
+
     private static BlockPos terrain(ServerLevel level) {
         var source = level.getChunkSource();
         var biomes = source.getGenerator().getBiomeSource();
@@ -127,6 +154,7 @@ final class ScorchedScenario {
         for (var entry : columns.entrySet()) {
             var pos = entry.getValue();
             var chunk = level.getChunkAt(pos);
+            var starts = level.structureManager().startsForStructure(chunk.getPos(), s -> s instanceof SettlementStructure);
             var top = new HashMap<String, Integer>();
             for (int i = 0; i < 256; i++) {
                 int x = chunk.getPos().getMinBlockX() + (i & 15);
@@ -140,7 +168,9 @@ final class ScorchedScenario {
                         && !state.is(Blocks.GRAVEL) && !state.is(Blocks.CLAY),
                     "Exposed " + state + " at " + x + "," + y + "," + z);
                 for (int below = y - 1; below > -64; below--) {
-                    if (chunk.getBlockState(cursor.setY(below)).isAir()) {
+                    var stateBelow = chunk.getBlockState(cursor.setY(below));
+                    check(!Sunlight.water(stateBelow), "Aquifer at " + cursor);
+                    if (stateBelow.isAir() && starts.stream().noneMatch(s -> s.getBoundingBox().isInside(cursor))) {
                         throw new IllegalStateException("Underground air at " + cursor + " surface " + y);
                     }
                 }
