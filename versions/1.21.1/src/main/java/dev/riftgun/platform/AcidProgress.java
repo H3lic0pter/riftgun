@@ -29,10 +29,8 @@ public final class AcidProgress {
     // Existing saves can resume in the sea without a dimension change.
     @SubscribeEvent public static void login(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().dimension()!=CorrosiveSea.KEY) return;
-        for (String path:new String[]{"root","acid/sea"}) {
-            var entry=player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath("riftgun",path));
-            if (entry!=null) player.getAdvancements().award(entry,"sea");
-        }
+        var entry=player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath("riftgun","acid/sea"));
+        if (entry!=null) player.getAdvancements().award(entry,"sea");
     }
 
     @SubscribeEvent public static void explore(PlayerTickEvent.Post event) {

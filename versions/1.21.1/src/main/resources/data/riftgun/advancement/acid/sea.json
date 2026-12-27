@@ -1,6 +1,6 @@
 {
-  "parent": "riftgun:root",
   "display": {
+    "background": "riftgun:textures/gui/advancements/rift.png",
     "icon": {
       "id": "riftgun:acid_bucket"
     },
