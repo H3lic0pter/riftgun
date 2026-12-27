@@ -23,7 +23,7 @@ public final class SeaScenario {
             + fz * density.compute(new DensityFunction.SinglePointContext(left + 4, y, front + 4)));
     }
 
-    public static void run(GameTestHelper helper, net.minecraft.world.level.block.Block surface) {
+    public static void run(GameTestHelper helper, net.minecraft.world.level.block.Block surface, net.minecraft.world.level.block.Block substrate) {
         var server = helper.getLevel().getServer();
         var sea = java.util.Objects.requireNonNull(server.getLevel(CorrosiveSea.KEY));
         var density = sea.getChunkSource().randomState().router().finalDensity();
@@ -77,7 +77,7 @@ public final class SeaScenario {
             biomes.add(biome);
             System.out.println("Sea target " + i + " " + target + " " + biome);
             if (!sea.getBlockState(pos).is(Blocks.BEDROCK)
-                    || !sea.getBlockState(pos.above(7)).is(Blocks.STONE)
+                    || !sea.getBlockState(pos.above(5)).is(substrate)
                     || !sea.getBlockState(pos.above(30)).is(AcidContent.BLOCK.get())
                     || (i == 0 && !sea.getBlockState(pos.above(105)).isAir())
                     || (i == 0 ? target.getY() != 67

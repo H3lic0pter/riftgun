@@ -26,7 +26,7 @@ import net.neoforged.neoforge.fluids.FluidType;
 /** No vanilla merge/wake goals: the two families of infested blocks must stay independent. */
 public final class AcidSilverfish extends Silverfish {
     private int alarm, idle, bite, memory, nextSearch;
-    private Vec3 lastSeen;
+    private Vec3 lastSeen, hidingSpot;
     private final Deque<BlockPos> route=new ArrayDeque<>();
 
     public AcidSilverfish(EntityType<? extends AcidSilverfish> type, Level level) { super(type,level); }
@@ -72,16 +72,24 @@ public final class AcidSilverfish extends Silverfish {
                 }
             }
         }
-        if (getTarget()!=null || memory>0) idle=0;
-        else if (++idle>=200 && idle%20==0 && EventHooks.canEntityGrief(world,this)) {
-            for (Direction d:Direction.values()) {
-                var p=blockPosition().relative(d);
-                if (world.hasChunkAt(p) && world.getBlockState(p).is(Industry.BRICK.get()) &&
-                        world.setBlockAndUpdate(p,Industry.NEST.get().defaultBlockState())) {
-                    discard();
-                    return;
-                }
-            }
+        if (getTarget()!=null || memory>0) {
+            idle=0;
+            hidingSpot=null;
+            return;
+        }
+        if (++idle<200 || idle%20!=0) return;
+        hidingSpot=null;
+        if (!EventHooks.canEntityGrief(world,this)) return;
+        // Sample the wall once per second, including failed searches in open shafts.
+        int reach=swimmingInAcid()?5:1;
+        for (int r=1;r<=reach;r++) for (Direction d:Direction.values()) {
+            var p=blockPosition().relative(d,r);
+            if (!world.hasChunkAt(p) || !world.getBlockState(p).is(Industry.BRICK.get())) continue;
+            if (r==1) {
+                if (!world.setBlockAndUpdate(p,Industry.NEST.get().defaultBlockState())) continue;
+                discard();
+            } else hidingSpot=Vec3.atCenterOf(p);
+            return;
         }
     }
 
@@ -112,14 +120,8 @@ public final class AcidSilverfish extends Silverfish {
             }
             while (!route.isEmpty() && position().closerThan(Vec3.atCenterOf(route.peek()),0.32)) route.remove();
             point=route.isEmpty()?lastSeen:Vec3.atCenterOf(route.peek());
-        } else if (idle>=200) {
-            // Reach a wall even when the last target disappeared in the middle of a shaft.
-            for (int r=1;r<=5 && point==null;r++) for (Direction d:Direction.values()) {
-                var p=blockPosition().relative(d,r);
-                if (level().hasChunkAt(p) && level().getBlockState(p).is(Industry.BRICK.get())) {
-                    point=Vec3.atCenterOf(p); break;
-                }
-            }
+        } else if (target==null) {
+            point=hidingSpot;
         }
         var v=getDeltaMovement().scale(0.75);
         if (point!=null) {

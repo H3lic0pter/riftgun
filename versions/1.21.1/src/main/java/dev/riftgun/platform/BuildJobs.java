@@ -204,6 +204,7 @@ final class BuildJobs {
             if (write!=null) {
                 if (!write.isDone()) return false;
                 write.join();
+                BuildCommands.invalidateNames();
                 area.remember(player);
                 player.sendSystemMessage(Component.literal("已导出 "+area.size().toShortString()+" · "+cells.size()+
                     " 个方块 · "+path.toAbsolutePath()));
@@ -239,9 +240,10 @@ final class BuildJobs {
                 BuildTemplate.checkCount(cells.size());
             }
             if (cursor<volume) return false;
+            LabyrinthPlan.protectCoreBacking(area.name(),cells);
             var result=new BuildTemplate(size,area.anchor().subtract(area.min()),cells);
             write=CompletableFuture.runAsync(()->{
-                try { LabyrinthPlan.validate(area.name(),result); result.save(path); }
+                try { LabyrinthPlan.validate(area.name(),result); result.save(path,area.name()); }
                 catch (IOException ex) { throw new CompletionException(ex); }
             },Util.ioPool());
             return false;

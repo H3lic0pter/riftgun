@@ -21,6 +21,6 @@ public class AcidTest {
         AcidScenario.refill(refill, input -> refill.assemble(input, helper.getLevel().registryAccess()), helper.getLevel());
         dev.riftgun.flora.FloraChecks.run(helper.getLevel());
         AcidScenario.run(helper, type -> (LivingEntity) type.create(helper.getLevel()),
-            dev.riftgun.flora.Flora.SOIL.get(), 34);
+            dev.riftgun.flora.Flora.SOIL.get(), dev.riftgun.geology.Geology.ROCK.get(), 34);
     }
 }

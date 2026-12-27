@@ -49,6 +49,14 @@ public final class CorrosionEffect extends MobEffect {
     }
 
     //? if <1.21.11 {
+    public static boolean matchesLevel(net.minecraft.world.entity.LivingEntity entity, int amplifier) {
+        var health = entity.getAttribute(Attributes.MAX_HEALTH);
+        var marker = health.getModifier(ID);
+        if (marker == null || amplifier < 0 || amplifier >= LEVELS.size()) return false;
+        if (hasCore(entity)) return marker.amount() == 0 && health.getModifier(LEVELS.get(amplifier).id()) != null;
+        return marker.amount() == CorrosionRules.remaining(amplifier + 1) / 100.0 - 1;
+    }
+
     // addEffect mutates the instance before onEffectUpdated. The old modifier is
     // still installed here, even if the player just picked up a core this tick.
     static int previousLevel(net.minecraft.world.entity.ai.attributes.AttributeInstance health) {

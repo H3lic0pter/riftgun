@@ -13,6 +13,7 @@ public final class MistCone {
     private static final int UNITS = 40;
     private final Vec3 origin, axis, right, up;
     private final double[] depths = new double[RAYS];
+    private final Vec3[] fullEnds = new Vec3[RAYS];
     private final Vec3[] ends = new Vec3[RAYS];
 
     public MistCone(Vec3 origin, Vec3 direction, ToDoubleFunction<Vec3> unobstructedFraction) {
@@ -27,6 +28,7 @@ public final class MistCone {
             double fraction = Math.clamp(unobstructedFraction.applyAsDouble(origin.add(ray)), 0, 1);
             depths[i] = Math.floor(fraction * LENGTH * UNITS) / UNITS;
             ends[i] = ray.scale(depths[i] / LENGTH);
+            fullEnds[i] = origin.add(ends[i]);
         }
     }
 
@@ -50,14 +52,21 @@ public final class MistCone {
     }
 
     public boolean contains(Vec3 point, double length) {
-        Vec3 delta = point.subtract(origin);
-        double t = delta.dot(axis);
+        return contains(point.x, point.y, point.z, length);
+    }
+
+    private boolean contains(double x, double y, double z, double length) {
+        x -= origin.x;
+        y -= origin.y;
+        z -= origin.z;
+        double t = x * axis.x + y * axis.y + z * axis.z;
         if (t < 0 || t > length) return false;
-        double r2 = delta.lengthSqr() - t * t;
+        double r2 = x * x + y * y + z * z - t * t;
         double limit = t * t * SLOPE * SLOPE;
         if (r2 > limit + 1e-9) return false;
         if (r2 <= limit / 16) return t <= depths[0];
-        return t <= rayDepth(r2 > limit * 0.5625, Math.atan2(delta.dot(up), delta.dot(right)));
+        return t <= rayDepth(r2 > limit * 0.5625, Math.atan2(
+            x * up.x + y * up.y + z * up.z, x * right.x + y * right.y + z * right.z));
     }
 
     /** Clip a visual ray to the same blocker used by the hit test. Radius is a fraction of cone width. */
@@ -75,16 +84,27 @@ public final class MistCone {
     }
 
     public boolean hits(AABB box, double length) {
-        if (box.contains(origin) || contains(box.getCenter(), length)) return true;
-        for (double x : new double[]{box.minX, box.maxX}) {
-            for (double y : new double[]{box.minY, box.maxY}) {
-                if (contains(new Vec3(x, y, box.minZ), length) || contains(new Vec3(x, y, box.maxZ), length)) return true;
-            }
+        if (box.contains(origin)) return true;
+        double x = (box.minX + box.maxX) * 0.5;
+        double y = (box.minY + box.maxY) * 0.5;
+        double z = (box.minZ + box.maxZ) * 0.5;
+        // Reject only if the entire box's bounding sphere is outside the cone.
+        double dx = x - origin.x, dy = y - origin.y, dz = z - origin.z;
+        double axial = dx * axis.x + dy * axis.y + dz * axis.z;
+        double radius = Math.sqrt(box.getXsize() * box.getXsize() + box.getYsize() * box.getYsize()
+            + box.getZsize() * box.getZsize()) * 0.5;
+        if (axial + radius < 0 || axial - radius > length) return false;
+        double reach = radius + Math.min(length, axial + radius) * SLOPE;
+        if (dx * dx + dy * dy + dz * dz - axial * axial > reach * reach + 1e-9) return false;
+        if (contains(x, y, z, length)) return true;
+        for (int corner = 0; corner < 8; corner++) {
+            if (contains((corner & 1) == 0 ? box.minX : box.maxX, (corner & 2) == 0 ? box.minY : box.maxY,
+                    (corner & 4) == 0 ? box.minZ : box.maxZ, length)) return true;
         }
         // Also handle large targets enclosing a ray, with all corners outside the cone.
         for (int i = 0; i < RAYS; i++) {
             if (depths[i] <= 0) continue;
-            Vec3 end = origin.add(ends[i].scale(Math.min(1, length / depths[i])));
+            Vec3 end = length >= depths[i] ? fullEnds[i] : origin.add(ends[i].scale(length / depths[i]));
             if (box.clip(origin, end).isPresent()) return true;
         }
         return false;

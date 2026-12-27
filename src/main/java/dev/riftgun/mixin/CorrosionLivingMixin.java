@@ -42,6 +42,12 @@ abstract class CorrosionLivingMixin {
     private void riftgun$upgradeCore(MobEffectInstance effect, boolean reapply, net.minecraft.world.entity.Entity source,
                                     Operation<Void> original) {
         var entity = (LivingEntity) (Object) this;
+        // Same-level refreshes still send the vanilla effect update, but need no attribute rebuild.
+        if (reapply && effect.getEffect().value() instanceof CorrosionEffect
+                && entity.level() instanceof net.minecraft.server.level.ServerLevel
+                && CorrosionEffect.matchesLevel(entity, effect.getAmplifier())) {
+            reapply = false;
+        }
         var gain = reapply ? CorrosionController.beforeChange(entity, effect, false) : null;
         original.call(effect, reapply, source);
         if (gain != null) gain.apply(entity);

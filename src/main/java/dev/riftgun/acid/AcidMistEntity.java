@@ -81,11 +81,15 @@ public final class AcidMistEntity extends Entity {
         double length = MistCone.LENGTH * Math.clamp((age + 1) / 4.0, 0, 1);
         if (age <= 4 || (now + getId()) % PERIOD == 0) {
             long until = Math.min(entityData.get(BORN) + LIFE, now + PERIOD + 1);
-            for (var living : level().getEntitiesOfClass(LivingEntity.class, cone.bounds(length))) {
+            //? if <1.21.11 {
+            MistBatch.submit((ServerLevel) level(), cone, length, until, sprayer);
+            //?} else {
+            /*for (var living : level().getEntitiesOfClass(LivingEntity.class, cone.bounds(length))) {
                 if (living.isAlive() && cone.hits(living.getBoundingBox(), length)) {
                     CorrosionController.mist(living, until, sprayer);
                 }
-            }
+            }*/
+            //?}
         }
     }
 

@@ -238,6 +238,23 @@ final class LabyrinthPlan {
         }
     }
 
+    // Normalize drafts and data packs before either a standalone preview or full generation.
+    // Unlike plain brick, carved brick cannot become a nest or receive a burrowing silverfish.
+    static void protectCoreBacking(String name,List<BuildTemplate.Cell> cells) {
+        if (!name.equals(PREFIX+"core")) return;
+        for (var frame:cells) {
+            if (!frame.state().is(Blocks.STRUCTURE_BLOCK) || frame.data()==null) continue;
+            String marker=frame.data().getString("metadata");
+            if (!marker.startsWith("core:")) continue;
+            Direction face=Direction.byName(marker.substring(5));
+            if (face==null) continue;
+            BlockPos back=frame.offset().relative(face.getOpposite());
+            cells.replaceAll(c->c.offset().equals(back) && c.state().is(Industry.BRICK.get())
+                ? new BuildTemplate.Cell(back,Industry.CARVED.get().defaultBlockState(),null) : c);
+            return;
+        }
+    }
+
     static void validate(String name,BuildTemplate template) {
         if (!name.startsWith(PREFIX) || !TYPES.contains(name.substring(PREFIX.length()))) return;
         boolean core=name.equals(PREFIX+"core"),treasure=name.equals(PREFIX+"treasure");
@@ -257,7 +274,8 @@ final class LabyrinthPlan {
                     throw new IllegalArgumentException("藏宝室的箱子需要 /riftgun debug loot labyrinth");
             }
             if (c.state().is(Blocks.STRUCTURE_BLOCK)) {
-                if (c.data()==null || !c.data().getString("metadata").matches("core:(north|east|south|west)"))
+                if (c.state().getValue(StructureBlock.MODE)!=net.minecraft.world.level.block.state.properties.StructureMode.DATA
+                        || c.data()==null || !c.data().getString("metadata").matches("core:(north|east|south|west)"))
                     throw new IllegalArgumentException("房间标记无效 · "+p.toShortString());
                 frames++;
             } else solid.put(p,c.state());

@@ -7,6 +7,9 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.riftgun.RiftGun;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.Util;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -45,7 +48,7 @@ public final class BuildCommands {
     private static final int PREVIEW=1, BUILTIN=2, FORCE=4;
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) { BuildJobs.tick(e); }
-    @SubscribeEvent public static void stop(ServerStoppedEvent e) { BuildJobs.stop(e); }
+    @SubscribeEvent public static void stop(ServerStoppedEvent e) { BuildJobs.stop(e); invalidateNames(); }
 
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && p.hasPermissions(2)) {
@@ -77,15 +80,34 @@ public final class BuildCommands {
         return BuildTemplate.name(id.getPath());
     }
 
-    private static List<String> names(CommandSourceStack source) {
+    private static CompletableFuture<List<String>> listing;
+    private static Path listedRoot;
+    private static long refreshAt;
+
+    static synchronized void invalidateNames() {
+        listing=null;
+        listedRoot=null;
+    }
+
+    private static synchronized CompletableFuture<List<String>> names(CommandSourceStack source) {
+        var root=BuildTemplate.folder(source.getServer());
+        long now=Util.getMillis();
+        if (!root.equals(listedRoot) || listing==null || (listing.isDone() && now>=refreshAt)) {
+            listedRoot=root;
+            refreshAt=now+10_000;
+            listing=CompletableFuture.supplyAsync(()->scanNames(root),Util.ioPool());
+        }
+        return listing;
+    }
+
+    private static List<String> scanNames(Path root) {
         var options=new ArrayList<>(List.of(BuildTemplate.PLATFORM,LabyrinthPlan.ID));
         for (String type:MazeGraph.TYPES) options.add(LabyrinthPlan.PREFIX+type);
-        var root=BuildTemplate.folder(source.getServer());
         if (Files.isDirectory(root)) try (var paths=Files.walk(root,8)) {
             paths.filter(p->p.getFileName().toString().endsWith(".nbt")).limit(512)
                 .map(p->root.relativize(p).toString().replace('\\','/'))
                 .forEach(s->options.add(s.substring(0,s.length()-4)));
-        } catch (IOException ignored) { }
+        } catch (IOException | java.io.UncheckedIOException ignored) { }
         return options;
     }
 
@@ -102,9 +124,9 @@ public final class BuildCommands {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
         var debug=literal("debug").requires(s->s.hasPermission(2) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
         debug.then(literal("spawn").then(spawn(argument("name",ResourceLocationArgument.id())
-            .suggests((c,b)->SharedSuggestionProvider.suggest(names(c.getSource()),b)),0,false)));
+            .suggests((c,b)->names(c.getSource()).thenCompose(options->SharedSuggestionProvider.suggest(options,b))),0,false)));
         debug.then(literal("export").then(argument("name",ResourceLocationArgument.id())
-            .suggests((c,b)->SharedSuggestionProvider.suggest(names(c.getSource()),b))
+            .suggests((c,b)->names(c.getSource()).thenCompose(options->SharedSuggestionProvider.suggest(options,b)))
             .executes(c->run(c,p->{
                 var a=BuildSelection.current(p);
                 BuildJobs.export(p,new BuildSelection(name(c),a.dimension(),a.min(),a.max(),a.anchor(),a.visible()));

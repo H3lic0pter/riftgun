@@ -141,6 +141,7 @@ record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, List<Bloc
             // Right halves with no block entity data in a sparse capture need a tag too.
             if (cell.data==null) cells.set(i,new Cell(cell.offset,cell.state,data));
         }
+        LabyrinthPlan.protectCoreBacking(name,cells);
         // A large preview can span many ticks. Build the walls before placing fluids and hanging frames.
         cells.sort(Comparator.comparingInt(c -> c.state.is(Blocks.STRUCTURE_BLOCK) ? 2 :
             c.state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock ? 1 : 0));
@@ -184,11 +185,13 @@ record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, List<Bloc
         return root;
     }
 
-    void save(Path file) throws IOException {
+    void save(Path file,String name) throws IOException {
         Files.createDirectories(file.getParent());
         Path temporary = Files.createTempFile(file.getParent(),".riftgun-", ".tmp");
         try {
             NbtIo.writeCompressed(encode(),temporary);
+            // Verify the compressed file against the same NBT budget and decoder used on import.
+            read(temporary,name);
             if (Files.exists(file)) {
                 Path backup = file.resolveSibling(file.getFileName()+"."+UUID.randomUUID()+".bak");
                 Files.copy(file,backup);

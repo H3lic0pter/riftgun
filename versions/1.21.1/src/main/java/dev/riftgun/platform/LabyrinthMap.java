@@ -6,7 +6,10 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.resources.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
@@ -39,7 +42,11 @@ public final class LabyrinthMap implements LootItemFunction {
 
     // The registry only runs this function on a server loot roll. No structure starts or chunk tickets are requested.
     private static final Map<Object,Map<ChunkPos,Optional<BlockPos>>> CACHE=new WeakHashMap<>();
-    private static final ArrayDeque<Chart> PENDING=new ArrayDeque<>();
+
+    private static long distance(BlockPos a,BlockPos b) {
+        long dx=(long)a.getX()-b.getX(), dz=(long)a.getZ()-b.getZ();
+        return dx*dx+dz*dz;
+    }
 
     static Optional<BlockPos> locate(ServerLevel level,BlockPos from) {
         if (!level.dimension().equals(CorrosiveSea.KEY) || !level.getServer().getWorldData().worldGenOptions().generateStructures())
@@ -60,17 +67,26 @@ public final class LabyrinthMap implements LootItemFunction {
         points.sort(Comparator.comparingDouble(p->p.getMiddleBlockPosition(from.getY()).distSqr(from)));
         var cache=CACHE.computeIfAbsent(level.getServer().getResourceManager(),k->new LinkedHashMap<>(512,.75f,true));
         var visits=LabyrinthVisits.get(level);
-        Optional<BlockPos> nearest=Optional.empty();
+        Comparator<BlockPos> order=Comparator.comparingLong((BlockPos p)->distance(p,from))
+            .thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ);
+        BlockPos nearest=null,unvisited=null;
         for (var p:points) {
+            // Chunk centres are a lower-bound filter only. A rotation can shift the spire toward us.
+            if (unvisited!=null) {
+                long bound=(long)Math.ceil(Math.sqrt(distance(unvisited,from)))
+                    +Math.abs(LabyrinthPlan.RADIUS-LabyrinthPlan.SPIRE_Z);
+                if (distance(p.getMiddleBlockPosition(0),from)>bound*bound) break;
+            }
             var found=cache.computeIfAbsent(p,c->holder.value().findValidGenerationPoint(new Structure.GenerationContext(
                 level.registryAccess(),generator,generator.getBiomeSource(),source.randomState(),level.getStructureManager(),
                 level.getSeed(),c,level,holder.value().biomes()::contains)).map(stub->((AcidLabyrinth.Piece)stub.getPiecesBuilder().build().pieces().getFirst()).spire()));
             if (cache.size()>512) cache.remove(cache.keySet().iterator().next());
             if (found.isEmpty()) continue;
-            if (!visits.contains(p.toLong())) return found;
-            if (nearest.isEmpty()) nearest=found;
+            BlockPos spire=found.get();
+            if (nearest==null || order.compare(spire,nearest)<0) nearest=spire;
+            if (!visits.contains(p.toLong()) && (unvisited==null || order.compare(spire,unvisited)<0)) unvisited=spire;
         }
-        return nearest;
+        return Optional.ofNullable(unvisited!=null?unvisited:nearest);
     }
 
     @Override public ItemStack apply(ItemStack input,LootContext context) {
@@ -82,22 +98,60 @@ public final class LabyrinthMap implements LootItemFunction {
         var stack=MapItem.create(level,target.getX(),target.getZ(),(byte)2,true,true);
         MapItemSavedData.addTargetDecoration(stack,target,"labyrinth",SYMBOL);
         stack.set(DataComponents.ITEM_NAME,Component.translatable("item.riftgun.labyrinth_map"));
-        PENDING.add(new Chart(level,Objects.requireNonNull(MapItem.getSavedData(stack,level))));
+        Charts.get(level).enqueue(Objects.requireNonNull(stack.get(DataComponents.MAP_ID)));
         return stack;
     }
 
-    private static final class Chart {
-        final ServerLevel level;
-        final MapItemSavedData data;
-        int cursor;
-        Chart(ServerLevel level,MapItemSavedData data) { this.level=level; this.data=data; }
+    // Persist only unfinished work. Resolve map data lazily within the tick budget after restart.
+    static final class Charts extends SavedData {
+        private static final Factory<Charts> FACTORY=new Factory<>(Charts::new,Charts::load);
+        private final ArrayDeque<MapId> pending=new ArrayDeque<>();
+        private int cursor;
 
-        void row() {
+        static Charts get(ServerLevel level) {
+            return level.getDataStorage().computeIfAbsent(FACTORY,"riftgun_labyrinth_charts");
+        }
+
+        static Charts load(CompoundTag tag,HolderLookup.Provider registries) {
+            var charts=new Charts();
+            for (int id:tag.getIntArray("Maps")) charts.pending.add(new MapId(id));
+            if (!charts.pending.isEmpty()) charts.cursor=Math.clamp(tag.getInt("Row"),0,127);
+            return charts;
+        }
+
+        @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider registries) {
+            tag.putIntArray("Maps",pending.stream().mapToInt(MapId::id).toArray());
+            tag.putInt("Row",cursor);
+            return tag;
+        }
+
+        void enqueue(MapId id) {
+            pending.add(id);
+            setDirty();
+        }
+
+        void draw(ServerLevel level) {
+            if (pending.isEmpty()) return;
+            long until=System.nanoTime()+2_000_000;
+            do {
+                var data=level.getMapData(pending.getFirst());
+                if (data!=null && data.dimension.equals(CorrosiveSea.KEY) && data.scale==2) {
+                    do {
+                        row(level,data,cursor++);
+                    } while (cursor<128 && System.nanoTime()<until);
+                    if (cursor<128) break;
+                }
+                pending.removeFirst();
+                cursor=0;
+            } while (!pending.isEmpty() && System.nanoTime()<until);
+            setDirty();
+        }
+
+        private static void row(ServerLevel level,MapItemSavedData data,int z) {
             var source=level.getChunkSource();
             var biomes=source.getGenerator().getBiomeSource();
             var sampler=source.randomState().sampler();
             // Scale 2 maps have exactly one quart per pixel. Sampling the generator avoids loading map chunks.
-            int z=cursor++;
             for (int x=0;x<128;x++) {
                 var biome=biomes.getNoiseBiome((data.centerX>>2)+x-64,0,(data.centerZ>>2)+z-64,sampler);
                 boolean sea=biome.is(BiomeTags.WATER_ON_MAP_OUTLINES);
@@ -109,14 +163,9 @@ public final class LabyrinthMap implements LootItemFunction {
     }
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
-        if (PENDING.isEmpty()) return;
-        long until=System.nanoTime()+2_000_000;
-        while (!PENDING.isEmpty() && System.nanoTime()<until) {
-            Chart chart=PENDING.getFirst();
-            chart.row();
-            if (chart.cursor==128) PENDING.removeFirst();
-        }
+        var level=event.getServer().getLevel(CorrosiveSea.KEY);
+        if (level!=null) Charts.get(level).draw(level);
     }
 
-    @SubscribeEvent public static void stop(ServerStoppedEvent event) { PENDING.clear(); CACHE.clear(); }
+    @SubscribeEvent public static void stop(ServerStoppedEvent event) { CACHE.clear(); }
 }

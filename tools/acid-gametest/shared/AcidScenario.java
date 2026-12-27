@@ -12,13 +12,13 @@ import net.minecraft.world.level.block.Blocks;
 
 final class AcidScenario {
     static void run(GameTestHelper helper, Function<EntityType<?>, LivingEntity> spawn) {
-        run(helper, spawn, Blocks.DIRT, 20);
+        run(helper, spawn, Blocks.DIRT, Blocks.STONE, 20);
     }
 
     static void run(GameTestHelper helper, Function<EntityType<?>, LivingEntity> spawn,
-                    net.minecraft.world.level.block.Block surface, float fullCoreHealth) {
+                    net.minecraft.world.level.block.Block surface, net.minecraft.world.level.block.Block substrate, float fullCoreHealth) {
         var world = helper.getLevel();
-        dev.riftgun.service.SeaScenario.run(helper, surface);
+        dev.riftgun.service.SeaScenario.run(helper, surface, substrate);
         for (var type : List.of(EntityType.COW, EntityType.WITHER, EntityType.ENDER_DRAGON)) {
             var entity = spawn.apply(type);
             float normal = entity.getMaxHealth();

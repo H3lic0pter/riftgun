@@ -66,11 +66,15 @@ public final class FloraChecks {
         }
         var cap = root.above(50);
         level.setBlock(cap, Flora.CAP.get().defaultBlockState(), 3);
-        check(level.getBlockState(cap).getLightEmission(level,cap) == 10, "Exposed gills");
+        check(level.getBlockState(cap).getLightEmission(level,cap) == 12, "Exposed gills");
         level.setBlock(cap.below(), Blocks.STONE.defaultBlockState(), 3);
-        check(level.getBlockState(cap).getLightEmission(level,cap) == 6, "Covered gills");
+        check(level.getBlockState(cap).getLightEmission(level,cap) == 7, "Covered gills");
         level.setBlock(cap.below(), Flora.VINE.get().defaultBlockState(), 3);
-        check(level.getBlockState(cap).getLightEmission(level,cap) == 10, "Vines over gills");
+        check(level.getBlockState(cap).getLightEmission(level,cap) == 12, "Vines over gills");
+        check(level.getBlockState(cap.below()).getLightEmission(level,cap.below()) == 6, "Glowing vine tip");
+        level.setBlock(cap.below(2), Flora.VINE.get().defaultBlockState(), 3);
+        check(level.getBlockState(cap.below()).getLightEmission(level,cap.below()) == 0, "Unlit vine stem");
+        check(level.getBlockState(cap.below(2)).getLightEmission(level,cap.below(2)) == 6, "New vine tip");
         level.removeBlock(cap, false);
         check(level.isEmptyBlock(cap.below()), "Unsupported vine");
         for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++)

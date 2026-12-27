@@ -18,6 +18,11 @@ public final class CorrosionController {
     private record Mist(long until, java.util.UUID owner) {}
     private static final Map<LivingEntity, Mist> MIST = new WeakHashMap<>();
 
+    static long coveredUntil(LivingEntity target) {
+        var old = MIST.get(target);
+        return old == null ? Long.MIN_VALUE : old.until();
+    }
+
     public static void mist(LivingEntity target, long until, java.util.UUID owner) {
         var old = MIST.get(target);
         if (old == null || old.until() <= until) MIST.put(target, new Mist(until, owner));
@@ -62,6 +67,7 @@ public final class CorrosionController {
         int level;
         long deadline = Long.MIN_VALUE;
         boolean immersed;
+        boolean pendingGain;
         java.util.UUID sprayer;
 
         Contact(LivingEntity entity, MobEffectInstance effect) {
@@ -147,13 +153,19 @@ public final class CorrosionController {
         }
         if (effect != null && !exited && effect.getAmplifier() + 1 == contact.level
                 && (!wet || effect.isInfiniteDuration() || effect.getDuration() > contact.deadline - now - RENEWAL)) return;
-        // Capture attribution when the exposure is queued, even if the cloud expires before flush.
-        contact.sprayer = mist ? cloud.owner() : null;
+        // A renewal can sit in the queue before a real gain. Lock only the first gain's source.
+        if (!contact.pendingGain && (effect == null || effect.getAmplifier() + 1 < contact.level)) {
+            contact.pendingGain = true;
+            contact.sprayer = mist ? cloud.owner() : null;
+        }
         if (entity instanceof Player) apply(entity, contact, now);
         else QUEUES.computeIfAbsent(world, ignored -> new LinkedHashSet<>()).add(entity);
     }
 
     public static void flush(ServerLevel world) {
+        //? if <1.21.11 {
+        MistBatch.flush(world);
+        //?}
         var queue = QUEUES.get(world);
         if (queue == null) return;
         int budget = RiftConfigs.server().corrosion().budget();
@@ -176,12 +188,16 @@ public final class CorrosionController {
             CONTACTS.remove(entity);
             return;
         }
+        var sprayer = contact.sprayer;
+        contact.pendingGain = false;
+        contact.sprayer = null;
+        if (active != null && active.getAmplifier() + 1 == contact.level && active.getDuration() == remaining) return;
         // Both vanilla bosses override addEffect to reject ordinary potions.
         var next = new MobEffectInstance(AcidContent.CORROSION, remaining, contact.level - 1);
         entity.forceAddEffect(next, null);
         //? if <1.21.11 {
         if ((active == null || active.getAmplifier() < next.getAmplifier()) && entity.getEffect(AcidContent.CORROSION) == next)
-            dev.riftgun.platform.AcidProgress.applied(entity, contact.level, contact.sprayer);
+            dev.riftgun.platform.AcidProgress.applied(entity, contact.level, sprayer);
         //?}
         if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
     }
@@ -211,6 +227,9 @@ public final class CorrosionController {
     }
 
     public static void clear() {
+        //? if <1.21.11 {
+        MistBatch.clear();
+        //?}
         MIST.clear();
         CONTACTS.clear();
         QUEUES.clear();
