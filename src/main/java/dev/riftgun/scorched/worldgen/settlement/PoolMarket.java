@@ -86,7 +86,7 @@ final class PoolMarket {
         double wear=p.sample(x,z,850);
         city.pave(x,base,z,h+2);
         if(!p.city.occupied && wear<(dead?.54:.15)) {
-            if(wear<.10) city.put(x,base+1,z,COBBLESTONE);
+            if(dead ? side && v>0 && wear<.05 : wear<.10) city.put(x,base+1,z,COBBLESTONE);
             return;
         }
         Block brick=active ? city.stone : dead ? CRACKED_STONE_BRICKS : MOSSY_STONE_BRICKS;

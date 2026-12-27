@@ -142,6 +142,15 @@ public final class RuinChecks {
                 world.getChunkAt(at);
                 if(world.getBlockEntity(at) instanceof BarrelBlockEntity cabinet) {
                     check(cabinet.getLootTable()!=null,"Unstocked cabinet "+at);
+                    if(state==ChamberPlan.State.DEAD) {
+                        var marker=cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())
+                            ? Blocks.CUT_COPPER : Blocks.CHISELED_STONE_BRICKS;
+                        check(world.getBlockState(origin.offset(plot.x(),y-1,plot.z())).is(marker),"Missing threshold");
+                        for(int v=-1;v<=depth;v++) {
+                            var step=origin.offset(plot.x(0,v),y,plot.z(0,v));
+                            check(world.isEmptyBlock(step) && world.isEmptyBlock(step.above()),"Blocked cabinet path "+step);
+                        }
+                    }
                     if(cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())) vaults++;
                     else cabinets++;
                 }
@@ -149,6 +158,13 @@ public final class RuinChecks {
                 if(world.getBlockEntity(cage) instanceof SpawnerBlockEntity) spawners++;
             }
             boolean dead=state==ChamberPlan.State.DEAD;
+            if(dead) {
+                for(int x=-city.ring;x<=city.ring;x++) for(int z=-city.ring;z<=city.ring;z++) {
+                    if(Math.max(Math.abs(x),Math.abs(z))!=city.ring || !city.street(x,z)) continue;
+                    var step=origin.offset(x,city.roadHeight(z)+1,z);
+                    check(world.isEmptyBlock(step) && world.isEmptyBlock(step.above()),"Blocked street "+step);
+                }
+            }
             check(cabinets>=2 && cabinets<=3 && vaults==(dead ? 1 : 0) && spawners==vaults,
                 "Ruin counts "+cabinets+"/"+vaults+"/"+spawners);
             var at=origin.offset(0,city.deck+1,-city.ring);

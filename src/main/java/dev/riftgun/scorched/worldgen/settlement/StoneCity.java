@@ -130,10 +130,10 @@ final class StoneCity {
                     put(x,y-1,z,MOSSY_STONE_BRICKS);
                     put(x,y,z,dev.riftgun.scorched.fluid.GlowJuice.BLOCK.get());
                 }
-                if (city.street(x,z) && p.state==ChamberPlan.State.DEAD && p.sample(x,z,244)<.25) {
-                    put(x,y+1,z,COBBLESTONE);
-                    if(p.sample(x,z,249)<.5) put(x,y+2,z,GRAVEL);
-                }
+                // Keep the street and its stair transitions walkable.
+                if (city.street(x,z) && p.state==ChamberPlan.State.DEAD
+                        && y==city.roadHeight(z-1) && p.sample(x,z,244)<.25)
+                    put(x,y,z,CRACKED_STONE_BRICKS);
                 if (a<=3 && z < -r-w && z > -r-4) {
                     pave(x,y,z,4);
                     if (a==3) put(x,y+1,z,STONE_BRICK_WALL.defaultBlockState()
@@ -219,13 +219,14 @@ final class StoneCity {
                     put(site.x(0,3),y-1,site.z(0,3),dev.riftgun.scorched.fluid.GlowJuice.BLOCK.get());
                     put(site.x(0,3),y-2,site.z(0,3),STONE_BRICKS);
                 }
-            } else {
-                put(site.x(-1,2),y,site.z(-1,2),p.sample(site.x(),site.z(),182)<.15 ? BONE_BLOCK : GRAVEL);
-                if (site.index()%3==0) put(site.x(-1,3),y,site.z(-1,3),CRACKED_STONE_BRICKS);
+            } else if (p.sample(site.x(),site.z(),182)<.15) {
+                put(site.x(-1,3),y,site.z(-1,3),BONE_BLOCK);
             }
         }
         boolean vault=cabinets.vaults().contains(site);
         if (!vault && !cabinets.ordinary().contains(site)) return;
+        if (p.state==ChamberPlan.State.DEAD)
+            put(site.x(),y-1,site.z(),vault ? CUT_COPPER : CHISELED_STONE_BRICKS);
         int depth=site.use()==CityPlan.Use.WATER ? 4 : 2;
         int x=site.x(1,depth),z=site.z(1,depth);
         if (!city.occupied) {
@@ -307,6 +308,7 @@ final class StoneCity {
 
     private void building(CityPlan.Plot site,boolean vault) {
         int y = city.roadHeight(site.z());
+        boolean dead=p.state==ChamberPlan.State.DEAD;
         boolean home = site.use()==CityPlan.Use.HOUSE;
         var condition=city.declining && home ? city.home(site.index()) : CityPlan.Home.LIVED_IN;
         boolean maintained=condition==CityPlan.Home.LIVED_IN;
@@ -319,15 +321,19 @@ final class StoneCity {
             int a=Math.abs(u);
             pave(x,y,z,h+1);
             double damage=p.sample(x,z,108);
-            // Vault interiors need a covered spawn floor and a clear route to the reward.
+            boolean corner=a==w && (v==0 || v==6);
+            boolean edge=a==w || v==0 || v==6;
             boolean collapsed=condition==CityPlan.Home.COLLAPSED && (v>=3 || damage<.22);
-            boolean rubble=!city.occupied && !(u==0 && v<=4) && damage<(p.state==ChamberPlan.State.DEAD ? .47 : .12);
-            if (collapsed || rubble && !vault) {
+            boolean rubble=p.state==ChamberPlan.State.ABANDONED && !(u==0 && v<=4) && damage<.12;
+            if (collapsed || rubble) {
                 for (int k=1;k<=1+(int)(p.sample(x,z,81)*3);k++) put(x,y+k,z,k==1 ? COBBLESTONE : CRACKED_STONE_BRICKS);
                 continue;
             }
-            boolean corner=a==w && (v==0 || v==6);
-            boolean edge=a==w || v==0 || v==6;
+            // Leave gaps in the shell, with occasional low remnants along the sides and back.
+            if (dead && !vault && v>0 && !corner && damage<.30) {
+                if (edge && damage<.08) put(x,y+1,z,COBBLESTONE);
+                continue;
+            }
             for (int k=1;k<h;k++) {
                 if (corner || v==0 && a==2) put(x,y+k,z,k==h-1 ? CHISELED_STONE_BRICKS : trim);
                 else if (edge && !open && !(v==0 && (a==0 && k<=3 || a==1 && k<=2))) {
@@ -365,7 +371,7 @@ final class StoneCity {
                 put(x,y+2,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES,true)
                     .setValue(BlockStateProperties.AGE_25,25));
             }
-            if (site.use()==CityPlan.Use.SHRINE && Math.max(a,Math.abs(v-3))==2) put(x,y+1,z,CHISELED_STONE_BRICKS);
+            if (site.use()==CityPlan.Use.SHRINE && !(dead && u==0 && v==1) && Math.max(a,Math.abs(v-3))==2) put(x,y+1,z,CHISELED_STONE_BRICKS);
             if (site.use()==CityPlan.Use.MARKET && a==2 && v>=2 && v<=4) put(x,y+1,z,SMOOTH_STONE_SLAB);
             if (v==5 && u==-1 && !home) put(x,y+1,z,FLOWER_POT);
         }
