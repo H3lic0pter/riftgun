@@ -59,6 +59,13 @@ final class Ruins {
         return rank<=4+Math.floorMod(seed,6);
     }
 
+    static void coins(Container cabinet,Random rng,int chance,int min,int max) {
+        //? if <1.21.11 {
+        if (cabinet.getItem(0).isEmpty() && rng.nextInt(100)<chance)
+            cabinet.setItem(0,new ItemStack(CityContent.COIN.get(),rng.nextInt(min,max+1)));
+        //?}
+    }
+
     private void reservoir(int x,int z,Random rng) {
         int roof=ceiling(x,z);
         double d=Math.hypot(x,z);
@@ -130,9 +137,10 @@ final class Ruins {
                     if(level.getBlockEntity(pos.immutable()) instanceof Container chest && chest.isEmpty()) {
                         int roll=rng.nextInt(100);
                         var item=roll==0 ? Items.DIAMOND : roll<6 ? Items.GOLD_INGOT : roll<12 ? Items.IRON_HELMET :
-                            roll<22 ? Items.EMERALD : roll<35 ? Items.IRON_INGOT : roll<65 ? Items.COPPER_INGOT : Items.IRON_NUGGET;
+                            roll<35 ? Items.IRON_INGOT : roll<65 ? Items.COPPER_INGOT : Items.IRON_NUGGET;
                         chest.setItem(3,new ItemStack(item));
                         chest.setItem(12,new ItemStack(Items.GLOW_BERRIES,1+rng.nextInt(7)));
+                        coins(chest,rng,45,2,8);
                     }
                 }
             } else if(kind==1 && activeCamp(seed)) {
@@ -140,7 +148,11 @@ final class Ruins {
             } else if(kind<=2) {
                 if(x==-3 && (z==-2 || z==-1)) put(1,CityContent.BED.get().defaultBlockState()
                     .setValue(BedBlock.FACING,Direction.NORTH).setValue(BedBlock.PART,z==-2?BedPart.HEAD:BedPart.FOOT));
-                if(x==3 && z==-2) put(1,CityContent.CABINET.get());
+                if(x==3 && z==-2) {
+                    put(1,CityContent.CABINET.get());
+                    if(level.getBlockEntity(pos.immutable()) instanceof Container cabinet)
+                        coins(cabinet,rng,kind==1 ? 25 : 30,1,kind==1 ? 3 : 5);
+                }
                 if(a==2 && z==0) vine(h-1,true,true);
             } else unfinished(x,z,rng);
         }

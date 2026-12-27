@@ -82,7 +82,7 @@ final class PoolMarket {
         boolean side=Math.abs(u)==s.half(), end=v==s.depth();
         int h=s.half()==1 || s.use()==CityPlan.Use.MARKET || s.use()==CityPlan.Use.STORE ? 4 : 5;
         boolean dead=p.state==ChamberPlan.State.DEAD;
-        boolean active=p.city.occupied && (!p.city.declining || s.use()==CityPlan.Use.PRESS);
+        boolean active=p.city.occupied && (!p.city.declining || s.use()==CityPlan.Use.MINE);
         double wear=p.sample(x,z,850);
         city.pave(x,base,z,h+2);
         if(!p.city.occupied && wear<(dead?.54:.15)) {
@@ -115,7 +115,6 @@ final class PoolMarket {
         if(u==0 && v==1) city.put(x,base+h,z,OCHRE_FROGLIGHT);
         if(v==0 && !side && u==0)
             city.put(x,base+h-1,z,switch(s.use()) {
-                case PRESS -> YELLOW_TERRACOTTA;
                 case FARM -> GREEN_TERRACOTTA;
                 case STORE -> RED_TERRACOTTA;
                 case MINE -> CYAN_TERRACOTTA;
@@ -128,7 +127,6 @@ final class PoolMarket {
                 .setValue(BlockStateProperties.BERRIES,true));
         if(!side && v==s.depth()/2) {
             city.put(x,base+1,z,u==0 ? switch(s.use()) {
-                case PRESS -> CityContent.PRESS.get();
                 case STORE -> CityContent.CABINET.get();
                 case FARM -> CityContent.FARM.get();
                 case MASON -> STONECUTTER;

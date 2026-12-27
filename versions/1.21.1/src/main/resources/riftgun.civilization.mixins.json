@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.riftgun.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "WetBottleMixin",
+    "LocalBreedingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

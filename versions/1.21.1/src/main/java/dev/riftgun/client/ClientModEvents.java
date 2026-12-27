@@ -93,6 +93,7 @@ public final class ClientModEvents {
         dev.riftgun.acid.AcidContent.setSurfaceEffect(CorrosiveSeaAmbient::sample);
         EntityRenderers.register(dev.riftgun.acid.AcidContent.MIST.get(),
             net.minecraft.client.renderer.entity.NoopRenderer::new);
+        EntityRenderers.register(dev.riftgun.scorched.CityContent.RESIDENT.get(),ScorchedVillagerRenderer::new);
         EntityRenderers.register(RiftContent.PORTAL.get(), PortalRenderer::new);
         EntityRenderers.register(RiftContent.ENTITY_RELOCATION_PORTAL.get(), EntityRelocationPortalRenderer::new);
         PortalNetworking.setClientContextWriter(request -> {

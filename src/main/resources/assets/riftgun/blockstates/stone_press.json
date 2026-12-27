@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "fill=0": {
+      "model": "riftgun:block/stone_press_0"
+    },
+    "fill=1": {
+      "model": "riftgun:block/stone_press_1"
+    },
+    "fill=2": {
+      "model": "riftgun:block/stone_press_2"
+    },
+    "fill=3": {
+      "model": "riftgun:block/stone_press_3"
+    },
+    "fill=4": {
+      "model": "riftgun:block/stone_press_4"
+    },
+    "fill=5": {
+      "model": "riftgun:block/stone_press_5"
+    },
+    "fill=6": {
+      "model": "riftgun:block/stone_press_6"
+    },
+    "fill=7": {
+      "model": "riftgun:block/stone_press_7"
+    },
+    "fill=8": {
+      "model": "riftgun:block/stone_press_8"
+    },
+    "fill=9": {
+      "model": "riftgun:block/stone_press_9"
+    }
+  }
+}

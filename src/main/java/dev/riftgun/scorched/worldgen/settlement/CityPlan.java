@@ -9,7 +9,7 @@ import java.util.Random;
 public final class CityPlan {
     public enum Layout { RING, CANYON, TERRACES, PILLARS, TWIN }
     public enum Home { LIVED_IN, EMPTY, WORN, COLLAPSED }
-    public enum Use { HOUSE, FARM, STORE, MASON, FORGE, MARKET, PRESS, MINE, HALL, SHRINE }
+    public enum Use { HOUSE, FARM, STORE, MASON, FORGE, MARKET, WATER, MINE, SHRINE }
     public record Plot(int x, int z, int dx, int dz, Use use, int index) {
         public int x(int u, int v) { return x + u * dz + v * dx; }
         public int z(int u, int v) { return z - u * dx + v * dz; }
@@ -160,7 +160,7 @@ public final class CityPlan {
         occupied = p.state.ordinal() < 2;
         var stores=new ArrayList<Shop>();
         for(int side:new int[]{-1,1}) {
-            var main=terrace(p,side,-1,side<0 ? Use.PRESS : Use.FARM);
+            var main=terrace(p,side,-1,side<0 ? Use.MINE : Use.FARM);
             if(main!=null) stores.add(main);
             if(layout!=Layout.TWIN) {
                 var annex=terrace(p,side,1,side<0 ? Use.STORE : Use.MARKET);
@@ -193,9 +193,9 @@ public final class CityPlan {
         } else if (layout==Layout.TERRACES) {
             sites.sort(java.util.Comparator.comparingInt(a -> -a.z));
         }
-        var uses = new ArrayList<>(List.of(Use.FARM, Use.STORE, Use.PRESS));
+        var uses = new ArrayList<>(List.of(Use.FARM, Use.STORE, Use.WATER));
         if (size > 0) uses.addAll(List.of(Use.MASON, Use.FORGE, Use.MARKET, Use.MINE, Use.FARM));
-        if (size == 2) uses.addAll(List.of(Use.HALL, Use.FARM, Use.MINE));
+        if (size == 2) uses.addAll(List.of(Use.WATER, Use.FARM, Use.MINE));
         if (size > 0 && sites.size() > uses.size() + (size == 1 ? 8 : 16)
                 && rng.nextInt(size == 1 ? 10 : 2) == 0) uses.add(Use.SHRINE);
         int min = 4 << size;
@@ -211,10 +211,20 @@ public final class CityPlan {
             // Reserve the nearest non-residential sites for the working farm and shop.
             var farm=sites.remove(livedIn);
             var shop=sites.remove(livedIn);
-            var press=sites.remove(livedIn);
+            var office=sites.remove(livedIn);
             sites.add(homes,farm);
             sites.add(homes+1,shop);
-            sites.add(homes+2,press);
+            sites.add(homes+2,office);
+        }
+        if (p.state==ChamberPlan.State.THRIVING) {
+            int wing=rng.nextBoolean() ? 1 : -1;
+            for (int i=0;i<uses.size();i++) if (uses.get(i)==Use.WATER) {
+                for (int k=0;k<sites.size();k++) if (sites.get(k).dx()==wing) {
+                    Collections.swap(sites,k,homes+i);
+                    break;
+                }
+                wing=-wing;
+            }
         }
         var result = new ArrayList<Plot>();
         for (int i = 0; i < homes + uses.size(); i++) {

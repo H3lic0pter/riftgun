@@ -341,8 +341,8 @@ final class ScorchedScenario {
                 check(piece.protects(door) && level.isEmptyBlock(door) && level.isEmptyBlock(door.above()),"Pool shop entrance "+door);
                 var counter=door.offset(shop.dx()*shop.depth()/2,0,shop.dz()*shop.depth()/2);
                 level.getChunkAt(counter);
-                if(shop.use()==dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.PRESS)
-                    check(level.getBlockState(counter).is(dev.riftgun.scorched.CityContent.PRESS.get()),"Pool press "+counter);
+                if(shop.use()==dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.MINE)
+                    check(level.getBlockState(counter).is(dev.riftgun.scorched.CityContent.SORTER.get()),"Pool sorter "+counter);
             }
             check(!piece.protects(origin.below(7)) && piece.protects(origin.above())==city.occupied,"Protection volume");
             if(city.occupied) {
@@ -373,7 +373,18 @@ final class ScorchedScenario {
                 var site=origin.offset(farm.x(2,2),city.roadHeight(farm.z())+1,farm.z(2,2));
                 check(level.getBlockState(site).is(dev.riftgun.scorched.CityContent.FARM.get()),"Farm plot");
                 check(net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(level.getBlockState(site))
-                    .orElseThrow().is(net.minecraft.tags.PoiTypeTags.ACQUIRABLE_JOB_SITE),"Farm job");
+                    .isEmpty(),"Crop table claimed as job");
+                var press=origin.offset(farm.x(-1,1),city.roadHeight(farm.z())+1,farm.z(-1,1));
+                check(level.getBlockState(press).is(dev.riftgun.scorched.CityContent.PRESS.get()),"Missing press");
+                int desks=0;
+                for(var plot:city.plots) {
+                    var desk=origin.offset(plot.x(0,4),city.roadHeight(plot.z())+1,plot.z(0,4));
+                    if(level.getBlockState(desk).is(dev.riftgun.scorched.CityContent.WATER_DESK.get())) {
+                        check(plot.dx()!=0,"Office off wing");
+                        desks++;
+                    }
+                }
+                check(desks==(city.declining ? 0 : piece.plan().size.ordinal()==2 ? 2 : 1),"Desk count "+desks);
                 var gate=origin.offset(0,city.deck+1,-city.ring-4);
                 check(level.getBlockState(gate).is(Blocks.IRON_DOOR),"Gate lost");
                 check(level.getBlockState(gate.above()).is(Blocks.IRON_DOOR)

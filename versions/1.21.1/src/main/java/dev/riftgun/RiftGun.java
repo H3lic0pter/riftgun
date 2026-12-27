@@ -56,6 +56,8 @@ public final class RiftGun {
     public static final String MOD_ID = "riftgun";
 
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID);
+    public static final net.minecraft.core.Holder<MobEffect> WET =
+        EFFECTS.register("wet", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x54bcff) {});
     public static final net.minecraft.core.Holder<MobEffect> SUNBURN =
         EFFECTS.register("sunburn", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xff962f) {});
 
@@ -196,6 +198,9 @@ public final class RiftGun {
         event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
         event.accept(dev.riftgun.scorched.CityContent.FARM.get());
         event.accept(dev.riftgun.scorched.CityContent.PRESS.get());
+        event.accept(dev.riftgun.scorched.CityContent.WATER_DESK.get());
+        event.accept(dev.riftgun.scorched.CityContent.COIN.get());
+        event.accept(dev.riftgun.scorched.CityContent.EGG.get());
         event.accept(dev.riftgun.scorched.CityContent.SORTER.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());

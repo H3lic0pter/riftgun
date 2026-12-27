@@ -41,6 +41,9 @@ public final class ScorchedWorld {
 
     /** Returns consecutive exposed ticks. Only the server's fire animation flag consumes this value. */
     public static int tick(LivingEntity entity, ServerLevel level, int elapsed) {
+        //? if <1.21.11 {
+        if (Wetness.tick(entity,level)) return 0;
+        //?}
         // A transferred entity can arrive with a persisted effect and no local counter.
         if (!KEY.equals(level.dimension()) && elapsed == 0 && entity.tickCount > 1) return 0;
         boolean active = entity.hasEffect(SUNBURN);

@@ -44,13 +44,23 @@ public final class CityContent {
 
     public static final Supplier<Block> CABINET = block("stone_cabinet", BarrelBlock::new);
     public static final Supplier<Block> FARM = block("berry_table", p -> new BerryTable(p.randomTicks()));
-    public static final Supplier<Block> PRESS = block("juice_press", Block::new);
+    public static final Supplier<Block> PRESS = block("stone_press", p -> new StonePress(p.noOcclusion()));
+    public static final Supplier<Block> WATER_DESK = block("water_desk", Block::new);
+    public static final Supplier<Item> COIN = ITEMS.register("eclipse_coin", () -> new Item(new Item.Properties()));
+    private static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> MOBS =
+        DeferredRegister.create(Registries.ENTITY_TYPE,"riftgun");
+    public static final Supplier<net.minecraft.world.entity.EntityType<ScorchedVillager>> RESIDENT =
+        MOBS.register("scorched_villager", () -> net.minecraft.world.entity.EntityType.Builder
+            .of(ScorchedVillager::new,net.minecraft.world.entity.MobCategory.MISC)
+            .sized(.6f,1.95f).eyeHeight(1.62f).clientTrackingRange(10).build("riftgun:scorched_villager"));
+    public static final Supplier<Item> EGG = ITEMS.register("scorched_villager_spawn_egg", () ->
+        new net.neoforged.neoforge.common.DeferredSpawnEggItem(RESIDENT,0x78614d,0xe5ae3a,new Item.Properties()));
+    public static final Supplier<BlockEntityType<PressInventory>> INVENTORY = ENTITIES.register("stone_press",
+        () -> BlockEntityType.Builder.of(PressInventory::new,PRESS.get()).build(null));
     public static final Supplier<Block> SORTER = block("ore_sorter", Block::new);
-    public static final Supplier<VillagerProfession> GROWER = job("berry_grower", FARM);
-    static {
-        job("juicer", PRESS);
-        job("miner", SORTER);
-    }
+    public static final Supplier<VillagerProfession> GROWER = job("berry_grower", PRESS);
+    public static final Supplier<VillagerProfession> MINER = job("miner", SORTER);
+    public static final Supplier<VillagerProfession> KEEPER = job("water_keeper", WATER_DESK);
 
     private static Supplier<Block> block(String name, Function<BlockBehaviour.Properties,Block> create) {
         var block = BLOCKS.register(name, id -> create.apply(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)
@@ -72,6 +82,9 @@ public final class CityContent {
     }
 
     public static void register(IEventBus bus) {
+        MOBS.register(bus);
+        bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
+            event.put(RESIDENT.get(),net.minecraft.world.entity.npc.Villager.createAttributes().build()));
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);

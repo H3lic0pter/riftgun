@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "riftgun:stone_press",
+    "riftgun:water_desk",
+    "riftgun:berry_table",
+    "riftgun:ore_sorter",
+    "riftgun:stone_cabinet"
+  ]
+}

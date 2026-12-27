@@ -25,6 +25,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = RiftGun.MOD_ID)
 public final class CommonEvents {
     @SubscribeEvent
+    public static void noLocalInfection(net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Pre event) {
+        if (event.getEntity() instanceof dev.riftgun.scorched.ScorchedVillager
+                && event.getOutcome()==net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public static void finiteWater(net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent event) {
         if (event.getLevel().dimension().equals(dev.riftgun.scorched.ScorchedWorld.KEY)
                 && event.getFluidState().getType().isSame(net.minecraft.world.level.material.Fluids.WATER))

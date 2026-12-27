@@ -15,6 +15,12 @@ class ChamberPlanTest {
             var c=p.city;
             combinations.add(p.size+"/"+p.state+"/"+c.layout);
             states[p.state.ordinal()]++;
+            if (p.state==ChamberPlan.State.THRIVING) {
+                var offices=c.plots.stream().filter(plot->plot.use()==CityPlan.Use.WATER).toList();
+                assertEquals(p.size==ChamberPlan.Size.LARGE ? 2 : 1,offices.size());
+                assertTrue(offices.stream().allMatch(a->a.dx()!=0));
+                assertEquals(offices.size(),offices.stream().map(CityPlan.Plot::dx).distinct().count());
+            }
             assertTrue(c.people<=2*c.livedIn);
             assertEquals(p.state.ordinal()<2,c.people>0);
             if(!c.declining) continue;
@@ -91,7 +97,7 @@ class ChamberPlanTest {
                 assertTrue(c.ring<=22);
                 continue;
             }
-            assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.PRESS));
+            assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.MINE));
             assertTrue(c.shops.stream().anyMatch(s->s.use()==CityPlan.Use.FARM));
             var cells=new java.util.HashSet<Integer>();
             if(p.size==ChamberPlan.Size.LARGE) assertTrue(c.stalls.size()>=6);

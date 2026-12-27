@@ -218,11 +218,38 @@ final class StoneCity {
                 if (person<city.people) spawn(s.x(u,2),y,s.z(u,2),person%7==5 ? 3 : 2);
             }
             put(s.x(1,1),y,s.z(1,1),CityContent.CABINET.get());
+            if (!city.occupied && bounds.isInside(cursor)
+                    && level.getBlockEntity(cursor.immutable()) instanceof net.minecraft.world.Container cabinet) {
+                boolean dead=p.state==ChamberPlan.State.DEAD;
+                Ruins.coins(cabinet,new java.util.Random(p.seed ^ cursor.asLong()),dead ? 10 : 20,1,dead ? 4 : 6);
+            }
             return;
         }
         // Keep job sites in the surviving block so workers stay near their beds.
         if (city.declining && s.index()>=city.homes+3) return;
+        if (s.use()==CityPlan.Use.WATER) {
+            for (int u:new int[]{-2,2}) {
+                put(s.x(u,4),y,s.z(u,4),CUT_COPPER);
+                put(s.x(u,4),y+1,s.z(u,4),BLUE_GLAZED_TERRACOTTA);
+                put(s.x(u,4),y+2,s.z(u,4),COPPER_GRATE);
+                put(s.x(u,5),y+2,s.z(u,5),OCHRE_FROGLIGHT);
+            }
+            put(s.x(-1,4),y,s.z(-1,4),CAULDRON);
+            put(s.x(1,4),y,s.z(1,4),CityContent.CABINET.get());
+            //? if <1.21.11 {
+            if (p.state==ChamberPlan.State.THRIVING)
+                put(s.x(0,4),y,s.z(0,4),CityContent.WATER_DESK.get());
+            //?}
+            return;
+        }
+        if (s.use()==CityPlan.Use.STORE && city.occupied && (city.declining || p.size==ChamberPlan.Size.SMALL)) {
+            put(s.x(-2,4),y,s.z(-2,4),STONECUTTER);
+            put(s.x(0,4),y,s.z(0,4),CityContent.CABINET.get());
+            put(s.x(2,4),y,s.z(2,4),BLAST_FURNACE);
+            return;
+        }
         if (s.use()==CityPlan.Use.FARM) {
+            if (city.occupied) put(s.x(-1,1),y,s.z(-1,1),CityContent.PRESS.get());
             for(int u:new int[]{-2,2}) for(int v=1;v<=5;v++) {
                 int x=s.x(u,v),z=s.z(u,v);
                 put(x,y,z,CityContent.FARM.get());
@@ -236,7 +263,6 @@ final class StoneCity {
             case MASON -> STONECUTTER;
             case FORGE -> BLAST_FURNACE;
             case MINE -> CityContent.SORTER.get();
-            case PRESS -> CityContent.PRESS.get();
             case STORE -> CityContent.CABINET.get();
             default -> null;
         };
@@ -248,7 +274,7 @@ final class StoneCity {
         boolean home = site.use()==CityPlan.Use.HOUSE;
         var condition=city.declining && home ? city.home(site.index()) : CityPlan.Home.LIVED_IN;
         boolean maintained=condition==CityPlan.Home.LIVED_IN;
-        boolean open = switch(site.use()) { case FARM, MARKET, SHRINE, HALL -> true; default -> false; };
+        boolean open = switch(site.use()) { case FARM, MARKET, SHRINE -> true; default -> false; };
         int h = open ? 6 : home ? 4 + site.index()%2 : 5;
         int w = home && site.index()%3==0 ? 2 : 3;
         for (int u=-w;u<=w;u++) for (int v=0;v<=6;v++) {

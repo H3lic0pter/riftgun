@@ -40,7 +40,16 @@ public class AcidTest {
         AcidScenario.refill(refill, input -> refill.assemble(input, helper.getLevel().registryAccess()), helper.getLevel());
         ScorchedScenario.run(helper, level -> net.minecraft.world.entity.EntityType.COW.create(level));
         waterBudget(helper.getLevel(), true);
-        waterBudget(helper.getLevel().getServer().getLevel(dev.riftgun.scorched.ScorchedWorld.KEY), false);
+        var scorched=helper.getLevel().getServer().getLevel(dev.riftgun.scorched.ScorchedWorld.KEY);
+        scorched.setChunkForced(0,0,true);
+        helper.runAfterDelay(5,()->{
+            try {
+                dev.riftgun.scorched.CivilizationChecks.run(scorched);
+            } finally {
+                scorched.setChunkForced(0,0,false);
+            }
+        });
+        waterBudget(scorched, false);
         AcidScenario.run(helper, type -> (LivingEntity) type.create(helper.getLevel()));
     }
 }
