@@ -22,13 +22,16 @@ public final class ChamberPlan {
     private final double angle;
     public final CityPlan city;
 
-    public ChamberPlan(long seed) {
+    public ChamberPlan(long seed) { this(seed,null,null,null); }
+
+    // Only the editor supplies overrides. Consume the normal random draws in either case.
+    ChamberPlan(long seed,Size forcedSize,State forcedState,CityPlan.Layout forcedLayout) {
         this.seed = seed;
         Random rng = new Random(seed);
         int roll = rng.nextInt(100);
-        size = roll < 45 ? Size.SMALL : roll < 85 ? Size.MEDIUM : Size.LARGE;
+        size = forcedSize!=null ? forcedSize : roll < 45 ? Size.SMALL : roll < 85 ? Size.MEDIUM : Size.LARGE;
         roll = rng.nextInt(100);
-        state = roll < 70 ? State.THRIVING : roll < 90 ? State.DECLINING : roll < 97 ? State.ABANDONED : State.DEAD;
+        state = forcedState!=null ? forcedState : roll < 70 ? State.THRIVING : roll < 90 ? State.DECLINING : roll < 97 ? State.ABANDONED : State.DEAD;
         int wings, columns;
         switch (size) {
             case SMALL -> {
@@ -57,7 +60,7 @@ public final class ChamberPlan {
             }
         }
         step = rng.nextInt(4, 8);
-        city = new CityPlan(this);
+        city = new CityPlan(this,forcedLayout);
         angle = rng.nextDouble() * Math.PI * 2;
         for (int i = 0; i < wings; i++) {
             double a = angle + i * Math.PI * 2 / wings;

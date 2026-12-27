@@ -24,12 +24,12 @@ public final class ScorchedOutpost {
             for(int z=Math.max(north,-9);z<=Math.min(north+15,9);z++)
                 for(int h=1;h<=7;h++) level.setBlock(origin.offset(x,h,z),Blocks.AIR.defaultBlockState(),PlatformPlan.FLAGS);
         try {
-            var t=BuildTemplate.room(level.getLevel().getServer().getResourceManager(),NAME);
+            var t=ScorchedLibrary.sample(NAME,false,0);
             for(var cell:t.cells()) {
                 var pos=plan.world(cell.offset());
                 if (clip.isInside(pos)) plan.placeCell(level,pos,cell);
             }
-        } catch (java.io.IOException | RuntimeException error) {
+        } catch (RuntimeException error) {
             com.mojang.logging.LogUtils.getLogger().error("Cannot build outpost, placing fallback shelter",error);
             for(var pos:BlockPos.betweenClosed(-4,y+5,-4,4,y+5,4))
                 if (clip.isInside(pos)) level.setBlock(pos,Blocks.SANDSTONE.defaultBlockState(),PlatformPlan.FLAGS);

@@ -1,0 +1,183 @@
+package dev.riftgun.adventure.structure;
+
+import static dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.*;
+
+import com.mojang.logging.LogUtils;
+import dev.riftgun.core.nbt.Nbt;
+import dev.riftgun.scorched.Sunlight;
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.*;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Immutable worldgen snapshot. Only server lifecycle and completed exports publish changes. */
+public final class ScorchedLibrary {
+    private static volatile Map<String,BuildTemplate> builtin=Map.of();
+    private static volatile Map<String,BuildTemplate> active=Map.of();
+    private static final int LIMIT=512;
+    public static final String SHOW=PREFIX+"showcase";
+    static final String LOOT="riftgun:chests/scorched/";
+    public static final List<String> TABLES=List.of("outpost","household","foundry","overgrown","overgrown_cache",
+        "vault","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine");
+    private ScorchedLibrary() {}
+
+    public static List<String> names() {
+        var list=new ArrayList<>(List.of(SHOW,ScorchedOutpost.NAME,PREFIX+"city"));
+        CITY.forEach(id->list.add(PREFIX+id));
+        DIG.forEach(id->list.add(PREFIX+id));
+        return list;
+    }
+
+    static String type(String path) { return path.substring(PREFIX.length()).split("/",2)[0]; }
+
+    public static void reset() { builtin=active=Map.of(); variants=Map.of(); }
+
+    public static void reload(MinecraftServer server) {
+        var manager=server.getResourceManager();
+        var next=new TreeMap<String,BuildTemplate>();
+        for (var id:manager.listResources("structure/scorched",r->r.getNamespace().equals("riftgun")
+                && r.getPath().endsWith(".nbt")).keySet()) {
+            var path=id.getPath();
+            String key=path.substring("structure/".length(),path.length()-4);
+            if (next.size()>=LIMIT) break;
+            try {
+                var value=BuildTemplate.builtin(manager,key);
+                validate(key,value);
+                next.put(key,value);
+            } catch (IOException | RuntimeException ex) {
+                LogUtils.getLogger().warn("Invalid built-in structure {}",key,ex);
+            }
+        }
+        builtin=Collections.unmodifiableMap(new TreeMap<>(next));
+        var folder=BuildTemplate.folder(server);
+        var drafts=folder.resolve("scorched");
+        if (Files.isDirectory(drafts,LinkOption.NOFOLLOW_LINKS)) try(var files=Files.walk(drafts,5)) {
+            for(var file:files.filter(f->f.toString().endsWith(".nbt")).limit(LIMIT).toList()) {
+                var path=folder.relativize(file).toString().replace('\\','/');
+                var key=path.substring(0,path.length()-4);
+                try {
+                    var value=BuildTemplate.read(BuildTemplate.file(server,key),key);
+                    validate(key,value);
+                    next.put(key,value);
+                } catch (IOException | RuntimeException ex) {
+                    LogUtils.getLogger().warn("Ignoring invalid structure draft {}",key,ex);
+                }
+            }
+        } catch(IOException | java.io.UncheckedIOException ex) {
+            LogUtils.getLogger().warn("Cannot read structure drafts",ex);
+        }
+        publish(next);
+    }
+
+    static void saved(String key,BuildTemplate value) {
+        var next=new TreeMap<>(active);
+        next.put(key,value);
+        publish(next);
+    }
+
+    public record Variant(BuildTemplate template,boolean whole,boolean specific) {}
+    private static volatile Map<String,List<Variant>> variants=Map.of();
+    private static void publish(TreeMap<String,BuildTemplate> next) {
+        var all=new HashMap<String,Map<String,Variant>>();
+        next.forEach((key,t)->{
+            var parts=key.split("/");
+            String id=parts[1];
+            boolean state=parts.length>2 && parts[2].matches("thriving|declining|abandoned|dead");
+            boolean whole=key.contains("/building/") || !CITY.contains(id);
+            String number=parts[parts.length-1].matches("[0-9]+") ? parts[parts.length-1] : "01";
+            String group=state?id+"/"+parts[2]:id;
+            var groupMap=all.computeIfAbsent(group,k->new TreeMap<>());
+            var v=new Variant(t,whole,state);
+            if (whole) groupMap.put(number,v); else groupMap.putIfAbsent(number,v);
+        });
+        var grouped=new HashMap<String,List<Variant>>();
+        all.forEach((k,v)->grouped.put(k,List.copyOf(v.values())));
+        active=Collections.unmodifiableMap(next);
+        variants=Map.copyOf(grouped);
+    }
+
+    public static Variant pick(String id,String state,long seed) {
+        var index=variants;
+        var list=index.getOrDefault(id+"/"+state,index.get(id));
+        return list==null ? null : list.get(Math.floorMod(seed,list.size()));
+    }
+
+    static BuildTemplate sample(String name,boolean original,long seed) {
+        if (name.equals(SHOW)) return Showcase.create(original,seed);
+        String id=type(name);
+        var map=original?builtin:active;
+        var t=map.get(name);
+        if (name.equals(PREFIX+id)) {
+            if (t==null) t=map.get(name+"/building/01");
+            if (t==null) t=map.get(name+"/01");
+        }
+        if (t!=null) return t;
+        if (id.equals("outpost")) throw new IllegalArgumentException("前哨站模板不可用");
+        return create(id,seed);
+    }
+
+    static void warn(ServerPlayer p,String key,BuildTemplate t) {
+        String id=type(key);
+        if (!CITY.contains(id)) return;
+        Block expected=switch(id) {
+            case "house","narrow_house" -> dev.riftgun.scorched.CityContent.BED.get();
+            case "forge" -> Blocks.BLAST_FURNACE;
+            case "mason" -> Blocks.STONECUTTER;
+            case "farm" -> dev.riftgun.scorched.CityContent.PRESS.get();
+            case "mine" -> dev.riftgun.scorched.CityContent.SORTER.get();
+            //? if <1.21.11 {
+            case "water" -> dev.riftgun.scorched.CityContent.WATER_DESK.get();
+            //?}
+            default -> null;
+        };
+        if (expected!=null && t.cells().stream().noneMatch(c->c.state().is(expected)))
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("缺少床或职业设施 · "+id));
+        if(t.cells().stream().anyMatch(c->c.offset().getX()==0 && c.offset().getZ()==t.anchor().getZ()
+                && c.offset().getY()==1 && c.state().isSolid()))
+            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("请检查正门是否被堵塞 · "+id));
+    }
+
+    static void validate(String key,BuildTemplate t) {
+        String id=type(key);
+        var size=size(id);
+        if (!key.matches("scorched/[a-z_]+(?:/(?:thriving|declining|abandoned|dead))?(?:/(?:building/)?[0-9]+)?")
+                || !size.equals(t.size()) || !t.anchor().equals(new BlockPos(size.getX()/2,id.equals("sealed_reservoir")?11:
+                    id.equals("stone_passage")||id.equals("settlement_mine")?2:0,size.getZ()/2)))
+            throw new IllegalArgumentException("检查模板名称、中心锚点及尺寸 "+size.toShortString());
+        var solid=new HashSet<BlockPos>();
+        int loot=0;
+        for (var c:t.cells()) {
+            if (c.state().is(Blocks.STRUCTURE_BLOCK)) throw new IllegalArgumentException("请直接对容器设置战利品");
+            if (Sunlight.shades(c.state())) solid.add(c.offset());
+            if (c.data()==null) continue;
+            String table=Nbt.getString(c.data(),"LootTable");
+            if (!table.isEmpty()) {
+                if (!table.startsWith(LOOT) || !TABLES.contains(table.substring(LOOT.length()))
+                        || !(c.state().getBlock() instanceof BarrelBlock || c.state().getBlock() instanceof ChestBlock)
+                        || id.equals("outpost")!=table.equals(LOOT+"outpost"))
+                    throw new IllegalArgumentException("无效的灼境战利品标记 "+table);
+                loot++;
+            }
+        }
+        if (CITY.contains(id) && loot>1) throw new IllegalArgumentException("每栋建筑只允许一个奖励柜标记");
+        if (id.equals("outpost")) {
+            if (loot!=1) throw new IllegalArgumentException("前哨站需要一个 scorched/outpost 补给柜");
+            var occupied=new HashSet<BlockPos>();
+            t.cells().forEach(c->occupied.add(c.offset()));
+            for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++) {
+                var pos=new BlockPos(x,0,z);
+                if (solid.contains(pos) && !occupied.contains(pos.above()) && !occupied.contains(pos.above(2)))
+                    for(int y=3;y<8;y++) if(solid.contains(pos.above(y))) return;
+            }
+            throw new IllegalArgumentException("中央区域没有可用的遮阳落点");
+        }
+    }
+
+    public static void placeCell(WorldGenLevel level,BlockPos pos,Rotation rotation,BuildTemplate.Cell cell,long seed) {
+        new PlatformPlan(pos,rotation,seed,false,false).placeCell(level,pos,cell);
+    }
+}

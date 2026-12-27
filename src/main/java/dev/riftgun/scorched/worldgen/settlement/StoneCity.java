@@ -41,10 +41,16 @@ final class StoneCity {
         trim = new Block[]{POLISHED_ANDESITE, POLISHED_DEEPSLATE, SMOOTH_SANDSTONE, RED_SANDSTONE, POLISHED_TUFF}[style];
     }
 
+    ScorchedPieces sample;
+
     void put(int x, int y, int z, Block b) { put(x,y,z,b.defaultBlockState()); }
     void put(int x, int y, int z, BlockState state) {
         cursor.set(origin.getX()+x,origin.getY()+y,origin.getZ()+z);
         if (!bounds.isInside(cursor)) return;
+        if (sample!=null) {
+            sample.put(cursor.immutable(),state);
+            return;
+        }
         level.setBlock(cursor,state,2);
         // The other side of a railing or window can belong to a later chunk.
         if (state.is(STONE_BRICK_WALL) || state.is(IRON_BARS))
@@ -198,6 +204,7 @@ final class StoneCity {
     }
 
     private void spawn(int x, int y, int z, int kind) {
+        if (sample!=null) return;
         var pos=origin.offset(x,y,z);
         if (!bounds.isInside(pos) || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) return;
         Mob mob=switch(kind) {
@@ -259,7 +266,7 @@ final class StoneCity {
         if (bounds.isInside(cursor)) Ruins.stock(level,cursor.immutable(),table,p.seed);
     }
 
-    private void furnish(CityPlan.Plot s) {
+    void furnish(CityPlan.Plot s) {
         int y=city.roadHeight(s.z())+1;
         if (s.use()==CityPlan.Use.HOUSE) {
             if (city.declining && city.home(s.index())!=CityPlan.Home.LIVED_IN) return;
@@ -325,7 +332,7 @@ final class StoneCity {
         }
     }
 
-    private void building(CityPlan.Plot site,boolean vault) {
+    void building(CityPlan.Plot site,boolean vault) {
         int y = city.roadHeight(site.z());
         boolean dead=p.state==ChamberPlan.State.DEAD;
         boolean home = site.use()==CityPlan.Use.HOUSE;

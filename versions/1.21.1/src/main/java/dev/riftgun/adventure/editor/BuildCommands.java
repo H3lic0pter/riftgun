@@ -104,6 +104,7 @@ public final class BuildCommands {
 
     private static List<String> scanNames(Path root) {
         var options=new ArrayList<>(List.of(BuildJobs.PLATFORM,BuildJobs.LABYRINTH));
+        options.addAll(dev.riftgun.adventure.structure.ScorchedLibrary.names());
         for (String type:BuildJobs.ROOMS) options.add(BuildJobs.ROOM_PREFIX+type);
         if (Files.isDirectory(root)) try (var paths=Files.walk(root,8)) {
             paths.filter(p->p.getFileName().toString().endsWith(".nbt")).limit(512)
@@ -126,6 +127,15 @@ public final class BuildCommands {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
         var debug=literal("debug").requires(s->s.hasPermission(2) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
         debug.then(dev.riftgun.adventure.AdventureCommands.tree());
+        debug.then(literal("status").executes(c->run(c,p->BuildJobs.control(p,false))));
+        debug.then(literal("cancel").executes(c->run(c,p->BuildJobs.control(p,true))));
+        debug.then(literal("clear").then(literal("force").executes(c->run(c,BuildJobs::clear))));
+        for(String command:List.of("here","showcase")) {
+            boolean here=command.equals("here");
+            debug.then(literal("export").then(literal(command)
+                .executes(c->run(c,p->BuildJobs.exportShowcase(p,here,false)))
+                .then(literal("building").executes(c->run(c,p->BuildJobs.exportShowcase(p,here,true))))));
+        }
         debug.then(literal("spawn").then(spawn(argument("name",ResourceLocationArgument.id())
             .suggests((c,b)->names(c.getSource()).thenCompose(options->SharedSuggestionProvider.suggest(options,b))),0,false)));
         debug.then(literal("export").then(argument("name",ResourceLocationArgument.id())
@@ -134,6 +144,10 @@ public final class BuildCommands {
                 var a=BuildSelection.current(p);
                 BuildJobs.export(p,new BuildSelection(name(c),a.dimension(),a.min(),a.max(),a.anchor(),a.visible()));
             }))
+            .then(literal("building").executes(c->run(c,p->{
+                var a=BuildSelection.current(p);
+                BuildJobs.export(p,new BuildSelection(name(c),a.dimension(),a.min(),a.max(),a.anchor(),a.visible()),true);
+            })))
             .then(argument("from",BlockPosArgument.blockPos()).then(argument("to",BlockPosArgument.blockPos())
                 .executes(c->run(c,p->{
                     var from=BlockPosArgument.getBlockPos(c,"from");
@@ -164,9 +178,12 @@ public final class BuildCommands {
         var loot=literal("loot");
         var markers=new ArrayList<>(List.of("sprayer","tool_frame","core"));
         var choices=new ArrayList<>(BuildJobs.TABLES);
+        for (String id:dev.riftgun.adventure.structure.ScorchedLibrary.TABLES) choices.add("scorched/"+id);
+        for (String id:dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY)
+            if(!choices.contains("scorched/"+id)) choices.add("scorched/"+id);
         choices.add("clear");
         for (String type:choices) {
-            if (!type.equals("clear")) markers.add("loot:"+type);
+            if (!type.equals("clear") && !type.startsWith("scorched/")) markers.add("loot:"+type);
             loot.then(literal(type).executes(c->run(c,p->{
                 if (!(p.pick(8,1,false) instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK)
                     throw new IllegalArgumentException("请瞄准 8 格内的箱子或木桶");

@@ -32,6 +32,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void serverAboutToStart(ServerAboutToStartEvent event) {
         RiftLifecycle.serverStarting(event.getServer());
+        dev.riftgun.adventure.structure.ScorchedLibrary.reload(event.getServer());
     }
 
     @SubscribeEvent
@@ -56,6 +57,7 @@ public final class CommonEvents {
             dev.riftgun.network.PortalNetworking.sendAnalysisCatalog(player);
         }
         if (event.getPlayer() != null) return;
+        dev.riftgun.adventure.structure.ScorchedLibrary.reload(event.getPlayerList().getServer());
         for (ServerPlayer player : event.getPlayerList().getPlayers()) {
             dev.riftgun.service.RandomRiftManager.recheckNavigation(player);
             dev.riftgun.service.PortalClientSync.snapshot(player, false);

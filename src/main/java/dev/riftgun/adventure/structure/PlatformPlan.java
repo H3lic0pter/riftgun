@@ -89,6 +89,12 @@ final class PlatformPlan {
     }
 
     static String table(String type) {
+        if (type.startsWith("scorched/")) {
+            String name=type.substring(9);
+            if (ScorchedLibrary.TABLES.contains(name)) return ScorchedLibrary.LOOT+name;
+            if (dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(name))
+                return ScorchedLibrary.LOOT+"household";
+        }
         if (type.equals("corridor")) return "riftgun:chests/acid_labyrinth_corridor";
         if (!TABLES.contains(type)) throw new IllegalArgumentException("未知战利品表 "+type);
         return type.equals("labyrinth")?"riftgun:chests/acid_labyrinth":"riftgun:chests/acid_platform/"+type;

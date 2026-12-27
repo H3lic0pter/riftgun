@@ -30,7 +30,12 @@ final class Ruins {
     }
 
     private void put(int y,Block block) { put(y,block.defaultBlockState()); }
-    private void put(int y,BlockState state) { level.setBlock(pos.setY(origin.getY()+y),state,2); }
+    ScorchedPieces sample;
+    private void put(int y,BlockState state) {
+        pos.setY(origin.getY()+y);
+        if (sample!=null) sample.put(pos.immutable(),state);
+        else level.setBlock(pos,state,2);
+    }
     private void vine(int y,boolean end,boolean fruit) {
         var state=end ? CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25) : CAVE_VINES_PLANT.defaultBlockState();
         put(y,state.setValue(BlockStateProperties.BERRIES,fruit));
@@ -71,7 +76,8 @@ final class Ruins {
 
     private void cabinet(String name) {
         put(1,CityContent.CABINET.get());
-        stock(level,pos.immutable(),name,seed);
+        if (sample!=null) sample.loot(pos.immutable(),name);
+        else stock(level,pos.immutable(),name,seed);
     }
 
     private void reservoir(int x,int z,Random rng) {
@@ -92,7 +98,7 @@ final class Ruins {
             else if(y==0 && roof>0) put(y,d<10 ? CLAY : rng.nextBoolean() ? MOSS_BLOCK : GRASS_BLOCK);
             else if(y==roof && roof>0) put(y,rng.nextBoolean()?MOSS_BLOCK:MOSSY_COBBLESTONE);
             else {
-                var s=level.getBlockState(pos.setY(origin.getY()+y));
+                var s=sample!=null ? AIR.defaultBlockState() : level.getBlockState(pos.setY(origin.getY()+y));
                 if(!s.isSolid() || !s.getFluidState().isEmpty() || s.is(GRAVEL) || s.is(SAND)) put(y,STONE);
             }
         }
@@ -178,7 +184,7 @@ final class Ruins {
             put(1,CityContent.BED.get().defaultBlockState().setValue(BedBlock.FACING,Direction.NORTH)
                 .setValue(BedBlock.PART,z==-4 ? BedPart.HEAD : BedPart.FOOT));
         }
-        if(slot>=0 && slot<count && z==-2) {
+        if(sample==null && slot>=0 && slot<count && z==-2) {
             var worker=Residents.create(level.getLevel(),false);
             worker.setPos(pos.getX()+.5,origin.getY()+1,pos.getZ()+.5);
             worker.setPersistenceRequired();
@@ -256,7 +262,8 @@ final class Ruins {
         if(kind==8 && rng.nextInt(8)==0) put(y+2,COBWEB);
         if(kind==9 && along==end && z==q[1]+width) {
             put(y+1,CityContent.CABINET.get());
-            stock(level,pos.immutable(),"mine",seed);
+            if(sample!=null) sample.loot(pos.immutable(),"mine");
+            else stock(level,pos.immutable(),"mine",seed);
         }
     }
 }

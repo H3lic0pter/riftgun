@@ -43,7 +43,7 @@ final class PoolMarket {
         }
     }
 
-    private void buildShop(CityPlan.Shop shop,int base) {
+    void buildShop(CityPlan.Shop shop,int base) {
         int x=city.origin.getX()+shop.x(),z=city.origin.getZ()+shop.z();
         if(!city.bounds.intersects(x-4,z-4,x+4,z+4)) return;
         var ruin=p.city.occupied ? null : new RuinDamage(p,shop.x(),shop.z(),shop.half(),shop.depth(),true,false);

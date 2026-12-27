@@ -47,7 +47,7 @@ public final class BuildJobs {
     private static final ArrayDeque<Job> QUEUE = new ArrayDeque<>();
     private static final int MAX_STEPS = 8192;
 
-    private abstract static class Job {
+    abstract static class Job {
         final ServerPlayer player;
         final ServerLevel level;
         BuildSelection area;
@@ -91,7 +91,44 @@ public final class BuildJobs {
         QUEUE.removeFirst();
     }
 
-    public static void stop() { QUEUE.clear(); }
+    public static void stop() { QUEUE.clear(); ScorchedLibrary.reset(); }
+
+    static void enqueue(Job job) {
+        available(job.player);
+        QUEUE.add(job);
+    }
+
+    public static void control(ServerPlayer p,boolean cancel) {
+        var own=QUEUE.stream().filter(j->j.player.getUUID().equals(p.getUUID())).toList();
+        if (cancel && own.stream().anyMatch(j->j instanceof Export ex && ex.write!=null))
+            throw new IllegalArgumentException("已开始写入文件，请等待完成");
+        if (cancel) QUEUE.removeAll(own);
+        String text=own.isEmpty() ? "没有建筑任务" : cancel ? "已取消，已放置的方块不会回滚" :
+            own.getFirst().getClass().getSimpleName()+" · "+own.getFirst().cursor+" · 剩余任务 "+own.size();
+        p.sendSystemMessage(Component.literal(text));
+    }
+
+    public static void clear(ServerPlayer p) {
+        var a=BuildSelection.current(p);
+        if (!a.name().startsWith("scorched/") || (!a.name().equals(ScorchedLibrary.SHOW)
+                && !dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(ScorchedLibrary.type(a.name()))))
+            throw new IllegalArgumentException("只允许清理单栋样板或展示区");
+        enqueue(new Job(p) {
+            { area=a; }
+            @Override boolean advance(long until) {
+                var size=area.size();
+                int end=BuildTemplate.volume(size);
+                while (cursor<end && System.nanoTime()<until) {
+                    var pos=nextPosition(size);
+                    if (level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity be) be.setLootTable(null);
+                    if (level.getBlockEntity(pos) instanceof net.minecraft.world.Clearable be) be.clearContent();
+                    level.setBlock(pos,Blocks.AIR.defaultBlockState(),PlatformPlan.FLAGS);
+                }
+                if(cursor==end) player.sendSystemMessage(Component.literal("已清理 "+area.name()));
+                return cursor==end;
+            }
+        });
+    }
 
     public static void available(ServerPlayer p) {
         if (QUEUE.stream().anyMatch(j->j.player.getUUID().equals(p.getUUID())))
@@ -126,13 +163,14 @@ public final class BuildJobs {
             //?} else {
             /*seed=level.getRandom().nextLong();
             *///?}
-            rotation=preview ? PlatformPlan.rotation(seed) : Rotation.NONE;
+            rotation=preview && !name.startsWith("scorched/") ? PlatformPlan.rotation(seed) : Rotation.NONE;
             var server=level.getServer();
             Path path=BuildTemplate.file(server,name);
             draft=!name.equals(LabyrinthPlan.ID) && !builtin && Files.isRegularFile(path);
             var resources=server.getResourceManager();
             read=CompletableFuture.supplyAsync(()->{
                 try {
+                    if (name.startsWith("scorched/")) return ScorchedLibrary.sample(name,builtin,seed);
                     if (name.equals(LabyrinthPlan.ID)) return new LabyrinthPlan(server,seed,!preview,!builtin).template();
                     return draft ? BuildTemplate.read(path,name) : BuildTemplate.builtin(resources,name); }
                 catch (IOException ex) { throw new IllegalArgumentException("无法读取模板 "+name+" · "+ex.getMessage(),ex); }
@@ -217,7 +255,10 @@ public final class BuildJobs {
             *///?}
                 area.max().getX(),area.max().getY(),area.max().getZ()));
             if (preview) for (var offset:template.guards()) AcidDrowned.spawn(level,plan.world(offset));
-            if (!preview) area.remember(player);
+            if (!preview) {
+                area.remember(player);
+                if (name.equals(ScorchedLibrary.SHOW)) Showcase.remember(player,level,area);
+            }
             player.sendSystemMessage(Component.literal((preview?"预览":"编辑")+" · "+name+
                 (name.equals(LabyrinthPlan.ID)?" · seed "+seed:(draft?"（存档）":"（内置）"))+
                 " · 锚点 "+area.anchor().toShortString()+" · "+area.min().toShortString()+" 至 "+area.max().toShortString()));
@@ -225,7 +266,27 @@ public final class BuildJobs {
         }
     }
 
-    public static void export(ServerPlayer p,BuildSelection area) {
+    public static void exportShowcase(ServerPlayer p, boolean here, boolean whole) {
+        available(p);
+        var areas=Showcase.parts(p,(ServerLevel)p.level(),here);
+        var tasks=new ArrayList<Job>();
+        for(var part:areas) tasks.add(new Export(p,output(part,whole)));
+        QUEUE.addAll(tasks);
+        p.sendSystemMessage(Component.literal("准备导出 "+tasks.size()+" 栋建筑"));
+    }
+
+    private static BuildSelection output(BuildSelection a,boolean whole) {
+        if (!a.name().startsWith("scorched/")) return a;
+        String id=ScorchedLibrary.type(a.name());
+        if (!dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(id)) return a;
+        String name=a.name();
+        if (!name.matches(".*/[0-9]+")) name+="/01";
+        if (whole && !name.contains("/building/")) name=name.substring(0,name.lastIndexOf('/'))+"/building"+name.substring(name.lastIndexOf('/'));
+        return new BuildSelection(name,a.dimension(),a.min(),a.max(),a.anchor(),a.visible());
+    }
+
+    public static void export(ServerPlayer p,BuildSelection area) { export(p,area,false); }
+    public static void export(ServerPlayer p,BuildSelection area,boolean whole) {
         available(p);
         //? if <1.21.11 {
         area.check(p.serverLevel());
@@ -233,7 +294,8 @@ public final class BuildJobs {
         /*area.check(p.level());
         *///?}
         if (area.name().equals(LabyrinthPlan.ID)) throw new IllegalArgumentException("请用其他名称另存随机迷宫，或单独导出 labyrinth/ 房间");
-        QUEUE.add(new Export(p,area));
+        if (area.name().equals(ScorchedLibrary.SHOW)) throw new IllegalArgumentException("请用 export showcase");
+        QUEUE.add(new Export(p,output(area,whole)));
         p.sendSystemMessage(Component.literal("正在导出 "+area.name()+" …"));
     }
 
@@ -252,8 +314,10 @@ public final class BuildJobs {
             if (write!=null) {
                 if (!write.isDone()) return false;
                 write.join();
+                if(area.name().startsWith("scorched/"))
+                    ScorchedLibrary.saved(area.name(),new BuildTemplate(area.size(),area.anchor().subtract(area.min()),List.copyOf(cells)));
                 BuildCommands.invalidateNames();
-                area.remember(player);
+                if (!area.name().startsWith("scorched/")) area.remember(player);
                 player.sendSystemMessage(Component.literal("已导出 "+area.size().toShortString()+" · "+cells.size()+
                     " 个方块 · "+path.toAbsolutePath()));
                 return true;
@@ -271,30 +335,7 @@ public final class BuildJobs {
                 CompoundTag data=null;
                 var be=state.hasBlockEntity() ? level.getBlockEntity(p) : null;
                 if (be!=null) {
-                    //? if <1.21.11 {
-                    data=be.saveWithId(level.registryAccess());
-                    String loot=be.getPersistentData().getString(PlatformPlan.LOOT_TAG);
-                    //?} else {
-                    /*data=be.saveWithFullMetadata(level.registryAccess());
-                    data.remove("x");
-                    data.remove("y");
-                    data.remove("z");
-                    String loot=be.getPersistentData().getStringOr(PlatformPlan.LOOT_TAG, "");
-                    *///?}
-                    if (!loot.isEmpty()) {
-                        data.remove("Items");
-                        data.putString("LootTable",loot);
-                    }
-                    data.remove("LootTableSeed");
-                    if (data.contains("NeoForgeData")) {
-                        //? if <1.21.11 {
-                        var tags=data.getCompound("NeoForgeData");
-                        //?} else {
-                        /*var tags=data.getCompoundOrEmpty("NeoForgeData");
-                        *///?}
-                        tags.remove(PlatformPlan.LOOT_TAG);
-                        if (tags.isEmpty()) data.remove("NeoForgeData");
-                    }
+                    data=capture(be,level);
                 }
                 cells.add(new BuildTemplate.Cell(pos,state,data));
                 BuildTemplate.checkCount(cells.size());
@@ -302,12 +343,45 @@ public final class BuildJobs {
             if (cursor<volume) return false;
             LabyrinthPlan.protectCoreBacking(area.name(),cells);
             var result=new BuildTemplate(size,area.anchor().subtract(area.min()),cells);
+            if (area.name().startsWith("scorched/")) {
+                ScorchedLibrary.validate(area.name(),result);
+                ScorchedLibrary.warn(player,area.name(),result);
+            }
             write=CompletableFuture.runAsync(()->{
                 try { LabyrinthPlan.validate(area.name(),result); result.save(path,area.name()); }
                 catch (IOException ex) { throw new CompletionException(ex); }
             },Util.ioPool());
             return false;
         }
+    }
+
+    static CompoundTag capture(net.minecraft.world.level.block.entity.BlockEntity be,ServerLevel level) {
+        CompoundTag data;
+        //? if <1.21.11 {
+        data=be.saveWithId(level.registryAccess());
+        String loot=be.getPersistentData().getString(PlatformPlan.LOOT_TAG);
+        //?} else {
+        /*data=be.saveWithFullMetadata(level.registryAccess());
+        data.remove("x");
+        data.remove("y");
+        data.remove("z");
+        String loot=be.getPersistentData().getStringOr(PlatformPlan.LOOT_TAG, "");
+        *///?}
+        if (!loot.isEmpty()) {
+            data.remove("Items");
+            data.putString("LootTable",loot);
+        }
+        data.remove("LootTableSeed");
+        if (data.contains("NeoForgeData")) {
+            //? if <1.21.11 {
+            var tags=data.getCompound("NeoForgeData");
+            //?} else {
+            /*var tags=data.getCompoundOrEmpty("NeoForgeData");
+            *///?}
+            tags.remove(PlatformPlan.LOOT_TAG);
+            if (tags.isEmpty()) data.remove("NeoForgeData");
+        }
+        return data;
     }
 
     private BuildJobs() {}

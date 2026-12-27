@@ -145,9 +145,9 @@ public final class CityPlan {
 
     public final boolean occupied;
 
-    CityPlan(ChamberPlan p) {
+    CityPlan(ChamberPlan p,Layout forcedLayout) {
         int size = p.size.ordinal();
-        layout=Layout.values()[(int)(p.sample(0,0,705)*Layout.values().length)];
+        layout=forcedLayout!=null ? forcedLayout : Layout.values()[(int)(p.sample(0,0,705)*Layout.values().length)];
         declining=p.state==ChamberPlan.State.DECLINING;
         damagedGuard=declining && p.sample(0,0,706)<.60;
         half = size == 2 ? 2 : 1;

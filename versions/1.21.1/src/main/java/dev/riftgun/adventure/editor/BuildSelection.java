@@ -69,7 +69,7 @@ public record BuildSelection(String name, String dimension, BlockPos min, BlockP
             BlockPos.of(data.getLong("max")),BlockPos.of(data.getLong("anchor")),data.getBoolean("visible"));
     }
 
-    static BuildSelection current(ServerPlayer p) {
+    public static BuildSelection current(ServerPlayer p) {
         BuildSelection region=previous(p);
         if (region==null) throw new IllegalArgumentException("没有编辑选区，请先 spawn 或指定两个角导出");
         return region;
