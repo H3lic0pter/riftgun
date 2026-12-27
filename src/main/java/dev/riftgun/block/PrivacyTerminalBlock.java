@@ -41,6 +41,7 @@ public final class PrivacyTerminalBlock extends Block {
     /*public PrivacyTerminalBlock(Identifier id) {
         super(Properties.of()
             .mapColor(MapColor.COLOR_BLACK)
+            .noOcclusion()
             .strength(2.0F, 6.0F)
             .sound(SoundType.METAL)
             .setId(ResourceKey.create(Registries.BLOCK, id)));
@@ -50,6 +51,7 @@ public final class PrivacyTerminalBlock extends Block {
     public PrivacyTerminalBlock() {
         super(Properties.of()
             .mapColor(MapColor.COLOR_BLACK)
+            .noOcclusion()
             .strength(2.0F, 6.0F)
             .sound(SoundType.METAL));
         registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
