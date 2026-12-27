@@ -1,7 +1,7 @@
 // Original 16x16 terrain art. Node 22+, preview by default. --install writes only these 19 sprites.
 import { png } from './pixel-png.mjs'
 const out = 'build/geology-art/'
-const live = 'versions/1.21.1/src/main/resources/assets/riftgun/textures/block/'
+const live = 'src/adventure/geology/assets/riftgun/textures/block/'
 const ramp = hex => hex.split(' ').map(s=>parseInt(s,16))
 const slate = ramp('202929 2a3531 334038 3c463e 414941 485147 535b4e 606855')
 const pumice = ramp('222d29 31382b 414934 4a523b 565d43 5e6448 686c4d 797c51 969252')

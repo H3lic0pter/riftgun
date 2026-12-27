@@ -83,7 +83,7 @@ final class EndframeShaderFallbackSourceTest {
             "new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true)"));
 
         String legacyFragment = read(
-            "src/main/resources/assets/minecraft/shaders/core/rendertype_rift_endframe.fsh");
+            "versions/1.21.1/src/main/resources/assets/minecraft/shaders/core/rendertype_rift_endframe.fsh");
         assertFalse(legacyFragment.contains("if (tex.a < 0.01) discard;"));
         String modernFragment = read("versions/26.1.2/src/main/resources/assets/riftgun/shaders/"
             + "core/rendertype_rift_endframe.fsh");

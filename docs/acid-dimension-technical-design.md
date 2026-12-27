@@ -224,7 +224,7 @@ V → VI … IX → X             每次 B/2，合计 2.5B
 | 晶化蚀岩 | `riftgun:crystalline_etchstone` | 3 | 仅在海床自然生成，镐采集，光照 4，3 张暗橄榄绿晶体发光遮罩 |
 | 酸蚀砂砾 | `riftgun:acid_gravel` | 3 | 锹，受重力影响 |
 
-四种岩石使用原版石头的硬度和正确工具要求。正常采集只掉落自身，无需精准采集。没有建筑衍生方块、额外材料或圆石替代配方。所有贴图均为 16×16，存放在 [1.21.1 方块贴图目录](../versions/1.21.1/src/main/resources/assets/riftgun/textures/block/)。运行 `node tools/acid-geology.mjs` 可在 `build/geology-art/` 预览各变体、平铺和混铺效果，添加 `--install` 会覆盖这 19 张正式贴图。
+四种岩石使用原版石头的硬度和正确工具要求。正常采集只掉落自身，无需精准采集。没有建筑衍生方块、额外材料或圆石替代配方。所有贴图均为 16×16，存放在 [共享地质贴图目录](../src/adventure/geology/assets/riftgun/textures/block/)。运行 `node tools/acid-geology.mjs` 可在 `build/geology-art/` 预览各变体、平铺和混铺效果，添加 `--install` 会覆盖这 19 张正式贴图。
 
 **岸线与浅滩**
 

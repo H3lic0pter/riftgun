@@ -90,6 +90,13 @@ sourceSets.main {
     if (file("versions/$node/src/main/java").isDirectory) {
         java.srcDir("versions/$node/src/main/java")
     }
+    // Keep game resource IDs stable. Enable each shared art folder with its registrations.
+    val groups = findProperty("adventure_assets")?.toString().orEmpty()
+    for (group in groups.split(',').map { it.trim() }.filter { it.isNotEmpty() }) {
+        val folder = rootProject.file("src/adventure/$group")
+        require(folder.resolve("assets/riftgun").isDirectory) { "Missing adventure assets: $group" }
+        resources.srcDir(folder)
+    }
     if (file("versions/$node/src/main/resources").isDirectory) {
         // Node resources shadow shared ones (e.g. version-specific item
         // models), so mount them first and let processResources exclude
@@ -162,6 +169,8 @@ dependencies {
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
+    systemProperty("riftgun.processedAssets", layout.buildDirectory.dir("resources/main/assets").get().asFile)
+    systemProperty("riftgun.node", node)
     // Tests reference root-relative paths (src/main/java, src/main/resources);
     // node builds run from versions/<node>/, so anchor the working dir at the tree root.
     workingDir(rootProject.projectDir)

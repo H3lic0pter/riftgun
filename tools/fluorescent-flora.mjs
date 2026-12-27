@@ -2,7 +2,7 @@
 // Pass --install only to replace the live flora sprites and contact sheet.
 import { png } from './pixel-png.mjs'
 const install = process.argv.includes('--install')
-const out = install ? 'versions/1.21.1/src/main/resources/assets/riftgun/textures/block/' : 'build/flora-art/'
+const out = install ? 'src/adventure/flora/assets/riftgun/textures/block/' : 'build/flora-art/'
 
 // Symbols at the upper end of each ramp are also the source for the emissive layer.
 // Colour travels from cool blue-green occlusion through leaf green to a citrus light.

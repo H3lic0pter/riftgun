@@ -1,17 +1,17 @@
 // Original 16px sprites, models, state tables and drops for the extraction platform.
-// Run from the repository root with Node 22+. Only writes the listed 1.21.1 assets.
+// Run from the repository root with Node 22+. Shared art and 1.21.1 loot tables.
 import { png } from './pixel-png.mjs'
 import { mkdirSync,writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-const root='versions/1.21.1/src/main/resources/'
-const art='assets/riftgun/', data='data/riftgun/'
+const art='src/adventure/platform/assets/riftgun/'
+const data='versions/1.21.1/src/main/resources/data/riftgun/'
 function json(path, obj) {
-  mkdirSync(dirname(root+path),{recursive:true})
-  writeFileSync(root+path,JSON.stringify(obj,null,2)+'\n')
+  mkdirSync(dirname(path),{recursive:true})
+  writeFileSync(path,JSON.stringify(obj,null,2)+'\n')
 }
 function sprite(name,pixel,frames) {
   const path=art+'textures/block/'+name+'.png'
-  png(root+path,16,frames?32:16,(x,y)=>pixel(x,y%16,y>=16))
+  png(path,16,frames?32:16,(x,y)=>pixel(x,y%16,y>=16))
   if(frames)json(path+'.mcmeta',{animation:{frames:frames.map(([index,time])=>({index,time}))}})
 }
 const steel='steel_plate',rust='rusted_steel_plate',warn='caution_plate',grate='industrial_grate',

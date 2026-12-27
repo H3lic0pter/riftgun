@@ -19,7 +19,7 @@ const rows=[
  '   .*+..+*.  .  ',
  '    ..**..    ..',
  '      ..        ']
-png('versions/1.21.1/src/main/resources/assets/riftgun/textures/gui/advancements/rift.png',16,16,(x,y)=>{
+png('src/adventure/exploration/assets/riftgun/textures/gui/advancements/rift.png',16,16,(x,y)=>{
  const v=rows[y][x]
  if(v==='*')return 0x204041
  if(v==='+')return 0x1a3235

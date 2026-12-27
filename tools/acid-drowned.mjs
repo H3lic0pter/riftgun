@@ -1,6 +1,6 @@
 // Original drowned UV atlas. Each strip wraps right, front, left, back.
 import {png} from './pixel-png.mjs'
-const root='versions/1.21.1/src/main/resources/assets/riftgun/textures/entity/acid_drowned'
+const root='src/adventure/labyrinth/assets/riftgun/textures/entity/acid_drowned'
 const colors={
  x:0x0e140b,s:0x263217,d:0x405921,m:0x658632,h:0x88aa48,f:0xaac960,
  k:0x99835c,b:0xdec991,l:0x536932,a:0x829941,g:0x395f24,e:0x749d24,

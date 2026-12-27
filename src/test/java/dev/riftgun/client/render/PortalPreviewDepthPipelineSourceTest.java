@@ -80,7 +80,7 @@ final class PortalPreviewDepthPipelineSourceTest {
 
     @Test
     void legacyPostCompositeShaderOutputsUnlitUnfoggedVertexColor() throws Exception {
-        String legacy = Files.readString(Path.of("src", "main", "resources", "assets",
+        String legacy = Files.readString(Path.of("versions", "1.21.1", "src", "main", "resources", "assets",
             "minecraft", "shaders", "core", "rendertype_rift_pairing_marker.fsh"));
 
         assertTrue(legacy.contains("vertexColor * ColorModulator"));
@@ -91,7 +91,7 @@ final class PortalPreviewDepthPipelineSourceTest {
     @Test
     void lineExpansionPreservesWorldDepthExactlyInBothVersions() throws Exception {
         for (Path shader : new Path[] {
-            Path.of("src", "main", "resources", "assets", "minecraft", "shaders", "core",
+            Path.of("versions", "1.21.1", "src", "main", "resources", "assets", "minecraft", "shaders", "core",
                 "rendertype_rift_pairing_marker.vsh"),
             Path.of("versions", "26.1.2", "src", "main", "resources", "assets", "riftgun",
                 "shaders", "core", "rendertype_rift_pairing_marker.vsh")
