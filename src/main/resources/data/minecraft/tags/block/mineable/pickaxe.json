@@ -18,11 +18,24 @@
     "riftgun:chiseled_abyssal_bricks",
     "riftgun:luminous_abyssal_bricks",
     "riftgun:infested_abyssal_bricks",
-    "riftgun:stone_press",
-    "riftgun:water_desk",
+    {
+      "id": "riftgun:stone_press",
+      "required": false
+    },
+    {
+      "id": "riftgun:water_desk",
+      "required": false
+    },
     "riftgun:berry_table",
     "riftgun:ore_sorter",
     "riftgun:stone_cabinet",
-    "riftgun:copper_cabinet"
+    {
+      "id": "riftgun:copper_cabinet",
+      "required": false
+    },
+    {
+      "id": "riftgun:juice_press",
+      "required": false
+    }
   ]
 }

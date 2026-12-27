@@ -381,7 +381,7 @@ final class ScorchedScenario {
                 var site=origin.offset(farm.x(2,2),city.roadHeight(farm.z())+1,farm.z(2,2));
                 check(level.getBlockState(site).is(dev.riftgun.scorched.CityContent.FARM.get()),"Farm plot");
                 check(net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(level.getBlockState(site))
-                    .isEmpty(),"Crop table claimed as job");
+                    .isPresent()==AcidTest.CROP_IS_JOB,"Crop table POI mismatch");
                 var press=origin.offset(farm.x(-1,1),city.roadHeight(farm.z())+1,farm.z(-1,1));
                 check(level.getBlockState(press).is(dev.riftgun.scorched.CityContent.PRESS.get()),"Missing press");
                 AcidTest.checkOffices(level,piece,origin);

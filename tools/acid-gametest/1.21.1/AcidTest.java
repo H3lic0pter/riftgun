@@ -9,6 +9,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder
 @PrefixGameTestTemplate(false)
 public class AcidTest {
+    static final boolean CROP_IS_JOB = false;
     static void checkOffices(net.minecraft.server.level.ServerLevel level,
             dev.riftgun.scorched.worldgen.settlement.ChamberPiece piece, net.minecraft.core.BlockPos origin) {
         var city=piece.plan().city;

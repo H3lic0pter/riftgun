@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 @EventBusSubscriber(modid = "riftgun")
 public class AcidTest {
+    static final boolean CROP_IS_JOB = true;
     static void checkOffices(net.minecraft.server.level.ServerLevel level,
             dev.riftgun.scorched.worldgen.settlement.ChamberPiece piece, net.minecraft.core.BlockPos origin) {
         // Water clerks only exist on 1.21.1.
