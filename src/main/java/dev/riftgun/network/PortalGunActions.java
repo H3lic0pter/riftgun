@@ -194,7 +194,13 @@ final class PortalGunActions {
                     if (rgb < 0 || rgb > 0xFFFFFF) {
                         throw PortalRequestFields.error("message.riftgun.invalid_request");
                     }
+//? if <1.21.11 {
+                    boolean changedColor = !java.util.Objects.equals(gun.get(dev.riftgun.fuel.PortalGunComponents.DISPLAY_COLOR), rgb);
+//?}
                     gun.set(dev.riftgun.fuel.PortalGunComponents.DISPLAY_COLOR, rgb);
+//? if <1.21.11 {
+                    if (changedColor) dev.riftgun.portal.GunProgress.styled(player);
+//?}
                 }
                 dev.riftgun.fuel.PortalGunVisualState.refresh(gun);
             }

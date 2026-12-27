@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:gun/cute",
+  "display": {
+    "icon": {
+      "id": "minecraft:arrow"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.arrow"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.arrow.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

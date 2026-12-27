@@ -1,0 +1,32 @@
+{
+  "parent": "riftgun:gun/open",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_eye"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.tourist"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.tourist.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "overworld": {
+      "trigger": "minecraft:impossible"
+    },
+    "nether": {
+      "trigger": "minecraft:impossible"
+    },
+    "end": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

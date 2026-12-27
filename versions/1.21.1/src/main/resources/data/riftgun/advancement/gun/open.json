@@ -1,0 +1,23 @@
+{
+  "display": {
+    "background": "riftgun:textures/gui/advancements/rift.png",
+    "icon": {
+      "id": "riftgun:portal_gun"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.open"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.open.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

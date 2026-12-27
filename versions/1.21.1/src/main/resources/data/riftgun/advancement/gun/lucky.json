@@ -1,0 +1,32 @@
+{
+  "parent": "riftgun:gun/unstable",
+  "display": {
+    "icon": {
+      "id": "minecraft:rabbit_foot"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.lucky"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.lucky.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "first": {
+      "trigger": "minecraft:impossible"
+    },
+    "second": {
+      "trigger": "minecraft:impossible"
+    },
+    "third": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 250
+  }
+}

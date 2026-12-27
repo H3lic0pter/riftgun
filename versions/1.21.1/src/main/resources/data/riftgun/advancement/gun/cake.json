@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:gun/style",
+  "display": {
+    "icon": {
+      "id": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.cake"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.cake.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

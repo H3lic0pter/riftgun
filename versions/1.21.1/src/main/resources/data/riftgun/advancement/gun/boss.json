@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:gun/cute",
+  "display": {
+    "icon": {
+      "id": "riftgun:boss_transit_module"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.boss"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.boss.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 250
+  }
+}

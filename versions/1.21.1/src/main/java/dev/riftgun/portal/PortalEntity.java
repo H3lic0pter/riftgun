@@ -175,6 +175,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         }
 
         PortalInstances.replaceOpened(player, entry.functionMode(), Set.of(entry.getUUID(), exit.getUUID()));
+        GunProgress.checkSize(player, entry.geometry(), exit.geometry());
         PortalSounds.playShot(player, entry.sounds);
         playOpeningSounds(entryLevel, pair.entry(), entry.sounds);
         playOpeningSounds(exitLevel, pair.exit(), exit.sounds);
@@ -208,6 +209,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
 
         PortalInstances.replaceOpened(player, PortalFunctionMode.COORDINATE_TRAVEL, Set.of(entry.getUUID()));
         PortalSounds.playShot(player, entry.sounds);
+        GunProgress.checkSize(player, entry.geometry());
         playOpeningSounds(entryLevel, placement, entry.sounds);
         return true;
     }
@@ -549,6 +551,11 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         }
 
         link(this, exit);
+        GunProgress.copyOpening(this, exit);
+        if (ownerId != null && !geometry().expanded() && exit.geometry().expanded()) {
+            ServerPlayer owner = targetLevel.getServer().getPlayerList().getPlayer(ownerId);
+            if (owner != null) GunProgress.checkSize(owner, exit.geometry());
+        }
         deferredExit.complete();
         waitingForLinkedOpen = true;
         exit.synchronizePairOnOpen = true;
@@ -624,6 +631,10 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
 
     Optional<PortalTransitAuthorization> transitAuthorization() {
         return transitAuthorization;
+    }
+
+    UUID pairId() {
+        return exitPortal && linkedPortalId != null ? linkedPortalId : getUUID();
     }
 
     @Nullable UUID ownerId() {

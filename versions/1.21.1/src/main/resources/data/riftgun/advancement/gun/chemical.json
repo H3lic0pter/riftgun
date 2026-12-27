@@ -1,27 +1,27 @@
 {
+  "parent": "riftgun:gun/open",
   "display": {
     "icon": {
-      "id": "riftgun:portal_gun"
+      "id": "riftgun:portal_fluid_bucket"
     },
     "title": {
-      "translate": "advancement.riftgun.root"
+      "translate": "advancement.riftgun.gun.chemical"
     },
     "description": {
-      "translate": "advancement.riftgun.root.desc"
+      "translate": "advancement.riftgun.gun.chemical.desc"
     },
     "frame": "task",
-    "background": "riftgun:textures/gui/advancements/rift.png",
     "show_toast": true,
     "announce_to_chat": false,
     "hidden": false
   },
   "criteria": {
-    "gun": {
+    "get": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "riftgun:portal_gun"
+            "items": "riftgun:portal_fluid_bucket"
           }
         ]
       }

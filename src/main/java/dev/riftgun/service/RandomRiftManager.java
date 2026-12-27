@@ -308,6 +308,9 @@ public final class RandomRiftManager {
                 : PortalOpenCoordinator.openResolvedSaved(player, data, search.saved, destination,
                     search.mode, gun, search.fromGui, search.precision);
             if (opened) {
+//? if <1.21.11 {
+                dev.riftgun.portal.GunProgress.markRandom(player);
+//?}
                 int cooldownTicks = config.cooldownTicks();
                 if (cooldownTicks > 0) cooldowns(playerServer(player)).put(player.getUUID(), time + cooldownTicks);
             }

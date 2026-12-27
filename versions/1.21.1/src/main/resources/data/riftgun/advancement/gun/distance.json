@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:gun/open",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_pearl"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.distance"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.distance.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "riftgun:gun/chemical",
+  "display": {
+    "icon": {
+      "id": "riftgun:dimensional_portal_fluid_bucket"
+    },
+    "title": {
+      "translate": "advancement.riftgun.gun.green"
+    },
+    "description": {
+      "translate": "advancement.riftgun.gun.green.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "riftgun:dimensional_portal_fluid_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -768,6 +768,10 @@ private static final TicketType<UUID> PREPARATION_TICKET = TicketType.create("ri
 //?}
         for (Entity member : movedMembers) {
             if (member != moved) member.setDeltaMovement(Vec3.ZERO);
+//? if <1.21.11 {
+            dev.riftgun.portal.GunProgress.transferred(member, tx.ownerId(), sourceLevel != targetLevel,
+                "riftgun:aperture_ish".equals(dev.riftgun.appearance.PortalGunSkin.current(tx.gun())));
+//?}
             if (member instanceof Projectile projectile) {
                 ProjectileMotion.alignToVelocity(projectile, member.getDeltaMovement());
                 PortalProjectileState.recordSuccessfulTransit(projectile);
@@ -776,7 +780,11 @@ private static final TicketType<UUID> PREPARATION_TICKET = TicketType.create("ri
                 member, tx.fallGuard(), tx.entityFallGuard())) member.fallDistance = 0.0F;
         }
         if (moved instanceof ServerPlayer player && crisis != null) {
-            PortalCrisisCoordinator.apply(crisis, player);
+            if (PortalCrisisCoordinator.apply(crisis, player)) {
+//? if <1.21.11 {
+                dev.riftgun.portal.GunProgress.crisis(player, crisis.crisisId());
+//?}
+            }
         }
         int immunityTicks = tx.relocationConfig().exitPortalImmunityTicks();
         for (Entity member : movedMembers) {

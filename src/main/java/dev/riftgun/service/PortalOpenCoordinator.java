@@ -405,6 +405,9 @@ public final class PortalOpenCoordinator {
         }
 
 
+//? if <1.21.11 {
+        dev.riftgun.portal.GunProgress.opened(player, locatedGun.stack(), false);
+//?}
         if (recordAsDestination) {
             if (crossDimension) data.clearSafetyResult(destination.id());
             else if (safetyReport != null) data.recordSafetyResult(destination.id(), safetyReport.safe());
