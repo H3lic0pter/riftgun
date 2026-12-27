@@ -1,0 +1,147 @@
+package dev.riftgun.scorched;
+
+import dev.riftgun.RiftGun;
+import dev.riftgun.scorched.fluid.GlowJuice;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.npc.*;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.alchemy.*;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.phys.EntityHitResult;
+
+public final class CivilizationChecks {
+    private static void check(boolean ok,String msg) {
+        if (!ok) throw new IllegalStateException(msg);
+    }
+
+    public static void run(ServerLevel level) {
+        var pos=new BlockPos(8,180,8);
+        var resident=(ScorchedVillager)Residents.create(level,false);
+        resident.moveTo(pos,0,0);
+        level.getChunkAt(pos);
+        check(level.addFreshEntity(resident),"Resident spawn");
+        check(level.getEntitiesOfClass(ScorchedVillager.class,resident.getBoundingBox()).contains(resident),"Inactive test chunk");
+        try {
+            wet(level,resident);
+            trade(level,resident);
+            press(level,pos.east(3));
+            System.out.println("Civilization checks passed");
+        } finally {
+            resident.discard();
+        }
+    }
+
+    private static void wet(ServerLevel level,ScorchedVillager target) {
+        class Bottle extends ThrownPotion {
+            Bottle() { super(level,target.getX(),target.getY(),target.getZ()); }
+            void hit(Item item) {
+                hitStack(PotionContents.createItemStack(item,Potions.WATER));
+            }
+            void hitStack(ItemStack stack) {
+                setItem(stack);
+                onHit(new EntityHitResult(target));
+            }
+        }
+        new Bottle().hit(Items.LINGERING_POTION);
+        check(!target.hasEffect(RiftGun.WET),"Lingering applied wet");
+        var custom=PotionContents.createItemStack(Items.SPLASH_POTION,Potions.WATER);
+        custom.set(DataComponents.POTION_CONTENTS,new PotionContents(Potions.WATER)
+            .withEffectAdded(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,20)));
+        new Bottle().hitStack(custom);
+        check(!target.hasEffect(RiftGun.WET),"Custom water applied wet");
+        target.addEffect(new MobEffectInstance(RiftGun.SUNBURN,100));
+        new Bottle().hit(Items.SPLASH_POTION);
+        check(target.hasEffect(RiftGun.WET) && target.getEffect(RiftGun.WET).getDuration()==600
+            && !target.hasEffect(RiftGun.SUNBURN),"Splash did not protect");
+        target.setRemainingFireTicks(77);
+        check(ScorchedWorld.tick(target,level,19)==0 && target.getRemainingFireTicks()==77,"Real fire lost");
+        target.clearFire();
+        Wetness.tick(target,level.getServer().overworld());
+        check(!target.hasEffect(RiftGun.WET),"Wet outside dimension");
+        var pos=target.blockPosition();
+        var old=level.getBlockState(pos);
+        level.setBlock(pos,GlowJuice.BLOCK.get().defaultBlockState(),2);
+        target.baseTick();
+        check(!target.hasEffect(RiftGun.WET),"Juice applied wet");
+        level.setBlock(pos,Blocks.WATER.defaultBlockState(),2);
+        target.baseTick();
+        check(target.hasEffect(RiftGun.WET) && target.getEffect(RiftGun.WET).getDuration()==400,"Immersion "+target.isInWater()+" "+target.getEffect(RiftGun.WET));
+        new Bottle().hit(Items.SPLASH_POTION);
+        Wetness.tick(target,level);
+        check(target.getEffect(RiftGun.WET).getDuration()==600,"Water shortened splash");
+        level.setBlock(pos,old,2);
+    }
+
+    private static void trade(ServerLevel level,ScorchedVillager v) {
+        var ordinary=EntityType.VILLAGER.create(level);
+        check(!net.neoforged.neoforge.event.EventHooks.canLivingConvert(v,EntityType.ZOMBIE_VILLAGER,t->{})
+            && net.neoforged.neoforge.event.EventHooks.canLivingConvert(ordinary,EntityType.ZOMBIE_VILLAGER,t->{}),
+            "Zombie conversion isolation");
+        check(!level.dimensionType().hasRaids() && v.getMaxHealth()==20,"Resident defaults");
+        check(v.getBreedOffspring(level,ordinary)==null && ordinary.getBreedOffspring(level,v)==null
+            && v.getBreedOffspring(level,v) instanceof ScorchedVillager,"Mixed child");
+        v.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES,11));
+        check(!v.canBreed(),"Insufficient berries");
+        v.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES));
+        check(v.canBreed(),"Berries ignored");
+        for (var b:java.util.List.of(CityContent.PRESS.get(),CityContent.SORTER.get(),CityContent.WATER_DESK.get())) {
+            var poi=PoiTypes.forState(b.defaultBlockState()).orElseThrow();
+            check(Residents.jobs(v,VillagerProfession.NONE).acquirableJobSite().test(poi)
+                && !Residents.jobs(ordinary,VillagerProfession.NONE).acquirableJobSite().test(poi),"POI isolation");
+        }
+        for (var job:java.util.List.of(VillagerProfession.ARMORER,VillagerProfession.MASON,
+                CityContent.MINER.get(),CityContent.GROWER.get(),CityContent.KEEPER.get())) {
+            v.setVillagerData(v.getVillagerData().setProfession(job).setLevel(1));
+            var offers=v.getOffers();
+            for(int rank=2;rank<=5;rank++) {
+                int before=offers.size();
+                v.setVillagerData(v.getVillagerData().setLevel(rank));
+                LocalTrades.unlock(v,offers);
+                check(offers.size()>before,"Empty tier "+rank);
+            }
+            for(var deal:offers) check(deal.getCostA().is(CityContent.COIN.get()) != deal.getResult().is(CityContent.COIN.get()),"Currency");
+            if(job!=CityContent.KEEPER.get()) continue;
+            check(offers.stream().anyMatch(o->o.getResult().is(Items.BUCKET) && o.getCostA().getCount()==12),
+                "Bucket price");
+            var water=offers.getFirst();
+            var splash=PotionContents.createItemStack(Items.SPLASH_POTION,Potions.WATER);
+            check(water.satisfiedBy(splash,ItemStack.EMPTY) && water.getResult().getCount()==20,"Splash price");
+            splash.set(DataComponents.POTION_CONTENTS,new PotionContents(Potions.WATER)
+                .withEffectAdded(new MobEffectInstance(MobEffects.POISON,5)));
+            check(!water.satisfiedBy(splash,ItemStack.EMPTY) && !water.satisfiedBy(
+                PotionContents.createItemStack(Items.POTION,Potions.WATER),ItemStack.EMPTY),"Fake water");
+            check(offers.stream().anyMatch(o->o.satisfiedBy(PotionContents.createItemStack(Items.POTION,
+                Potions.LONG_FIRE_RESISTANCE),ItemStack.EMPTY) && o.getResult().getCount()==48),"Long fire resistance");
+            water.increaseUses();
+            v.restock();
+            check(water.getUses()==0,"Restock");
+        }
+    }
+
+    private static void press(ServerLevel level,BlockPos pos) {
+        level.setBlock(pos,CityContent.PRESS.get().defaultBlockState(),3);
+        level.setBlock(pos.below(),Blocks.HOPPER.defaultBlockState(),3);
+        var be=(PressInventory)level.getBlockEntity(pos);
+        check(HopperBlockEntity.addItem(null,be,new ItemStack(Items.GLOW_BERRIES,8),Direction.UP).isEmpty(),"Berry input");
+        check(!HopperBlockEntity.addItem(null,be,new ItemStack(Items.BUCKET),Direction.UP).isEmpty(),"Bucket from top");
+        check(HopperBlockEntity.addItem(null,be,new ItemStack(Items.BUCKET),Direction.EAST).isEmpty(),"Bucket input");
+        for(int tick=1;tick<=108;tick++) {
+            be.process(level,level.getBlockState(pos));
+            check(level.getBlockState(pos).getAnalogOutputSignal(level,pos)==(tick==108 ? 15 : Math.min(tick,8)),"Press tick "+tick);
+        }
+        be.process(level,level.getBlockState(pos));
+        var hopper=(HopperBlockEntity)level.getBlockEntity(pos.below());
+        check(HopperBlockEntity.suckInItems(level,hopper) && hopper.getItem(0).is(GlowJuice.BUCKET.get())
+            && be.isEmpty(),"Press output");
+        hopper.clearContent();
+        level.removeBlock(pos,false);
+        level.removeBlock(pos.below(),false);
+    }
+}

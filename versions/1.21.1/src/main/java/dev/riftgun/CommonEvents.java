@@ -25,6 +25,19 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = RiftGun.MOD_ID)
 public final class CommonEvents {
     @SubscribeEvent
+    public static void noLocalInfection(net.neoforged.neoforge.event.entity.living.LivingConversionEvent.Pre event) {
+        if (event.getEntity() instanceof dev.riftgun.scorched.ScorchedVillager
+                && event.getOutcome()==net.minecraft.world.entity.EntityType.ZOMBIE_VILLAGER) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void finiteWater(net.neoforged.neoforge.event.level.block.CreateFluidSourceEvent event) {
+        if (event.getLevel().dimension().equals(dev.riftgun.scorched.ScorchedWorld.KEY)
+                && event.getFluidState().getType().isSame(net.minecraft.world.level.material.Fluids.WATER))
+            event.setCanConvert(false);
+    }
+
+    @SubscribeEvent
     public static void preventSeaBedExplosion(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         var level = event.getLevel();
         if (level.dimension().equals(dev.riftgun.acid.CorrosiveSea.KEY)
@@ -127,9 +140,12 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
-    public static void corrosionTick(LevelTickEvent.Post event) {
+    public static void environmentTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
             dev.riftgun.acid.CorrosionController.flush(level);
+            if (dev.riftgun.scorched.ScorchedWorld.KEY.equals(level.dimension())) {
+                dev.riftgun.scorched.Sunlight.flush(level);
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.riftgun;
 
+import dev.riftgun.scorched.worldgen.settlement.SettlementStructure;
 import dev.riftgun.api.RiftGunApiBootstrap;
 import dev.riftgun.core.runtime.RiftRuntime;
 import dev.riftgun.config.ClientConfig;
@@ -30,6 +31,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -51,6 +54,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @Mod(RiftGun.MOD_ID)
 public final class RiftGun {
     public static final String MOD_ID = "riftgun";
+
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID);
+    public static final net.minecraft.core.Holder<MobEffect> WET =
+        EFFECTS.register("wet", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x54bcff) {});
+    public static final net.minecraft.core.Holder<MobEffect> SUNBURN =
+        EFFECTS.register("sunburn", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xff962f) {});
 
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, MOD_ID);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, MOD_ID);
@@ -138,6 +147,17 @@ public final class RiftGun {
         dev.riftgun.geology.Geology.register(modBus);
         dev.riftgun.adventure.structure.Industry.register(modBus);
         dev.riftgun.adventure.Analyzer.register(modBus);
+        dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
+        dev.riftgun.scorched.CityContent.register(modBus);
+        var types = DeferredRegister.create(Registries.STRUCTURE_TYPE, "riftgun");
+        var pieces = DeferredRegister.create(Registries.STRUCTURE_PIECE, "riftgun");
+        types.register("scorched_settlement", () -> SettlementStructure.TYPE);
+        pieces.register("scorched_chamber", () -> SettlementStructure.PIECE);
+        types.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.TYPE);
+        pieces.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.PIECE);
+        types.register(modBus);
+        pieces.register(modBus);
+        EFFECTS.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
         modBus.addListener(this::addCreativeTabContents);
@@ -177,6 +197,16 @@ public final class RiftGun {
         event.accept(PortalFluids.PORTAL_BUCKET.get());
         event.accept(PortalFluids.DIMENSIONAL_BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
+        event.accept(dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
+        event.accept(dev.riftgun.scorched.CityContent.BED.get());
+        event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
+        event.accept(dev.riftgun.scorched.CityContent.COPPER_CABINET.get());
+        event.accept(dev.riftgun.scorched.CityContent.FARM.get());
+        event.accept(dev.riftgun.scorched.CityContent.PRESS.get());
+        event.accept(dev.riftgun.scorched.CityContent.WATER_DESK.get());
+        event.accept(dev.riftgun.scorched.CityContent.COIN.get());
+        event.accept(dev.riftgun.scorched.CityContent.EGG.get());
+        event.accept(dev.riftgun.scorched.CityContent.SORTER.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());
         dev.riftgun.flora.Flora.items().forEach(event::accept);

@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "riftgun:sealed_reservoir",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "locate_offset": [8, 0, 8],
+    "spacing": 192,
+    "separation": 64,
+    "salt": 79135269
+  }
+}

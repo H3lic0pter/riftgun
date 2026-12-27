@@ -6,6 +6,9 @@ issueTrackerURL = "https://github.com/H3lic0pter/riftgun/issues"
 [[mixins]]
 config = "riftgun.mixins.json"
 
+[[mixins]]
+config = "riftgun.civilization.mixins.json"
+
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"

@@ -11,9 +11,10 @@ gradle.beforeProject { p ->
         p.afterEvaluate {
             // GameTestServer bakes FLAT with an empty datapack dimension registry.
             def sea = p.rootProject.file("src/main/resources/data/riftgun/dimension/corrosive_sea.json")
+            def scorched = p.rootProject.file("src/main/resources/data/riftgun/dimension/scorched_world.json")
             def presetDir = p.layout.buildDirectory.dir("acid-preset")
             def preset = p.tasks.register("acidTestPreset") {
-                inputs.file(sea)
+                inputs.files(sea, scorched)
                 outputs.dir(presetDir)
                 doLast {
                     def target = presetDir.get().file("data/minecraft/worldgen/world_preset/flat.json").asFile
@@ -22,11 +23,18 @@ gradle.beforeProject { p ->
                         "minecraft:overworld": [type:"minecraft:overworld", generator:[type:"minecraft:flat",
                             settings:[biome:"minecraft:plains", layers:[[block:"minecraft:bedrock", height:1],
                                 [block:"minecraft:dirt", height:2], [block:"minecraft:grass_block", height:1]]]]],
-                        "riftgun:corrosive_sea": new groovy.json.JsonSlurper().parse(sea)
+                        "riftgun:corrosive_sea": new groovy.json.JsonSlurper().parse(sea),
+                        "riftgun:scorched_world": new groovy.json.JsonSlurper().parse(scorched)
                     ]])
                 }
             }
-            p.tasks.named("processResources").configure { from(preset) }
+            p.tasks.named("processResources").configure {
+                inputs.property("enableTestStructures", true)
+                from(preset)
+                filesMatching("riftgun.mixins.json") {
+                    filter { line -> line.replace('"mixins": [', '"mixins": ["EnableTestStructuresMixin", ') }
+                }
+            }
             p.tasks.named("compileJava").configure {
                 source(p.rootProject.file("tools/acid-gametest/shared"))
                 source(p.rootProject.file("tools/acid-gametest/" + p.name))

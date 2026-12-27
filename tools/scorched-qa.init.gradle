@@ -1,0 +1,18 @@
+gradle.beforeProject { p ->
+    p.pluginManager.withPlugin('net.neoforged.moddev') {
+        p.afterEvaluate {
+            p.neoForge.runs.named("client") {
+                gameDirectory = p.layout.buildDirectory.dir("scorched-review")
+            }
+            p.tasks.named("compileJava").configure {
+                source(p.rootProject.file("tools/scorched-qa/" + p.name))
+            }
+        }
+    }
+}
+gradle.beforeProject { p ->
+    p.configurations.configureEach { c ->
+        if (c.name == "clientLegacyClasspath" || c.name == "optionalClientRuntimeOnly" || c.name == "runtimeClasspath")
+            c.exclude group:"mezz.jei"
+    }
+}

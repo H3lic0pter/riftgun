@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "riftgun:block/ore_sorter"
+    }
+  }
+}

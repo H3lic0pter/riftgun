@@ -1,0 +1,15 @@
+{
+  "type": "riftgun:excavation",
+  "biomes": [
+    "riftgun:dry_deep_ocean",
+    "riftgun:dry_ocean",
+    "riftgun:dry_river",
+    "riftgun:scorched_desert",
+    "riftgun:scorched_badlands",
+    "riftgun:scorched_spires"
+  ],
+  "step": "vegetal_decoration",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none",
+  "kind": 4
+}

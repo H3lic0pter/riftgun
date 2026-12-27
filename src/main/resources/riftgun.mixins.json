@@ -2,7 +2,35 @@
   "required": true,
   "package": "dev.riftgun.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CorrosiveSkyMixin", "IrisDimensionMixin", "GunAdvancementTabMixin"],
-  "mixins": ["AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "CorrosionServerPlayerMixin", "NewGunPresentationMixin"],
-  "injectors": {"defaultRequire": 1}
+  "client": [
+    "CorrosiveSkyMixin",
+    "IrisDimensionMixin",
+    "GunAdvancementTabMixin",
+    "BerryDripsMixin",
+    "JuiceSplashMixin",
+    "ScorchedSunMixin",
+    "ScorchedSkyColorMixin"
+  ],
+  "mixins": [
+    "AcidMovementMixin",
+    "CorrosionAttributeMixin",
+    "CorrosionLivingMixin",
+    "CorrosionServerPlayerMixin",
+    "NewGunPresentationMixin",
+    "HotBedMixin",
+    "StoneBedPoiMixin",
+    "SettlementSpawnMixin",
+    "BerryFoodMixin",
+    "BerryShareMixin",
+    "ScorchedGrowthMixin",
+    "ScorchedLightMixin",
+    "ScorchedColumnMixin",
+    "ScorchedSpiresMixin",
+    "ScorchedSurfaceMixin",
+    "ScorchedWeatherMixin",
+    "SunburnMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

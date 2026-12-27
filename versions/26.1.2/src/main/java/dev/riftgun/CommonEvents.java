@@ -121,9 +121,12 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
-    public static void corrosionTick(LevelTickEvent.Post event) {
+    public static void environmentTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
             dev.riftgun.acid.CorrosionController.flush(level);
+            if (dev.riftgun.scorched.ScorchedWorld.KEY.equals(level.dimension())) {
+                dev.riftgun.scorched.Sunlight.flush(level);
+            }
         }
     }
 

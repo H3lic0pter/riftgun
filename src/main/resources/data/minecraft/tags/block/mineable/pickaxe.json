@@ -17,6 +17,12 @@
     "riftgun:abyssal_tiles",
     "riftgun:chiseled_abyssal_bricks",
     "riftgun:luminous_abyssal_bricks",
-    "riftgun:infested_abyssal_bricks"
+    "riftgun:infested_abyssal_bricks",
+    "riftgun:stone_press",
+    "riftgun:water_desk",
+    "riftgun:berry_table",
+    "riftgun:ore_sorter",
+    "riftgun:stone_cabinet",
+    "riftgun:copper_cabinet"
   ]
 }
