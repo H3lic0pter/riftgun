@@ -36,6 +36,9 @@ final class GuardNavigation extends WaterBoundPathNavigation {
         Control(Mob mob) { super(mob); }
         @Override public void tick() {
             if (!mob.isSwimming()) { super.tick(); return; }
+            var target=mob.getTarget();
+            if (target!=null && target.getY()>mob.getY())
+                mob.setDeltaMovement(mob.getDeltaMovement().add(0,0.002,0));
             if (operation!=Operation.MOVE_TO || mob.getNavigation().isDone()) { mob.setSpeed(0); return; }
             var delta=new Vec3(wantedX,wantedY,wantedZ).subtract(mob.position());
             if (delta.horizontalDistanceSqr()>0.001) {
@@ -44,7 +47,7 @@ final class GuardNavigation extends WaterBoundPathNavigation {
             }
             float speed=(float)(speedModifier*1.1*mob.getAttributeValue(Attributes.MOVEMENT_SPEED));
             mob.setSpeed(Mth.lerp(0.125F,mob.getSpeed(),speed));
-            double dy=Mth.clamp(delta.y,-1,1);
+            double dy=delta.normalize().y;
             mob.setDeltaMovement(mob.getDeltaMovement().add(delta.x*0.005*mob.getSpeed(),dy*0.1*mob.getSpeed(),delta.z*0.005*mob.getSpeed()));
         }
     }

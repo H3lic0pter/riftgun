@@ -8,6 +8,7 @@ import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -34,7 +35,11 @@ public final class AcidSilverfish extends AcidMobHooks.Fish {
     private final PriorityQueue<BlockPos> frontier =
         new PriorityQueue<>(Comparator.comparingInt(pos -> pos.distManhattan(goal)));
 
+    private static final int TRACK_TICKS = 40;
+    private static final double CHASE_SPEED = 0.125;
+    private static final double DRIFT_SPEED = 0.04;
     private int alarm, idle, bite, memory, nextSearch;
+    private Vec3 drift;
     private Vec3 lastSeen, hidingSpot;
     private final Deque<BlockPos> route=new ArrayDeque<>();
 
@@ -88,6 +93,7 @@ public final class AcidSilverfish extends AcidMobHooks.Fish {
             }
         }
         if (getTarget()!=null || memory>0) {
+            drift=null;
             idle=0;
             hidingSpot=null;
             return;
@@ -111,19 +117,26 @@ public final class AcidSilverfish extends AcidMobHooks.Fish {
     @Override public void travel(Vec3 input) {
         if (!swimmingInAcid() || !isEffectiveAi()) {
             memory=0;
+            drift=null;
+            route.clear();
             super.travel(input);
             return;
         }
         if (bite>0) bite--;
         var target=getTarget();
-        boolean visible=target!=null && target.isAlive() && distanceToSqr(target)<=144 && getSensing().hasLineOfSight(target);
-        Vec3 point=null;
+        boolean visible=target!=null && target.isAlive() && distanceToSqr(target)<=SEARCH_RADIUS*SEARCH_RADIUS && getSensing().hasLineOfSight(target);
+        Vec3 point;
+        double stopDistance=0;
+        double speed=CHASE_SPEED;
         if (visible) {
-            memory=40;
+            memory=TRACK_TICKS;
             lastSeen=target.getBoundingBox().getCenter();
             route.clear();
             point=lastSeen;
-            if (bite==0 && isWithinMeleeAttackRange(target)) {
+            boolean inReach=isWithinMeleeAttackRange(target);
+            // Brake outside the target's hitbox, but never before we can bite.
+            if (inReach) stopDistance=(getBbWidth()+target.getBbWidth())*0.5+0.15;
+            if (bite==0 && inReach) {
                 //? if <1.21.11 {
                 doHurtTarget(target);
                 //?} else {
@@ -137,16 +150,47 @@ public final class AcidSilverfish extends AcidMobHooks.Fish {
                 nextSearch=tickCount+10+getId()%5;
                 search(BlockPos.containing(lastSeen));
             }
-            while (!route.isEmpty() && position().closerThan(Vec3.atCenterOf(route.peek()),0.32)) route.remove();
+            while (!route.isEmpty() && getBoundingBox().getCenter().closerThan(Vec3.atCenterOf(route.peek()),0.32)) route.remove();
             point=route.isEmpty()?lastSeen:Vec3.atCenterOf(route.peek());
-        } else if (target==null) {
+            if (memory==0 || (route.isEmpty() && getBoundingBox().getCenter().closerThan(lastSeen,0.25))) {
+                memory=0;
+                route.clear();
+                setTarget(null);
+            }
+        } else {
+            // Do not let an unseen target keep the fish suspended indefinitely.
+            if (target!=null) setTarget(null);
             point=hidingSpot;
+            if (point==null) {
+                point=idleWaypoint();
+                speed=DRIFT_SPEED;
+            }
         }
+        steer(point,speed,stopDistance);
+    }
+
+    private Vec3 idleWaypoint() {
+        var center=getBoundingBox().getCenter();
+        if (horizontalCollision || verticalCollision || drift!=null && center.closerThan(drift,0.2)) drift=null;
+        if (idle>0 && idle%40==0) {
+            var next=blockPosition().relative(DIRECTIONS[random.nextInt(DIRECTIONS.length)]);
+            drift=level().hasChunkAt(next) && level().getBlockState(next).is(AcidContent.BLOCK.get())
+                ? Vec3.atCenterOf(next) : null;
+        }
+        return drift;
+    }
+
+    private void steer(Vec3 point,double speed,double stopDistance) {
         var v=getDeltaMovement().scale(0.75);
         if (point!=null) {
             var delta=point.subtract(getBoundingBox().getCenter());
-            v=v.lerp(delta.normalize().scale(0.125),0.65);
-            setYRot((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+            double distance=delta.length();
+            double desired=Math.min(speed,Math.max(0,distance-stopDistance)*0.35);
+            v=v.lerp(distance<1.0e-6 ? Vec3.ZERO : delta.scale(desired/distance),0.65);
+            if (delta.horizontalDistanceSqr()>0.01) {
+                float yaw=(float)Math.toDegrees(Math.atan2(-delta.x,delta.z));
+                setYRot(Mth.approachDegrees(getYRot(),yaw,20));
+            }
         }
         setDeltaMovement(v);
         move(MoverType.SELF,v);

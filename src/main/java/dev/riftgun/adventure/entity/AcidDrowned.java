@@ -123,10 +123,13 @@ public final class AcidDrowned extends AcidMobHooks.Guard {
 
     private final class Patrol extends Goal {
         private BlockPos destination;
+        private int nextPatrol;
         Patrol() { setFlags(EnumSet.of(Flag.MOVE)); }
 
         @Override public boolean canUse() {
-            if (getTarget()!=null || random.nextInt(reducedTickDelay(80))!=0) return false;
+            if (getTarget()!=null || tickCount<nextPatrol) return false;
+            // Bound retries even when a cramped room has no reachable waypoint.
+            nextPatrol=tickCount+20+random.nextInt(21);
             var origin=home==null ? blockPosition() : home;
             if (!origin.closerThan(blockPosition(),PATROL)) {
                 destination=origin;
@@ -134,7 +137,7 @@ public final class AcidDrowned extends AcidMobHooks.Guard {
             }
             for (int i=0;i<8;i++) {
                 var p=origin.offset(random.nextInt(2*PATROL+1)-PATROL,random.nextInt(3)-1,random.nextInt(2*PATROL+1)-PATROL);
-                if (!origin.closerThan(p,PATROL+0.1) || !level().hasChunkAt(p)) continue;
+                if (p.closerThan(blockPosition(),2) || !origin.closerThan(p,PATROL+0.1) || !level().hasChunkAt(p)) continue;
                 if (isSwimming() ? level().getFluidState(p).isEmpty() : !level().getBlockState(p.below()).isSolid()) continue;
                 destination=p;
                 return true;
@@ -143,7 +146,10 @@ public final class AcidDrowned extends AcidMobHooks.Guard {
         }
         @Override public void start() { navigation.moveTo(destination.getX()+0.5,destination.getY(),destination.getZ()+0.5,0.8); }
         @Override public boolean canContinueToUse() { return getTarget()==null && !navigation.isDone(); }
-        @Override public void stop() { navigation.stop(); }
+        @Override public void stop() {
+            navigation.stop();
+            nextPatrol=tickCount+10+random.nextInt(21);
+        }
     }
 
     private boolean inAcid() { return getFluidTypeHeight(AcidContent.TYPE.get())>0; }
@@ -151,10 +157,6 @@ public final class AcidDrowned extends AcidMobHooks.Guard {
     @Override protected SoundEvent getAmbientSound() { return inAcid()?SoundEvents.DROWNED_AMBIENT_WATER:super.getAmbientSound(); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return inAcid()?SoundEvents.DROWNED_HURT_WATER:super.getHurtSound(source); }
     @Override protected SoundEvent getDeathSound() { return inAcid()?SoundEvents.DROWNED_DEATH_WATER:super.getDeathSound(); }
-
-    @Override public boolean isVisuallySwimming() {
-        return isSwimming() && (isAggressive() || getDeltaMovement().lengthSqr()>0.0004);
-    }
 
     @Override public void updateSwimming() {
         //? if <1.21.11 {
