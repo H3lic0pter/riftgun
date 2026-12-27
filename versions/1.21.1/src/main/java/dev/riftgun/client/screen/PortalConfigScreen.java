@@ -1221,13 +1221,7 @@ public final class PortalConfigScreen extends Screen {
                 y = detailField(graphics, "screen.riftgun.name", entry.name(), x, y, textWidth);
                 y = detailField(graphics, "screen.riftgun.group", Component.translatable("screen.riftgun.player_group"),
                     x, y, textWidth);
-                String dimension = displayDimension(entry.dimension());
-                int dimensionY = y;
-                y = detailField(graphics, "screen.riftgun.dimension", dimension, x, y, textWidth);
-                if (mouseX >= x && mouseX < right - 6
-                    && mouseY >= dimensionY + 9 && mouseY < dimensionY + 23) {
-                    graphics.renderTooltip(font, Component.literal(dimension), mouseX, mouseY);
-                }
+                y = dimensionField(graphics, entry.dimension(), x, y, textWidth, mouseX, mouseY);
                 if (minecraft != null && minecraft.player != null
                     && !entry.dimension().equals(minecraft.player.level().dimension().location().toString())
                     && !hasCrossDimensionFuel()) {
@@ -1250,8 +1244,7 @@ public final class PortalConfigScreen extends Screen {
             String sourceGroup = external.sourceGroup().isBlank() ? external.source().displayName()
                 : external.source().displayName() + " - " + external.sourceGroup();
             y = detailField(graphics, "screen.riftgun.group", sourceGroup, x, y, textWidth);
-            String dimension = displayDimension(external.dimensionId());
-            y = detailField(graphics, "screen.riftgun.dimension", dimension, x, y, textWidth);
+            y = dimensionField(graphics, external.dimensionId(), x, y, textWidth, mouseX, mouseY);
             y = detailField(graphics, "screen.riftgun.coordinates",
                 String.format(Locale.ROOT, "%.1f  %.1f  %.1f", external.x(), external.y(), external.z()),
                 x, y, textWidth);
@@ -1272,13 +1265,7 @@ public final class PortalConfigScreen extends Screen {
             int textWidth = panelWidth - listWidth - 20;
             y = detailField(graphics, "screen.riftgun.name", destination.name(), x, y, textWidth);
             y = detailField(graphics, "screen.riftgun.group", groupName(destination.groupId()), x, y, textWidth);
-            String dimension = displayDimension(destination.dimension().location().toString());
-            int dimensionY = y;
-            y = detailField(graphics, "screen.riftgun.dimension", dimension, x, y, textWidth);
-            if (mouseX >= x && mouseX < right - 6
-                && mouseY >= dimensionY + 9 && mouseY < dimensionY + 23) {
-                graphics.renderTooltip(font, Component.literal(dimension), mouseX, mouseY);
-            }
+            y = dimensionField(graphics, destination.dimension().location().toString(), x, y, textWidth, mouseX, mouseY);
             if (minecraft != null && minecraft.player != null
                 && !minecraft.player.level().dimension().equals(destination.dimension())
                 && !hasCrossDimensionFuel()) {
@@ -1294,9 +1281,6 @@ public final class PortalConfigScreen extends Screen {
             if (destination.adventure()) {
                 String dimensionId = destination.dimension().location().toString();
                 var info = dev.riftgun.client.DimensionLabelState.adventure(dimensionId);
-                y = detailField(graphics, "screen.riftgun.dimension_id", dimensionId, x, y, textWidth);
-                y = detailField(graphics, "screen.riftgun.initial_region", Component.translatable("screen.riftgun.region",
-                    info.getInt("X"), info.getInt("Z"), info.getInt("Radius")).getString(), x, y, textWidth);
                 y = detailField(graphics, "screen.riftgun.exploration", Component.translatable(info.getBoolean("Explored")
                     ? "screen.riftgun.explored" : "screen.riftgun.unexplored").getString(), x, y, textWidth);
             } else if (session.page() == PortalConfigPage.NONE) {
@@ -1320,6 +1304,17 @@ public final class PortalConfigScreen extends Screen {
         graphics.disableScissor();
         renderScrollbar(graphics, right - 3, listTop, listBottom,
             detailScroll, detailContentHeight, viewport);
+    }
+
+    private int dimensionField(GuiGraphics graphics, String id, int x, int y, int width, int mouseX, int mouseY) {
+        String name = displayDimension(id);
+        if (name.isBlank()) name = id;
+        if (mouseX >= x && mouseX < x + width && mouseY >= listTop && mouseY < listBottom
+                && mouseY >= y + 9 && mouseY < y + 23) {
+            // Draw after the details pane releases its scissor, including at the right edge.
+            setTooltipForNextRenderPass(Component.literal(name));
+        }
+        return detailField(graphics, "screen.riftgun.dimension", name, x, y, width);
     }
 
     private int detailField(GuiGraphics graphics, String labelKey, String value, int x, int y, int width) {

@@ -126,7 +126,18 @@ for(const b of [lamp,beacon]){
   item(b,b+'_lit')
 }
 for(const name of signs){
-  mesh(name,{sign:name},[cube([0,0,15],[16,16,16],'sign',false,true)])
+  // Viewed from north, east is the left edge. Wrap each outer pixel strip over the rim.
+  mesh(name,{sign:name,back:steel},[{
+    from:[0,0,15],to:[16,16,16],
+    faces:{
+      north:{texture:'#sign',uv:[0,0,16,16]},
+      east:{texture:'#sign',uv:[0,0,1,16]},
+      south:{texture:'#back',uv:[0,0,16,16]},
+      west:{texture:'#sign',uv:[15,0,16,16]},
+      up:{texture:'#sign',uv:[16,0,0,1]},
+      down:{texture:'#sign',uv:[16,15,0,16]}
+    }
+  }])
   states(name,{variants:Object.fromEntries(directions.slice(0,4).map(d=>['facing='+d,part(name,d)]))})
   json(art+'models/item/'+name+'.json',{parent:'minecraft:item/generated',textures:{layer0:ref(name)}})
 }

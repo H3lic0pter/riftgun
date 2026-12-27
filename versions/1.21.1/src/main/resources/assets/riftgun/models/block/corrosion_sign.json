@@ -3,7 +3,8 @@
   "render_type": "minecraft:cutout_mipped",
   "textures": {
     "particle": "riftgun:block/corrosion_sign",
-    "sign": "riftgun:block/corrosion_sign"
+    "sign": "riftgun:block/corrosion_sign",
+    "back": "riftgun:block/steel_plate"
   },
   "elements": [
     {
@@ -32,12 +33,12 @@
           "uv": [
             0,
             0,
-            16,
+            1,
             16
           ]
         },
         "south": {
-          "texture": "#sign",
+          "texture": "#back",
           "uv": [
             0,
             0,
@@ -48,7 +49,7 @@
         "west": {
           "texture": "#sign",
           "uv": [
-            0,
+            15,
             0,
             16,
             16
@@ -57,18 +58,18 @@
         "up": {
           "texture": "#sign",
           "uv": [
-            0,
-            0,
             16,
-            16
+            0,
+            0,
+            1
           ]
         },
         "down": {
           "texture": "#sign",
           "uv": [
-            0,
-            0,
             16,
+            15,
+            0,
             16
           ]
         }

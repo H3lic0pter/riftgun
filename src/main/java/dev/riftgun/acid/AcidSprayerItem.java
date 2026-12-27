@@ -2,6 +2,7 @@ package dev.riftgun.acid;
 
 import dev.riftgun.fuel.PortalGunMode;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -30,9 +31,9 @@ public final class AcidSprayerItem extends Item {
     public static void tooltip(ItemStack stack, List<Component> lines, Component key) {
         int amount = SprayerFluids.amount(stack);
         lines.add(Component.translatable(PortalGunMode.bucketMode(stack)
-                ? "message.riftgun.sprayer.bucket" : "message.riftgun.sprayer.spray"));
-        lines.add(Component.translatable("tooltip.riftgun.sprayer.amount", amount, amount / SprayerFluids.SHOT));
-        lines.add(Component.translatable("tooltip.riftgun.sprayer.switch", key));
+                ? "message.riftgun.sprayer.bucket" : "message.riftgun.sprayer.spray").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.riftgun.sprayer.amount", amount).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.riftgun.sprayer.switch", key).withStyle(ChatFormatting.GRAY));
     }
 
     @Override public int getUseDuration(ItemStack stack, LivingEntity entity) { return 72000; }

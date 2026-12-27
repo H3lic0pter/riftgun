@@ -49,9 +49,6 @@ public final class AdventureNotes {
         AdventureDimensions.all().forEach((id, def) -> {
             if (player.server.getLevel(ResourceKey.create(Registries.DIMENSION, id)) == null) return;
             CompoundTag entry = new CompoundTag();
-            entry.putInt("X", def.centerX());
-            entry.putInt("Z", def.centerZ());
-            entry.putInt("Radius", def.searchRadius());
             entry.putString("Icon", def.icon().toString());
             entry.putBoolean("Explored", AdventureAccess.has(player, id, AdventureAccess.Scope.NAVIGATION));
             catalog.put(id.toString(), entry);
