@@ -1,8 +1,8 @@
 # 灼境 · Scorched World
 
-维度 ID 为 `riftgun:scorched_world`。适用于 NeoForge 1.21.1 和 26.1.2。维度导航和随机落点沿用现有规则。
+维度 ID 为 `riftgun:scorched_world`。适用于 NeoForge 1.21.1 和 26.1.2。入口、原点与建筑编辑见[灼境集成与装修约定](scorched-integration.md)。
 
-**当前开发仅针对 1.21.1。** 见[开发交接](scorched/handoff-1.21.1.md)，包含功能基线、复验命令、隧道样本和已知限制。
+**完整文明功能以 1.21.1 为准。** 见[开发交接](scorched/handoff-1.21.1.md)，包含功能基线、复验命令、隧道样本和已知限制。
 
 ## 设计目标与实现状态
 

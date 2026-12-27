@@ -18,7 +18,7 @@ import static dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.*;
 
 final class Showcase {
     private static final String KEY="riftgun:showcase";
-    private static final BlockPos SIZE=new BlockPos(45,9,35);
+    static final BlockPos SIZE=new BlockPos(45,9,35);
     private static final BlockPos ANCHOR=new BlockPos(22,0,17);
     private static BlockPos offset(int index) {
         return new BlockPos(index%4*12-18,0,index/4*12-1-12);
@@ -57,7 +57,7 @@ final class Showcase {
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG,saved);
     }
 
-    private static long fingerprint(ServerLevel level,BuildSelection a) {
+    static long fingerprint(ServerLevel level,BuildSelection a) {
         long hash=1;
         for(var pos:BlockPos.betweenClosed(a.min(),a.max())) {
             var state=level.getBlockState(pos);
@@ -72,6 +72,18 @@ final class Showcase {
         var s=ScorchedPieces.size(id);
         var min=center.offset(-s.getX()/2,0,-s.getZ()/2);
         return BuildSelection.create(level,PREFIX+id,min,min.offset(s).offset(-1,-1,-1),center);
+    }
+
+    static void saved(ServerPlayer p,BuildSelection area,long hash) {
+        var saved=Nbt.getCompound(p.getPersistentData(),Player.PERSISTED_NBT_TAG);
+        var data=Nbt.getCompound(saved,KEY);
+        String id=ScorchedLibrary.type(area.name());
+        int index=CITY.indexOf(id);
+        if(index<0 || !area.dimension().equals(Nbt.getString(data,"dimension"))
+                || !area.anchor().equals(BlockPos.of(Nbt.getLong(data,"origin")).offset(offset(index)))) return;
+        data.putLong(id,hash);
+        saved.put(KEY,data);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG,saved);
     }
 
     static List<BuildSelection> parts(ServerPlayer p,ServerLevel level,boolean here) {

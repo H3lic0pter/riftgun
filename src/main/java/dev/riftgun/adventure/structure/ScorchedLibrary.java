@@ -144,7 +144,8 @@ public final class ScorchedLibrary {
     static void validate(String key,BuildTemplate t) {
         String id=type(key);
         var size=size(id);
-        if (!key.matches("scorched/[a-z_]+(?:/(?:thriving|declining|abandoned|dead))?(?:/(?:building/)?[0-9]+)?")
+        if ((!CITY.contains(id) && !key.equals(PREFIX+id) && (id.equals("outpost") || !key.matches("scorched/[a-z_]+/[0-9]+")))
+                || !key.matches("scorched/[a-z_]+(?:/(?:thriving|declining|abandoned|dead))?(?:/(?:building/)?[0-9]+)?")
                 || !size.equals(t.size()) || !t.anchor().equals(new BlockPos(size.getX()/2,id.equals("sealed_reservoir")?11:
                     id.equals("stone_passage")||id.equals("settlement_mine")?2:0,size.getZ()/2)))
             throw new IllegalArgumentException("检查模板名称、中心锚点及尺寸 "+size.toShortString());
@@ -177,7 +178,34 @@ public final class ScorchedLibrary {
         }
     }
 
+    /** Only replace the room. The stair column must keep its terrain-dependent height. */
+    public static void applyDig(WorldGenLevel level,BlockPos origin,net.minecraft.world.level.levelgen.structure.BoundingBox bounds,
+                                BuildTemplate t,long seed,int r) {
+        boolean reservoir=t.anchor().getY()==11;
+        for(int x=1-r;x<r;x++) for(int z=1-r;z<r;z++) {
+            var base=origin.offset(x,0,z);
+            if (!bounds.isInside(base) || (!reservoir && Math.max(Math.abs(x),Math.abs(z-r+3))<=2)) continue;
+            int top=reservoir ? domeHeight(x,z) : t.size().getY()-1;
+            for(int y=1;y<top;y++)
+                level.setBlock(base.above(y),Blocks.CAVE_AIR.defaultBlockState(),PlatformPlan.FLAGS);
+        }
+        var plan=new PlatformPlan(origin,Rotation.NONE,seed,false,false);
+        for(var cell:t.cells()) {
+            var d=cell.offset();
+            if (reservoir) {
+                if (d.getY()<0 || d.getY()>=domeHeight(d.getX(),d.getZ())) continue;
+            } else if (Math.max(Math.abs(d.getX()),Math.abs(d.getZ()-r+3))<=2) continue;
+            var at=origin.offset(d);
+            if(bounds.isInside(at)) plan.placeCell(level,at,cell);
+        }
+    }
+
+    private static int domeHeight(int x,int z) {
+        return dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.domeHeight(x,z);
+    }
+
     public static void placeCell(WorldGenLevel level,BlockPos pos,Rotation rotation,BuildTemplate.Cell cell,long seed) {
-        new PlatformPlan(pos,rotation,seed,false,false).placeCell(level,pos,cell);
+        if (cell.data()==null) level.setBlock(pos,cell.state().rotate(rotation),PlatformPlan.FLAGS);
+        else new PlatformPlan(pos,rotation,seed,false,false).placeCell(level,pos,cell);
     }
 }

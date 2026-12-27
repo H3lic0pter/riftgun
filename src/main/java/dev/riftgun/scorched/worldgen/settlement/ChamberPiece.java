@@ -19,7 +19,7 @@ public final class ChamberPiece extends StructurePiece {
     private final ChamberPlan plan;
     private final int surface;
 
-    ChamberPiece(BlockPos origin, ChamberPlan plan, int surface) {
+    public ChamberPiece(BlockPos origin, ChamberPlan plan, int surface) {
         super(SettlementStructure.PIECE, 0, new BoundingBox(
             origin.getX() - plan.radius, origin.getY() - FOUNDATION, origin.getZ() - plan.radius,
             origin.getX() + plan.radius, origin.getY() + plan.height + 1, origin.getZ() + plan.radius));
@@ -78,6 +78,10 @@ public final class ChamberPiece extends StructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
                             RandomSource random, BoundingBox bounds, ChunkPos chunk, BlockPos reference) {
         if (!level.getLevel().dimension().equals(ScorchedWorld.KEY)) return;
+        generate(level,bounds,false);
+    }
+
+    public void generate(WorldGenLevel level,BoundingBox bounds,boolean preview) {
         BlockPos origin = origin();
         var garden = new ChamberGarden(plan, origin.getY());
         var cursor = new BlockPos.MutableBlockPos();
@@ -94,8 +98,12 @@ public final class ChamberPiece extends StructurePiece {
                 }
                 if (column == null) continue;
                 int floor = base + column.floor();
-                int roof = Math.min(base + column.roof(), level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 16);
+                int roof = preview ? base + column.roof() : Math.min(base + column.roof(), level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 16);
                 if (roof - floor < 5) continue;
+                if (preview) {
+                    for (int y=base-1;y<=floor;y++) level.setBlock(cursor.set(x,y,z),Blocks.STONE.defaultBlockState(),2);
+                    level.setBlock(cursor.set(x,roof,z),Blocks.STONE.defaultBlockState(),2);
+                }
                 for (int y = floor + 1; y < roof; y++) {
                     level.setBlock(cursor.set(x, y, z), Blocks.CAVE_AIR.defaultBlockState(), 2);
                 }

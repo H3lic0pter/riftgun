@@ -117,6 +117,10 @@ public final class BuildCommands {
     private static <B extends ArgumentBuilder<CommandSourceStack,B>> B spawn(B node,int flags,boolean at) {
         node.executes(c->run(c,p->BuildJobs.spawn(p,name(c),at ? BlockPosArgument.getBlockPos(c,"pos") : null,
             (flags&PREVIEW)!=0,(flags&BUILTIN)!=0,(flags&FORCE)!=0)));
+        node.then(literal("seed").then(argument("seed",com.mojang.brigadier.arguments.LongArgumentType.longArg())
+            .executes(c->run(c,p->BuildJobs.spawn(p,name(c),at ? BlockPosArgument.getBlockPos(c,"pos") : null,
+                (flags&PREVIEW)!=0,(flags&BUILTIN)!=0,(flags&FORCE)!=0,
+                com.mojang.brigadier.arguments.LongArgumentType.getLong(c,"seed"))))));
         if (!at) node.then(spawn(argument("pos",BlockPosArgument.blockPos()),flags,true));
         if ((flags&PREVIEW)==0) node.then(spawn(literal("preview"),flags|PREVIEW,at));
         if ((flags&BUILTIN)==0) node.then(spawn(literal("builtin"),flags|BUILTIN,at));
@@ -127,6 +131,7 @@ public final class BuildCommands {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
         var debug=literal("debug").requires(s->net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(s.permissions()) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
         debug.then(dev.riftgun.adventure.AdventureCommands.tree());
+        debug.then(literal("spawn").then(dev.riftgun.adventure.structure.CityPreview.command()));
         debug.then(literal("status").executes(c->run(c,p->BuildJobs.control(p,false))));
         debug.then(literal("cancel").executes(c->run(c,p->BuildJobs.control(p,true))));
         debug.then(literal("clear").then(literal("force").executes(c->run(c,BuildJobs::clear))));

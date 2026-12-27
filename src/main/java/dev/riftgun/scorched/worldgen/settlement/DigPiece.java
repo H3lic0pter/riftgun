@@ -87,5 +87,10 @@ public final class DigPiece extends StructurePiece {
             for(int z=Math.max(bounds.minZ(),boundingBox.minZ());z<=Math.min(bounds.maxZ(),boundingBox.maxZ());z++)
                 if(kind>=5) ruins.tunnel(x,z,route);
                 else ruins.column(x-origin().getX(),z-origin().getZ());
+        if (kind>=0 && kind<=4) {
+            var id=ScorchedPieces.DIG.get(kind);
+            var custom=dev.riftgun.adventure.structure.ScorchedLibrary.pick(id,"default",seed);
+            if (custom!=null) dev.riftgun.adventure.structure.ScorchedLibrary.applyDig(level,origin(),bounds,custom.template(),seed,radius);
+        }
     }
 }

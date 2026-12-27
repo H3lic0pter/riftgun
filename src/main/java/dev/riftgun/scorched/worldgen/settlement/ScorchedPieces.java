@@ -29,6 +29,8 @@ public final class ScorchedPieces {
         blocks.put(pos,new BuildTemplate.Cell(pos,blocks.get(pos).state(),data));
     }
 
+    public static int domeHeight(int x,int z) { return Ruins.ceiling(x,z); }
+
     public static BlockPos size(String id) {
         if (id.equals("outpost")) return new BlockPos(19,8,19);
         if (id.equals("shop") || id.equals("stall")) return new BlockPos(5,8,5);

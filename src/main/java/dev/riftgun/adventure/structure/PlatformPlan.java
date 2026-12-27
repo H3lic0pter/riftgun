@@ -164,7 +164,11 @@ final class PlatformPlan {
             //? if <1.21.11 {
             else container.setLootTable(ResourceKey.create(Registries.LOOT_TABLE,ResourceLocation.parse(loot)),seed ^ p.asLong());
             //?} else {
-            /*else container.setLootTable(ResourceKey.create(Registries.LOOT_TABLE,Identifier.parse(loot)),seed ^ p.asLong());
+            /*else {
+                if (loot.startsWith(ScorchedLibrary.LOOT) && !loot.equals(ScorchedLibrary.LOOT+"outpost"))
+                    loot="minecraft:chests/village/village_mason";
+                container.setLootTable(ResourceKey.create(Registries.LOOT_TABLE,Identifier.parse(loot)),seed ^ p.asLong());
+            }
             *///?}
         }
         be.setChanged();

@@ -32,6 +32,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class ScorchedScenario {
     static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
+        dev.riftgun.adventure.structure.EditorChecks.run();
         var landing = new BlockPos(0,81,0);
         level.getChunk(0,0);
         check(level.getBiome(landing).unwrapKey().orElseThrow().toString().contains("riftgun:scorched_desert"),"Origin biome");

@@ -90,7 +90,7 @@ final class StoneCity {
 
     void build(int surface) {
         int r = city.ring, w = city.half;
-        var debris=RuinDamage.street(p);
+        var debris=p.details().debris();
         for (int x = bounds.minX()-origin.getX(); x <= bounds.maxX()-origin.getX(); x++) {
             for (int z = bounds.minZ()-origin.getZ(); z <= bounds.maxZ()-origin.getZ(); z++) {
                 int a = Math.abs(x), b = Math.abs(z);
@@ -160,13 +160,14 @@ final class StoneCity {
         }
         new PoolMarket(this).build();
         if (city.occupied) put(3,1,-p.pool-2,BELL);
-        var cabinets=CabinetPlan.of(p);
+        var cabinets=p.details().cabinets();
         for (var site : city.plots) {
             if (!bounds.intersects(origin.getX()+site.x()-7,origin.getZ()+site.z()-7,
                     origin.getX()+site.x()+7,origin.getZ()+site.z()+7)) continue;
             building(site,cabinets.vaults().contains(site));
-            furnish(site);
-            salvage(site,cabinets);
+            var custom=Decorations.plot(this,site,cabinets.vaults().contains(site));
+            if (custom==null) furnish(site);
+            salvage(site,cabinets,custom==null?null:custom.apply(site));
         }
         if (city.occupied) {
             int y=city.deck;
@@ -203,7 +204,7 @@ final class StoneCity {
             .setValue(BlockStateProperties.UP,false));
     }
 
-    private void spawn(int x, int y, int z, int kind) {
+    void spawn(int x, int y, int z, int kind) {
         if (sample!=null) return;
         var pos=origin.offset(x,y,z);
         if (!bounds.isInside(pos) || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) return;
@@ -223,7 +224,7 @@ final class StoneCity {
         level.addFreshEntity(mob);
     }
 
-    private void salvage(CityPlan.Plot site,CabinetPlan cabinets) {
+    private void salvage(CityPlan.Plot site,CabinetPlan cabinets,BlockPos reward) {
         int y=city.roadHeight(site.z())+1;
         if (!city.occupied && site.use()==CityPlan.Use.HOUSE) {
             if (p.state==ChamberPlan.State.ABANDONED) {
@@ -245,6 +246,11 @@ final class StoneCity {
             put(site.x(),y-1,site.z(),vault ? EXPOSED_CUT_COPPER : CHISELED_STONE_BRICKS);
         int depth=site.use()==CityPlan.Use.WATER ? 4 : 2;
         int x=site.x(1,depth),z=site.z(1,depth);
+        if (reward!=null) {
+            x=reward.getX();
+            y=reward.getY();
+            z=reward.getZ();
+        }
         if (!city.occupied) {
             // Clear left-over rubble, including unsupported stones above the cabinet.
             for (int k=1;k<=2;k++) put(x,y+k,z,CAVE_AIR);
@@ -254,7 +260,8 @@ final class StoneCity {
         if (vault) {
             table=site.equals(cabinets.vaults().getFirst()) ? "vault_"+p.size.name().toLowerCase(java.util.Locale.ROOT) : "vault";
             int sx=site.x(-1,3),sz=site.z(-1,3);
-            put(sx,y,sz,SPAWNER);
+            if (sx==x && sz==z) sx=site.x(1,3);
+            put(sx,city.roadHeight(site.z())+1,sz,SPAWNER);
             if (bounds.isInside(cursor) && level.getBlockEntity(cursor.immutable()) instanceof
                     net.minecraft.world.level.block.entity.SpawnerBlockEntity cage) {
                 double roll=p.sample(sx,sz,184);
@@ -262,8 +269,10 @@ final class StoneCity {
                     roll<.90 ? EntityType.SPIDER : EntityType.ZOMBIE,net.minecraft.util.RandomSource.create(p.seed^cursor.asLong()));
             }
         }
-        put(x,y,z,CityContent.cabinet(vault));
-        if (bounds.isInside(cursor)) Ruins.stock(level,cursor.immutable(),table,p.seed);
+        var pos=origin.offset(x,y,z);
+        if (!bounds.isInside(pos)) return;
+        if (reward==null) put(x,y,z,CityContent.cabinet(vault));
+        Ruins.stock(level,pos,table,p.seed);
     }
 
     void furnish(CityPlan.Plot s) {

@@ -113,6 +113,9 @@ public final class BuildJobs {
         if (!a.name().startsWith("scorched/") || (!a.name().equals(ScorchedLibrary.SHOW)
                 && !dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(ScorchedLibrary.type(a.name()))))
             throw new IllegalArgumentException("只允许清理单栋样板或展示区");
+        var expected=a.name().equals(ScorchedLibrary.SHOW) ? Showcase.SIZE :
+            dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.size(ScorchedLibrary.type(a.name()));
+        if(!a.size().equals(expected)) throw new IllegalArgumentException("不能清理扩展后的选区");
         enqueue(new Job(p) {
             { area=a; }
             @Override boolean advance(long until) {
@@ -136,8 +139,12 @@ public final class BuildJobs {
     }
 
     public static void spawn(ServerPlayer p,String name,BlockPos position,boolean preview,boolean builtin,boolean force) {
+        spawn(p,name,position,preview,builtin,force,null);
+    }
+
+    public static void spawn(ServerPlayer p,String name,BlockPos position,boolean preview,boolean builtin,boolean force,Long requestedSeed) {
         available(p);
-        QUEUE.add(new Spawn(p,name,position,preview,builtin,force));
+        QUEUE.add(new Spawn(p,name,position,preview,builtin,force,requestedSeed));
         p.sendSystemMessage(Component.literal("正在读取 "+name+" …"));
     }
 
@@ -146,22 +153,23 @@ public final class BuildJobs {
         final BlockPos position;
         final String name;
         final boolean preview, force, draft;
+        boolean cleared;
         final Rotation rotation;
         final long seed;
         BuildTemplate template;
         PlatformPlan plan;
         boolean checked;
 
-        Spawn(ServerPlayer player,String name,BlockPos position,boolean preview,boolean builtin,boolean force) {
+        Spawn(ServerPlayer player,String name,BlockPos position,boolean preview,boolean builtin,boolean force,Long requestedSeed) {
             super(player);
             this.name=name;
             this.position=position;
             this.preview=preview;
             this.force=force;
             //? if <1.21.11 {
-            seed=level.random.nextLong();
+            seed=requestedSeed!=null ? requestedSeed : level.random.nextLong();
             //?} else {
-            /*seed=level.getRandom().nextLong();
+            /*seed=requestedSeed!=null ? requestedSeed : level.getRandom().nextLong();
             *///?}
             rotation=preview && !name.startsWith("scorched/") ? PlatformPlan.rotation(seed) : Rotation.NONE;
             var server=level.getServer();
@@ -236,6 +244,19 @@ public final class BuildJobs {
                 checked=true;
                 cursor=0;
             }
+            if (force && !cleared && name.startsWith("scorched/")) {
+                while (cursor<volume && budget-->0 && System.nanoTime()<until) {
+                    var pos=nextPosition(size);
+                    if (level.getBlockState(pos).isAir()) continue;
+                    var be=level.getBlockEntity(pos);
+                    if (be instanceof RandomizableContainerBlockEntity c) c.setLootTable(null);
+                    if (be instanceof net.minecraft.world.Clearable c) c.clearContent();
+                    level.setBlock(pos,Blocks.AIR.defaultBlockState(),PlatformPlan.FLAGS);
+                }
+                if (cursor<volume) return false;
+                cleared=true;
+                cursor=0;
+            }
             while (cursor<template.cells().size() && budget-->0 && System.nanoTime()<until) {
                 var cell=template.cells().get(cursor++);
                 var pos=plan.world(cell.offset());
@@ -260,7 +281,7 @@ public final class BuildJobs {
                 if (name.equals(ScorchedLibrary.SHOW)) Showcase.remember(player,level,area);
             }
             player.sendSystemMessage(Component.literal((preview?"预览":"编辑")+" · "+name+
-                (name.equals(LabyrinthPlan.ID)?" · seed "+seed:(draft?"（存档）":"（内置）"))+
+                ((name.equals(LabyrinthPlan.ID) || name.startsWith("scorched/"))?" · seed "+seed:(draft?"（存档）":"（内置）"))+
                 " · 锚点 "+area.anchor().toShortString()+" · "+area.min().toShortString()+" 至 "+area.max().toShortString()));
             return true;
         }
@@ -303,6 +324,7 @@ public final class BuildJobs {
         final Path path;
         final List<BuildTemplate.Cell> cells=new ArrayList<>();
         CompletableFuture<Void> write;
+        long initialHash;
 
         Export(ServerPlayer player,BuildSelection selection) {
             super(player);
@@ -316,6 +338,7 @@ public final class BuildJobs {
                 write.join();
                 if(area.name().startsWith("scorched/"))
                     ScorchedLibrary.saved(area.name(),new BuildTemplate(area.size(),area.anchor().subtract(area.min()),List.copyOf(cells)));
+                if (area.name().startsWith("scorched/")) Showcase.saved(player,area,initialHash);
                 BuildCommands.invalidateNames();
                 if (!area.name().startsWith("scorched/")) area.remember(player);
                 player.sendSystemMessage(Component.literal("已导出 "+area.size().toShortString()+" · "+cells.size()+
@@ -324,6 +347,8 @@ public final class BuildJobs {
             }
             var size=area.size();
             int volume=BuildTemplate.volume(size);
+            if(cursor==0 && area.name().startsWith("scorched/") && volume<=7*9*7)
+                initialHash=Showcase.fingerprint(level,area);
             int budget=MAX_STEPS;
             while (cursor<volume && budget-->0 && System.nanoTime()<until) {
                 var p=nextPosition(size);

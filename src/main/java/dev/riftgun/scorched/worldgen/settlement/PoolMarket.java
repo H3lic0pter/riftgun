@@ -49,6 +49,7 @@ final class PoolMarket {
         var ruin=p.city.occupied ? null : new RuinDamage(p,shop.x(),shop.z(),shop.half(),shop.depth(),true,false);
         for(int u=-shop.half();u<=shop.half();u++)
             for(int v=0;v<=shop.depth();v++) stall(shop,u,v,base,ruin);
+        if (city.sample==null) Decorations.shop(city,shop,base,ruin);
     }
 
     private void approach(CityPlan.Shop shop,int[] ground) {

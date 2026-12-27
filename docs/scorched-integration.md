@@ -13,3 +13,54 @@
 ## 性能与安全
 
 按区块自然生成，不同步载入相邻区块。限制布局缓存与模板解析次数。编辑分批执行，提供状态、取消和限定范围清理，覆盖已有方块需 force，整城无撤销。仅创造模式管理员可用。
+
+## 实际装修流程
+
+在创造模式、具有管理员权限的测试存档中，飞到空旷处。默认向前生成，脚下高度是样板锚点高度。先执行第一条，改完内饰再从后两条里选一条。
+
+```mcfunction
+/riftgun debug spawn scorched/showcase seed 12345
+/riftgun debug export here
+/riftgun debug export showcase
+```
+
+展示区为 45×9×35，共 4 列 3 排。站进目标建筑执行 `export here` 可保存单栋。批量导出只处理本次展示区里改过的样板。默认只替换室内，清空家具的位置也会生效。要改外墙、地板、屋顶，使用 `export here building` 或 `export showcase building`。展示区告示牌和间隔不导出。房屋朝南，生成时随地块旋转，小摊位会裁剪到实际占地。不要扩大固定规格的样板。
+
+| 样板 | 用途 |
+| --- | --- |
+| house、narrow_house | 普通民居、窄民居 |
+| farm、store、mason、forge | 农场、仓库、石匠铺、锻造铺 |
+| market、water、mine、shrine | 市场、水务所、矿务所、神龛 |
+| shop、stall | 池边店铺、摊位 |
+| outpost | 原点勘探站，须保留一个补给柜及中心可遮阳落点 |
+| survey_camp、refuge、unfinished、crypt | 勘探营地、避难所、未完工遗迹、墓室，楼梯井保留 |
+| sealed_reservoir | 蓄水洞穴，保留地下水及洞壳 |
+| stone_passage、settlement_mine | 直线测试样段，实际线路、坡度与接缝由生成器决定，不读取样段覆盖 |
+
+### 单栋与变体
+
+```mcfunction
+/riftgun debug spawn scorched/house builtin
+/riftgun debug export scorched/house/02
+/riftgun debug spawn scorched/house/02 preview
+/riftgun debug spawn scorched/outpost
+/riftgun debug export scorched/outpost
+```
+
+在对应样板生成后再编辑和导出。生成命令可接锚点坐标、`builtin`、`preview`、`force`，固定种子用结尾的 `seed 12345`。builtin 忽略存档草稿。preview 用于检查放置和战利品，不更新编辑选区。整城预览用于检查居民、破损及奖励分配。瞄准容器使用 `/riftgun debug loot scorched/household` 或 `/riftgun debug loot scorched/outpost` 设置战利品，`/riftgun debug loot clear` 清除。城内每栋最多标记一处，不会额外增加奖励柜数量。
+
+默认民居文件为 `scorched/house/01.nbt`，完整建筑为 `scorched/house/building/01.nbt`。同一编号完整建筑优先。状态专用文件如 `scorched/house/dead/02.nbt` 优先于通用组。未提供模板时回退程序生成。导出成功后在当前世界立即可用，手动替换文件后执行 `/reload`。仅影响之后生成的区块，已有建筑不重建。建议在新测试世界检查自然生成，避免跨区块新旧模板混搭。
+
+存档目录为 `generated/riftgun/structures/scorched/`。定稿后按相对路径放入 `src/main/resources/data/riftgun/structure/scorched/`。含版本独有方块的模板放在对应版本的资源目录。不要把整个测试存档提交到仓库。
+
+### 整城预览
+
+```mcfunction
+/riftgun debug spawn scorched/city medium thriving ring 12345
+/riftgun debug status
+/riftgun debug cancel
+```
+
+规模可选 small、medium、large。状态可选 thriving、declining、abandoned、dead。布局可选 ring、canyon、terraces、pillars、twin。预览在玩家上方分批生成，范围必须已加载，包含实际居民和奖励。建议在空白世界先用 small 测试。整城不支持导出和撤销。
+
+`/riftgun debug bounds` 切换选区显示。`/riftgun debug clear force` 只清除当前固定尺寸的城内单栋或展示区。强制覆盖会清空目标区域，取消任务只停止后续操作。

@@ -22,10 +22,18 @@ public final class ChamberPlan {
     private final double angle;
     public final CityPlan city;
 
+    // Share derived data across chunk workers, without charging unbuilt network candidates.
+    record Details(CabinetPlan cabinets, java.util.Set<RuinDamage.Point> debris) {}
+    private Details details;
+    synchronized Details details() {
+        if (details==null) details=new Details(CabinetPlan.of(this),java.util.Set.copyOf(RuinDamage.street(this)));
+        return details;
+    }
+
     public ChamberPlan(long seed) { this(seed,null,null,null); }
 
     // Only the editor supplies overrides. Consume the normal random draws in either case.
-    ChamberPlan(long seed,Size forcedSize,State forcedState,CityPlan.Layout forcedLayout) {
+    public ChamberPlan(long seed,Size forcedSize,State forcedState,CityPlan.Layout forcedLayout) {
         this.seed = seed;
         Random rng = new Random(seed);
         int roll = rng.nextInt(100);
