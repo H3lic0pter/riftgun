@@ -24,9 +24,7 @@ final class DimensionTreasureTooltip {
             lines.add(Component.translatable("tooltip.riftgun.acid_core").withStyle(ChatFormatting.GRAY));
             if (expanded) {
                 detail(lines, "tooltip.riftgun.acid_core.health");
-                detail(lines, "tooltip.riftgun.acid_core.healing");
                 detail(lines, "tooltip.riftgun.acid_core.swimming");
-                detail(lines, "tooltip.riftgun.acid_core.air");
             }
         } else {
             return false;
