@@ -17,6 +17,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class CityContent {
+    public static Block cabinet(boolean vault) {
+        return vault ? COPPER_CABINET.get() : CABINET.get();
+    }
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK,"riftgun");
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM,"riftgun");
     private static final DeferredRegister<PoiType> POIS = DeferredRegister.create(Registries.POINT_OF_INTEREST_TYPE,"riftgun");

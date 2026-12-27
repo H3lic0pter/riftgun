@@ -255,7 +255,7 @@ final class StoneCity {
                     roll<.90 ? EntityType.SPIDER : EntityType.ZOMBIE,net.minecraft.util.RandomSource.create(p.seed^cursor.asLong()));
             }
         }
-        put(x,y,z,vault ? CityContent.COPPER_CABINET.get() : CityContent.CABINET.get());
+        put(x,y,z,CityContent.cabinet(vault));
         if (bounds.isInside(cursor)) Ruins.stock(level,cursor.immutable(),table,p.seed);
     }
 
