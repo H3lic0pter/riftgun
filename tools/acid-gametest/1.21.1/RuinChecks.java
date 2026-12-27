@@ -142,14 +142,12 @@ public final class RuinChecks {
                 world.getChunkAt(at);
                 if(world.getBlockEntity(at) instanceof BarrelBlockEntity cabinet) {
                     check(cabinet.getLootTable()!=null,"Unstocked cabinet "+at);
-                    if(state==ChamberPlan.State.DEAD) {
-                        var marker=cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())
-                            ? Blocks.CUT_COPPER : Blocks.CHISELED_STONE_BRICKS;
-                        check(world.getBlockState(origin.offset(plot.x(),y-1,plot.z())).is(marker),"Missing threshold");
-                        for(int v=-1;v<=depth;v++) {
-                            var step=origin.offset(plot.x(0,v),y,plot.z(0,v));
-                            check(world.isEmptyBlock(step) && world.isEmptyBlock(step.above()),"Blocked cabinet path "+step);
-                        }
+                    var marker=cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())
+                        ? Blocks.EXPOSED_CUT_COPPER : Blocks.CHISELED_STONE_BRICKS;
+                    check(world.getBlockState(origin.offset(plot.x(),y-1,plot.z())).is(marker),"Missing threshold");
+                    for(int v=-1;v<=depth;v++) {
+                        var step=origin.offset(plot.x(0,v),y,plot.z(0,v));
+                        check((world.isEmptyBlock(step) || world.getBlockState(step).is(Blocks.MOSS_CARPET)) && world.isEmptyBlock(step.above()),"Blocked cabinet path "+step);
                     }
                     if(cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())) vaults++;
                     else cabinets++;

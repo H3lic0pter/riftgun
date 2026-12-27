@@ -46,8 +46,9 @@ final class PoolMarket {
     private void buildShop(CityPlan.Shop shop,int base) {
         int x=city.origin.getX()+shop.x(),z=city.origin.getZ()+shop.z();
         if(!city.bounds.intersects(x-4,z-4,x+4,z+4)) return;
+        var ruin=p.city.occupied ? null : new RuinDamage(p,shop.x(),shop.z(),shop.half(),shop.depth(),true,false);
         for(int u=-shop.half();u<=shop.half();u++)
-            for(int v=0;v<=shop.depth();v++) stall(shop,u,v,base);
+            for(int v=0;v<=shop.depth();v++) stall(shop,u,v,base,ruin);
     }
 
     private void approach(CityPlan.Shop shop,int[] ground) {
@@ -76,7 +77,7 @@ final class PoolMarket {
         else if(n%2==0) city.put(x,0,z,p.city.occupied ? city.trim : MOSSY_STONE_BRICKS);
     }
 
-    private void stall(CityPlan.Shop s,int u,int v,int base) {
+    private void stall(CityPlan.Shop s,int u,int v,int base,RuinDamage ruin) {
         int x=s.x(u,v), z=s.z(u,v);
         if(!city.bounds.isInside(city.origin.offset(x,0,z))) return;
         boolean side=Math.abs(u)==s.half(), end=v==s.depth();
@@ -85,8 +86,8 @@ final class PoolMarket {
         boolean active=p.city.occupied && (!p.city.declining || s.use()==CityPlan.Use.MINE);
         double wear=p.sample(x,z,850);
         city.pave(x,base,z,h+2);
-        if(!p.city.occupied && wear<(dead?.54:.15)) {
-            if(dead ? side && v>0 && wear<.05 : wear<.10) city.put(x,base+1,z,COBBLESTONE);
+        if(ruin!=null && ruin.column(u,v)>=0) {
+            city.rubble(x,base,z,ruin.column(u,v));
             return;
         }
         Block brick=active ? city.stone : dead ? CRACKED_STONE_BRICKS : MOSSY_STONE_BRICKS;
