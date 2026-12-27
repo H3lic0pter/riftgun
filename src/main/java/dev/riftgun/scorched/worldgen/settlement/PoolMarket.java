@@ -127,7 +127,7 @@ final class PoolMarket {
                 .setValue(BlockStateProperties.BERRIES,true));
         if(!side && v==s.depth()/2) {
             city.put(x,base+1,z,u==0 ? switch(s.use()) {
-                case STORE -> CityContent.CABINET.get();
+                case STORE -> CHISELED_STONE_BRICKS;
                 case FARM -> CityContent.FARM.get();
                 case MASON -> STONECUTTER;
                 case MINE -> CityContent.SORTER.get();

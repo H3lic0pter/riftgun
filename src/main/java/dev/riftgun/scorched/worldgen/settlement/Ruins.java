@@ -6,9 +6,6 @@ import dev.riftgun.scorched.fluid.GlowJuice;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BedBlock;
@@ -59,11 +56,17 @@ final class Ruins {
         return rank<=4+Math.floorMod(seed,6);
     }
 
-    static void coins(Container cabinet,Random rng,int chance,int min,int max) {
-        //? if <1.21.11 {
-        if (cabinet.getItem(0).isEmpty() && rng.nextInt(100)<chance)
-            cabinet.setItem(0,new ItemStack(CityContent.COIN.get(),rng.nextInt(min,max+1)));
-        //?}
+    static void stock(WorldGenLevel level,BlockPos at,String name,long seed) {
+        if (level.getBlockEntity(at) instanceof net.minecraft.world.RandomizableContainer cabinet) {
+            var id=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("riftgun","chests/scorched/"+name);
+            cabinet.setLootTable(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.LOOT_TABLE,id),seed^at.asLong());
+        }
+    }
+
+    private void cabinet(String name) {
+        put(1,CityContent.CABINET.get());
+        stock(level,pos.immutable(),name,seed);
     }
 
     private void reservoir(int x,int z,Random rng) {
@@ -132,27 +135,16 @@ final class Ruins {
                     put(1,a==7 ? CHISELED_STONE_BRICKS : STONE_BRICKS);
                     put(2,STONE_BRICK_SLAB);
                 }
-                if(a==9 && z%4==0 && rng.nextBoolean()) {
-                    put(1,CityContent.CABINET.get());
-                    if(level.getBlockEntity(pos.immutable()) instanceof Container chest && chest.isEmpty()) {
-                        int roll=rng.nextInt(100);
-                        var item=roll==0 ? Items.DIAMOND : roll<6 ? Items.GOLD_INGOT : roll<12 ? Items.IRON_HELMET :
-                            roll<35 ? Items.IRON_INGOT : roll<65 ? Items.COPPER_INGOT : Items.IRON_NUGGET;
-                        chest.setItem(3,new ItemStack(item));
-                        chest.setItem(12,new ItemStack(Items.GLOW_BERRIES,1+rng.nextInt(7)));
-                        coins(chest,rng,45,2,8);
-                    }
+                if(a==9 && (z==-8 || z==8)) {
+                    int index=(x<0 ? 0 : 1)+(z<0 ? 0 : 2);
+                    if(index<2+Math.floorMod(seed,3)) cabinet(index==0 ? "crypt_cache" : "crypt");
                 }
             } else if(kind==1 && activeCamp(seed)) {
                 camp(x,z);
             } else if(kind<=2) {
                 if(x==-3 && (z==-2 || z==-1)) put(1,CityContent.BED.get().defaultBlockState()
                     .setValue(BedBlock.FACING,Direction.NORTH).setValue(BedBlock.PART,z==-2?BedPart.HEAD:BedPart.FOOT));
-                if(x==3 && z==-2) {
-                    put(1,CityContent.CABINET.get());
-                    if(level.getBlockEntity(pos.immutable()) instanceof Container cabinet)
-                        coins(cabinet,rng,kind==1 ? 25 : 30,1,kind==1 ? 3 : 5);
-                }
+                if(x==3 && z==-2) cabinet(kind==1 ? "deserted_camp" : "refuge");
                 if(a==2 && z==0) vine(h-1,true,true);
             } else unfinished(x,z,rng);
         }
@@ -188,7 +180,7 @@ final class Ruins {
             level.addFreshEntity(worker);
         }
         if(x==-4 && z>=-2 && z<-2+count) put(1,CityContent.SORTER.get());
-        if(x==4 && z==-2) put(1,CityContent.CABINET.get());
+        if(x==4 && z==-2) cabinet("camp");
         if(x==3 && z>=0 && z<=2) put(0,GlowJuice.BLOCK.get());
         if(Math.abs(x)==3 && z==-1) {
             put(0,OCHRE_FROGLIGHT);
@@ -257,6 +249,9 @@ final class Ruins {
         if(kind==7 && distance%79<3 || kind==8 && distance%13<5)
             for(int j=1;j<=1+rng.nextInt(h);j++) put(y+j,rng.nextBoolean()?COBBLESTONE:GRAVEL);
         if(kind==8 && rng.nextInt(8)==0) put(y+2,COBWEB);
-        if(kind==9 && along==end && cross==width) put(y+1,CityContent.CABINET.get());
+        if(kind==9 && along==end && z==q[1]+width) {
+            put(y+1,CityContent.CABINET.get());
+            stock(level,pos.immutable(),"mine",seed);
+        }
     }
 }

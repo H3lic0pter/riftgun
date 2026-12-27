@@ -289,3 +289,26 @@ outfit('armorer', 'hide', 'iron', '''
     2bcddcb2 2abbbba2 2BCDDCB2 AAAAAAAA DDDggDDD
     BCChhCCB ABAggABA 2BCDCCB2 2BCCDCB2 2BCBCCB2
     2BCCDCB2 2BCCCBB2 2ABBBBA2 12211221 01111110''')
+
+
+# Copper corner plates and an eclipse lock on the vault doors.
+start()
+tile((73, 69, 70), 8)
+for x in (0, 14):
+    rect(x, 0, x+1, 15, "422a2c")
+    rect(x, 1, x, 14, "ad5936")
+for y in (1, 12):
+    rect(0, y, 15, y+2, "643528")
+    rect(0, y, 15, y, "e7955c")
+    rect(1, y+1, 14, y+1, "b66540")
+    for x in (1, 13):
+        rect(x, y, x+1, y+2, "914831")
+        rect(x, y, x, y, "ffc88b")
+rect(0, 6, 15, 6, "2f2426")
+sprite(5, 4, ".0000. 012210 023320 023320 012210 .0110. ..00..",
+       ["63351c", "c37b22", "ffce51", "2c242b"])
+save("block/copper_cabinet")
+
+start()
+sprite(3, 2, drop, ["ffd052", "165992", "249dbf", "92ecff"])
+save("map/decorations/reservoir")

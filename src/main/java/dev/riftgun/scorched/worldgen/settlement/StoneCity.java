@@ -145,11 +145,13 @@ final class StoneCity {
         }
         new PoolMarket(this).build();
         if (city.occupied) put(3,1,-p.pool-2,BELL);
+        var cabinets=CabinetPlan.of(p);
         for (var site : city.plots) {
             if (!bounds.intersects(origin.getX()+site.x()-7,origin.getZ()+site.z()-7,
                     origin.getX()+site.x()+7,origin.getZ()+site.z()+7)) continue;
-            building(site);
+            building(site,cabinets.vaults().contains(site));
             furnish(site);
+            salvage(site,cabinets);
         }
         if (city.occupied) {
             int y=city.deck;
@@ -205,6 +207,48 @@ final class StoneCity {
         level.addFreshEntity(mob);
     }
 
+    private void salvage(CityPlan.Plot site,CabinetPlan cabinets) {
+        int y=city.roadHeight(site.z())+1;
+        if (!city.occupied && site.use()==CityPlan.Use.HOUSE) {
+            if (p.state==ChamberPlan.State.ABANDONED) {
+                put(site.x(-1,3),y-1,site.z(-1,3),MOSS_BLOCK);
+                put(site.x(-1,3),y,site.z(-1,3),MOSS_CARPET);
+                if (p.sample(site.x(),site.z(),181)<.45) put(site.x(-1,5),y+1,site.z(-1,5),COBWEB);
+                if (p.sample(site.x(),site.z(),183)<.14) {
+                    // Recess the remnant so the liquid cannot flood the street.
+                    put(site.x(0,3),y-1,site.z(0,3),dev.riftgun.scorched.fluid.GlowJuice.BLOCK.get());
+                    put(site.x(0,3),y-2,site.z(0,3),STONE_BRICKS);
+                }
+            } else {
+                put(site.x(-1,2),y,site.z(-1,2),p.sample(site.x(),site.z(),182)<.15 ? BONE_BLOCK : GRAVEL);
+                if (site.index()%3==0) put(site.x(-1,3),y,site.z(-1,3),CRACKED_STONE_BRICKS);
+            }
+        }
+        boolean vault=cabinets.vaults().contains(site);
+        if (!vault && !cabinets.ordinary().contains(site)) return;
+        int depth=site.use()==CityPlan.Use.WATER ? 4 : 2;
+        int x=site.x(1,depth),z=site.z(1,depth);
+        if (!city.occupied) {
+            // Clear left-over rubble, including unsupported stones above the cabinet.
+            for (int k=1;k<=2;k++) put(x,y+k,z,CAVE_AIR);
+        }
+        String table=city.occupied ? "household" : p.state==ChamberPlan.State.DEAD ? "foundry"
+            : site.equals(cabinets.ordinary().getFirst()) ? "overgrown_cache" : "overgrown";
+        if (vault) {
+            table=site.equals(cabinets.vaults().getFirst()) ? "vault_"+p.size.name().toLowerCase(java.util.Locale.ROOT) : "vault";
+            int sx=site.x(-1,3),sz=site.z(-1,3);
+            put(sx,y,sz,SPAWNER);
+            if (bounds.isInside(cursor) && level.getBlockEntity(cursor.immutable()) instanceof
+                    net.minecraft.world.level.block.entity.SpawnerBlockEntity cage) {
+                double roll=p.sample(sx,sz,184);
+                cage.setEntityId(roll<.40 ? EntityType.HUSK : roll<.75 ? EntityType.SKELETON :
+                    roll<.90 ? EntityType.SPIDER : EntityType.ZOMBIE,net.minecraft.util.RandomSource.create(p.seed^cursor.asLong()));
+            }
+        }
+        put(x,y,z,vault ? CityContent.COPPER_CABINET.get() : CityContent.CABINET.get());
+        if (bounds.isInside(cursor)) Ruins.stock(level,cursor.immutable(),table,p.seed);
+    }
+
     private void furnish(CityPlan.Plot s) {
         int y=city.roadHeight(s.z())+1;
         if (s.use()==CityPlan.Use.HOUSE) {
@@ -217,12 +261,6 @@ final class StoneCity {
                 int person=s.index()+(u==1 ? city.livedIn : 0);
                 if (person<city.people) spawn(s.x(u,2),y,s.z(u,2),person%7==5 ? 3 : 2);
             }
-            put(s.x(1,1),y,s.z(1,1),CityContent.CABINET.get());
-            if (!city.occupied && bounds.isInside(cursor)
-                    && level.getBlockEntity(cursor.immutable()) instanceof net.minecraft.world.Container cabinet) {
-                boolean dead=p.state==ChamberPlan.State.DEAD;
-                Ruins.coins(cabinet,new java.util.Random(p.seed ^ cursor.asLong()),dead ? 10 : 20,1,dead ? 4 : 6);
-            }
             return;
         }
         // Keep job sites in the surviving block so workers stay near their beds.
@@ -232,10 +270,9 @@ final class StoneCity {
                 put(s.x(u,4),y,s.z(u,4),CUT_COPPER);
                 put(s.x(u,4),y+1,s.z(u,4),BLUE_GLAZED_TERRACOTTA);
                 put(s.x(u,4),y+2,s.z(u,4),COPPER_GRATE);
-                put(s.x(u,5),y+2,s.z(u,5),OCHRE_FROGLIGHT);
+                if (city.occupied) put(s.x(u,5),y+2,s.z(u,5),OCHRE_FROGLIGHT);
             }
             put(s.x(-1,4),y,s.z(-1,4),CAULDRON);
-            put(s.x(1,4),y,s.z(1,4),CityContent.CABINET.get());
             //? if <1.21.11 {
             if (p.state==ChamberPlan.State.THRIVING)
                 put(s.x(0,4),y,s.z(0,4),CityContent.WATER_DESK.get());
@@ -244,12 +281,12 @@ final class StoneCity {
         }
         if (s.use()==CityPlan.Use.STORE && city.occupied && (city.declining || p.size==ChamberPlan.Size.SMALL)) {
             put(s.x(-2,4),y,s.z(-2,4),STONECUTTER);
-            put(s.x(0,4),y,s.z(0,4),CityContent.CABINET.get());
             put(s.x(2,4),y,s.z(2,4),BLAST_FURNACE);
             return;
         }
         if (s.use()==CityPlan.Use.FARM) {
-            if (city.occupied) put(s.x(-1,1),y,s.z(-1,1),CityContent.PRESS.get());
+            if (city.occupied || p.state==ChamberPlan.State.DEAD && p.sample(s.x(),s.z(),191)<.45)
+                put(s.x(-1,1),y,s.z(-1,1),CityContent.PRESS.get());
             for(int u:new int[]{-2,2}) for(int v=1;v<=5;v++) {
                 int x=s.x(u,v),z=s.z(u,v);
                 put(x,y,z,CityContent.FARM.get());
@@ -263,13 +300,12 @@ final class StoneCity {
             case MASON -> STONECUTTER;
             case FORGE -> BLAST_FURNACE;
             case MINE -> CityContent.SORTER.get();
-            case STORE -> CityContent.CABINET.get();
             default -> null;
         };
         if (job!=null) for(int u=-2;u<=2;u+=2) put(s.x(u,4),y,s.z(u,4),job);
     }
 
-    private void building(CityPlan.Plot site) {
+    private void building(CityPlan.Plot site,boolean vault) {
         int y = city.roadHeight(site.z());
         boolean home = site.use()==CityPlan.Use.HOUSE;
         var condition=city.declining && home ? city.home(site.index()) : CityPlan.Home.LIVED_IN;
@@ -283,8 +319,10 @@ final class StoneCity {
             int a=Math.abs(u);
             pave(x,y,z,h+1);
             double damage=p.sample(x,z,108);
-            if ((condition==CityPlan.Home.COLLAPSED && (v>=3 || damage<.22)) ||
-                !city.occupied && damage < (p.state==ChamberPlan.State.DEAD ? .47 : .12)) {
+            // Vault interiors need a covered spawn floor and a clear route to the reward.
+            boolean collapsed=condition==CityPlan.Home.COLLAPSED && (v>=3 || damage<.22);
+            boolean rubble=!city.occupied && !(u==0 && v<=4) && damage<(p.state==ChamberPlan.State.DEAD ? .47 : .12);
+            if (collapsed || rubble && !vault) {
                 for (int k=1;k<=1+(int)(p.sample(x,z,81)*3);k++) put(x,y+k,z,k==1 ? COBBLESTONE : CRACKED_STONE_BRICKS);
                 continue;
             }
@@ -297,6 +335,10 @@ final class StoneCity {
                 } else if (v==0 && k==h-1 && (a!=0 || h>4)) put(x,y+k,z,stone);
             }
             put(x,y+h,z,edge ? trim : stone);
+            if (vault && v==0 && a==2) {
+                put(x,y+2,z,WEATHERED_CUT_COPPER);
+                put(x,y+3,z,CHISELED_STONE_BRICKS);
+            }
             if (corner || edge && (v+u)%3==0) put(x,y+h+1,z,STONE_BRICK_SLAB);
             if (v==0 && a==0) put(x,y+h,z,CHISELED_STONE_BRICKS);
             if (condition==CityPlan.Home.WORN && edge && v>0 && damage<.40) {
@@ -342,8 +384,8 @@ final class StoneCity {
             for(int y=base;y<=top+4;y++) {
                 boolean door=z==3 && x==0 && (y>base && y<=base+2 || y>top && y<=top+3);
                 Block b=y==base || y==top+4 || !door && (d==3 || d<2) ? stone : CAVE_AIR;
-                if (d==1 && (x==0 || z==0) && (y-base)%5==3) b=OCHRE_FROGLIGHT;
-                if (d==3 && z==3 && Math.abs(x)==2 && (y==base+2 || y==top+2))
+                if (p.state!=ChamberPlan.State.DEAD && d==1 && (x==0 || z==0) && (y-base)%5==3) b=OCHRE_FROGLIGHT;
+                if (p.state!=ChamberPlan.State.DEAD && d==3 && z==3 && Math.abs(x)==2 && (y==base+2 || y==top+2))
                     b=OCHRE_FROGLIGHT;
                 if (y==top && z==3) b=trim;
                 put(x,y,shaftZ,b);

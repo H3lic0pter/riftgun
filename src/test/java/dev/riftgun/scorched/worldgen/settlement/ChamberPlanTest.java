@@ -5,6 +5,23 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChamberPlanTest {
+    @Test void cabinetQuotasAndVaults() {
+        var seeds=new Random(4611);
+        for(int i=0;i<10000;i++) {
+            var p=new ChamberPlan(seeds.nextLong());
+            var stock=CabinetPlan.of(p);
+            assertEquals(stock,CabinetPlan.of(p));
+            int size=p.size.ordinal(),n=stock.ordinary().size(),v=stock.vaults().size();
+            assertTrue(n>=new int[]{2,4,7}[size] && n<=new int[]{3,6,10}[size]);
+            assertTrue(java.util.Collections.disjoint(stock.ordinary(),stock.vaults()));
+            if (p.state!=ChamberPlan.State.DEAD) assertEquals(0,v);
+            else {
+                assertTrue(v>=(size==2 ? 2 : 1) && v<=1<<size);
+                assertEquals(CityPlan.Use.WATER,stock.vaults().getFirst().use());
+            }
+        }
+    }
+
     @Test void districtsAndVacancy() {
         var seeds=new Random(710);
         int[] states=new int[4], homes=new int[4];
@@ -160,8 +177,8 @@ class ChamberPlanTest {
         }
         for (int i = 0; i < total.length; i++) {
             double fraction = (double) covered[i] / total[i];
-            assertTrue(fraction >= new double[]{.45, .27, .65, 0}[i]);
-            assertTrue(fraction <= new double[]{.65, .44, .9, .1}[i]);
+            assertTrue(fraction >= new double[]{.45, .27, .65, .17}[i]);
+            assertTrue(fraction <= new double[]{.65, .44, .9, .29}[i]);
         }
     }
 

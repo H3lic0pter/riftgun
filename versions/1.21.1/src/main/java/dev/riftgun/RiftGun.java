@@ -196,6 +196,7 @@ public final class RiftGun {
         event.accept(dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
         event.accept(dev.riftgun.scorched.CityContent.BED.get());
         event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
+        event.accept(dev.riftgun.scorched.CityContent.COPPER_CABINET.get());
         event.accept(dev.riftgun.scorched.CityContent.FARM.get());
         event.accept(dev.riftgun.scorched.CityContent.PRESS.get());
         event.accept(dev.riftgun.scorched.CityContent.WATER_DESK.get());

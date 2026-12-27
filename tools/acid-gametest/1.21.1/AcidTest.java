@@ -41,6 +41,7 @@ public class AcidTest {
         ScorchedScenario.run(helper, level -> net.minecraft.world.entity.EntityType.COW.create(level));
         waterBudget(helper.getLevel(), true);
         var scorched=helper.getLevel().getServer().getLevel(dev.riftgun.scorched.ScorchedWorld.KEY);
+        dev.riftgun.scorched.RuinChecks.run(scorched,survivalPlayer(scorched));
         scorched.setChunkForced(0,0,true);
         helper.runAfterDelay(5,()->{
             try {

@@ -11,7 +11,7 @@ public final class Canopy {
         int scale = 9;
         int u = Math.floorDiv(x, scale), v = Math.floorDiv(z, scale);
         double distance = Math.hypot(x, z);
-        double cover = dead ? 0.13 : wild ? 0.55 : 0.455 - 0.08 * distance / plan.radius;
+        double cover = dead ? 0.265 : wild ? 0.55 : 0.455 - 0.08 * distance / plan.radius;
         if (plan.city.declining) cover *= .80;
         if (!dead && distance <= plan.pool + 3) cover += 0.14;
         double strength = 0;
@@ -25,7 +25,10 @@ public final class Canopy {
         }
         if (strength == 0) return 0;
         int length = 2 + (int) (strength * 9 + plan.sample(x, z, 54) * 3);
-        if (dead) length = Math.min(2, length);
+        if (dead) {
+            length = 3 + (int)(strength * 12 + plan.sample(x,z,55)*4);
+            if (strength>.45 && plan.sample(x,z,56)<.19) length=clearance;
+        }
         else if (wild) length *= 2;
         else if (strength > 0.65 && plan.sample(x, z, 55) < 0.18) length += 12;
         if (!dead && distance < plan.pool && plan.sample(x, z, 56) < 0.04) length = clearance;

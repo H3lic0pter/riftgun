@@ -47,7 +47,11 @@ public final class ChamberPiece extends StructurePiece {
     public ChamberPlan plan() { return plan; }
 
     public boolean protects(BlockPos pos) {
-        if (!plan.city.occupied || surface == 0) return false;
+        return plan.city.occupied && containsInterior(pos);
+    }
+
+    public boolean containsInterior(BlockPos pos) {
+        if (surface == 0 || !boundingBox.isInside(pos)) return false;
         var local = pos.subtract(origin());
         int x = local.getX(), y = local.getY(), z = local.getZ();
         var c = plan.column(x,z);

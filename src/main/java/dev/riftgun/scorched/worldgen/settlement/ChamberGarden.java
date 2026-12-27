@@ -54,6 +54,8 @@ final class ChamberGarden {
             int depth = pool ? Math.clamp(1 + (int)(plan.pool-distance),1,5) : culvert ? 1 : 0;
             boolean dryBranch=drop>0 && culvert && !pool && x<0;
             if (drop>0 && culvert && !pool && !dryBranch) depth+=drop;
+            if (dry && pool && plan.sample(x,z,88)<.24)
+                brick=(plan.sample(x,z,89)<.65 ? Blocks.GRAVEL : Blocks.SANDSTONE).defaultBlockState();
             // Expose the old stone waterline while keeping the eastern channel connected.
             if (drop>0 && pool && ((az==0 && x>0) || (x==0 && z==plan.pool-1)))
                 depth=Math.max(depth,drop+1);
@@ -76,6 +78,10 @@ final class ChamberGarden {
                     Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.DOWN, true), 2);
             }
         }
+
+        if (dry && !pool && !rim && !culvert && plan.sample(x,z,87)<.016)
+            level.setBlock(pos.setY(floor+1), Blocks.GLOW_LICHEN.defaultBlockState()
+                .setValue(BlockStateProperties.DOWN,true),2);
 
         // Light the lower terraces independently of the height of the canopy.
         // Stagger recessed lamps so there are no long dark strips between pillars.
@@ -122,10 +128,11 @@ final class ChamberGarden {
                 var vine = tip ? Blocks.CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25, 25)
                     : Blocks.CAVE_VINES_PLANT.defaultBlockState();
                 double chance=plan.city.declining ? (tip ? .34 : .12) : (tip ? .78 : .35);
-                boolean berries = !dry && plan.sample(x, z, 100 + i) < chance;
+                if (dry) chance=tip ? .65 : .15;
+                boolean berries = plan.sample(x, z, 100 + i) < chance;
                 level.setBlock(pos.setY(roof - i), vine.setValue(BlockStateProperties.BERRIES, berries), 2);
             }
-        } else if (!dry && roof - floor > 3 && plan.sample(x, z, 85) < 0.08) {
+        } else if (roof - floor > 3 && plan.sample(x, z, 85) < (dry ? .021 : .08)) {
             level.setBlock(pos.setY(roof - 1),
                 Blocks.GLOW_LICHEN.defaultBlockState().setValue(BlockStateProperties.UP, true), 2);
         }

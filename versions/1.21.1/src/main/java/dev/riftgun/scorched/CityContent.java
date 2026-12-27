@@ -42,6 +42,13 @@ public final class CityContent {
         }
     }
 
+    private static final DeferredRegister<net.minecraft.world.level.saveddata.maps.MapDecorationType> MARKERS =
+        DeferredRegister.create(Registries.MAP_DECORATION_TYPE,"riftgun");
+    static {
+        MARKERS.register("reservoir",id->new net.minecraft.world.level.saveddata.maps.MapDecorationType(
+            id,true,0xeab946,true,false));
+    }
+    public static final Supplier<Block> COPPER_CABINET = block("copper_cabinet", BarrelBlock::new);
     public static final Supplier<Block> CABINET = block("stone_cabinet", BarrelBlock::new);
     public static final Supplier<Block> FARM = block("berry_table", p -> new BerryTable(p.randomTicks()));
     public static final Supplier<Block> PRESS = block("stone_press", p -> new StonePress(p.noOcclusion()));
@@ -82,6 +89,7 @@ public final class CityContent {
     }
 
     public static void register(IEventBus bus) {
+        MARKERS.register(bus);
         MOBS.register(bus);
         bus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
             event.put(RESIDENT.get(),net.minecraft.world.entity.npc.Villager.createAttributes().build()));
@@ -92,6 +100,6 @@ public final class CityContent {
         POIS.register(bus);
         JOBS.register(bus);
         bus.addListener((net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent event) ->
-            event.modify(BlockEntityType.BARREL,CABINET.get()));
+            event.modify(BlockEntityType.BARREL,CABINET.get(),COPPER_CABINET.get()));
     }
 }
