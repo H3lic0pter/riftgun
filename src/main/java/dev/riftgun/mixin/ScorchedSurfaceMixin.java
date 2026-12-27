@@ -47,5 +47,6 @@ abstract class ScorchedSurfaceMixin {
                 if (!wet) break;
             }
         }
+        dev.riftgun.adventure.structure.ScorchedOutpost.generate(level,chunk);
     }
 }

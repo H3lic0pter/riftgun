@@ -32,6 +32,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class ScorchedScenario {
     static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
+        var landing = new BlockPos(0,81,0);
+        level.getChunk(0,0);
+        check(level.getBiome(landing).unwrapKey().orElseThrow().toString().contains("riftgun:scorched_desert"),"Origin biome");
+        check(landing.equals(dev.riftgun.adventure.AdventureLanding.inspectShade(level,0,0)),"Sheltered outpost floor");
+        check(!Sunlight.exposed(level,.5,82.62,.5),"Sheltered entry");
+        var supplies=new BlockPos(-4,81,-6);
+        check(level.getBlockEntity(supplies) instanceof net.minecraft.world.RandomizableContainer cabinet
+            && cabinet.getLootTable()!=null,"Outpost supplies");
         var pos = terrain(level);
         long cityStart=System.nanoTime();
         chamber(level);
@@ -376,15 +384,7 @@ final class ScorchedScenario {
                     .isEmpty(),"Crop table claimed as job");
                 var press=origin.offset(farm.x(-1,1),city.roadHeight(farm.z())+1,farm.z(-1,1));
                 check(level.getBlockState(press).is(dev.riftgun.scorched.CityContent.PRESS.get()),"Missing press");
-                int desks=0;
-                for(var plot:city.plots) {
-                    var desk=origin.offset(plot.x(0,4),city.roadHeight(plot.z())+1,plot.z(0,4));
-                    if(level.getBlockState(desk).is(dev.riftgun.scorched.CityContent.WATER_DESK.get())) {
-                        check(plot.dx()!=0,"Office off wing");
-                        desks++;
-                    }
-                }
-                check(desks==(city.declining ? 0 : piece.plan().size.ordinal()==2 ? 2 : 1),"Desk count "+desks);
+                AcidTest.checkOffices(level,piece,origin);
                 var gate=origin.offset(0,city.deck+1,-city.ring-4);
                 check(level.getBlockState(gate).is(Blocks.IRON_DOOR),"Gate lost");
                 check(level.getBlockState(gate.above()).is(Blocks.IRON_DOOR)
@@ -492,7 +492,7 @@ final class ScorchedScenario {
         return Objects.requireNonNull(sample);
     }
 
-    private static void check(boolean ok, String message) {
+    static void check(boolean ok, String message) {
         if (!ok) throw new IllegalStateException(message);
     }
 }

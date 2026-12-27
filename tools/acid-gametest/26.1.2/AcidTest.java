@@ -15,6 +15,10 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 @EventBusSubscriber(modid = "riftgun")
 public class AcidTest {
+    static void checkOffices(net.minecraft.server.level.ServerLevel level,
+            dev.riftgun.scorched.worldgen.settlement.ChamberPiece piece, net.minecraft.core.BlockPos origin) {
+        // Water clerks only exist on 1.21.1.
+    }
     static void setSolarTime(net.minecraft.server.level.ServerLevel level, long ticks) {
         level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), ticks);
     }

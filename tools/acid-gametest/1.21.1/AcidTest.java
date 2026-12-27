@@ -9,6 +9,19 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder
 @PrefixGameTestTemplate(false)
 public class AcidTest {
+    static void checkOffices(net.minecraft.server.level.ServerLevel level,
+            dev.riftgun.scorched.worldgen.settlement.ChamberPiece piece, net.minecraft.core.BlockPos origin) {
+        var city=piece.plan().city;
+        int desks=0;
+        for(var plot:city.plots) {
+            var desk=origin.offset(plot.x(0,4),city.roadHeight(plot.z())+1,plot.z(0,4));
+            if(level.getBlockState(desk).is(dev.riftgun.scorched.CityContent.WATER_DESK.get())) {
+                ScorchedScenario.check(plot.dx()!=0,"Office off wing");
+                desks++;
+            }
+        }
+        ScorchedScenario.check(desks==(city.declining ? 0 : piece.plan().size.ordinal()==2 ? 2 : 1),"Desk count "+desks);
+    }
     @GameTest(template = "bastion/mobs/empty")
     public static void acidCore(GameTestHelper helper) {
         CoreChecks.run(helper.getLevel());

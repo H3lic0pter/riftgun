@@ -46,6 +46,10 @@ public final class ChamberPiece extends StructurePiece {
 
     public ChamberPlan plan() { return plan; }
 
+    @Override public BlockPos getLocatorPosition() {
+        return origin().offset(0,surface,-plan.city.ring-7);
+    }
+
     public boolean protects(BlockPos pos) {
         return plan.city.occupied && containsInterior(pos);
     }
