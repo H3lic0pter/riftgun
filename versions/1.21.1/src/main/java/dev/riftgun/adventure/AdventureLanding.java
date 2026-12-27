@@ -1,0 +1,45 @@
+package dev.riftgun.adventure;
+
+import dev.riftgun.data.Destination;
+import dev.riftgun.data.PortalPlayerData;
+import dev.riftgun.flora.Flora;
+import dev.riftgun.service.VanillaDestinationSafetyInspector;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+public final class AdventureLanding {
+    private static final VanillaDestinationSafetyInspector SAFETY = new VanillaDestinationSafetyInspector();
+    private static final UUID PROBE = new UUID(0, 0);
+    private AdventureLanding() {}
+
+    public static int radius(AdventureDimensions.Definition def, int attempts, int budget) {
+        return attempts < (budget + 1) / 2 ? def.searchRadius() : def.maximumSearchRadius();
+    }
+
+    /** Inspect only the exposed surface of the prepared column. Never tunnel down through liquid. */
+    public static BlockPos inspect(ServerLevel level, int x, int z) {
+        var feet = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+        if (!level.getWorldBorder().isWithinBounds(feet) || level.isOutsideBuildHeight(feet.above())
+                || level.isOutsideBuildHeight(feet.below())) return null;
+        var below = feet.below();
+        var ground = level.getBlockState(below);
+        if (!ground.isFaceSturdy(level, below, Direction.UP) || !ground.getFluidState().isEmpty()
+                || ground.is(Flora.CAP.get()) || ground.is(Flora.STEM.get()) || ground.is(BlockTags.LEAVES)
+                || ground.is(Blocks.MAGMA_BLOCK) || ground.is(Blocks.CACTUS) || CampfireBlock.isLitCampfire(ground)
+                || ground.is(Blocks.POWDER_SNOW)) return null;
+        for (var pos : new BlockPos[]{feet, feet.above()}) {
+            var state = level.getBlockState(pos);
+            if (!state.getFluidState().isEmpty() || state.is(Blocks.SWEET_BERRY_BUSH)
+                    || state.is(Blocks.WITHER_ROSE) || state.is(Blocks.COBWEB)) return null;
+        }
+        var probe = new Destination(PROBE, "", PortalPlayerData.DEFAULT_GROUP_ID, level.dimension(),
+            x + 0.5, feet.getY(), z + 0.5, 0, 0, 0, false);
+        return SAFETY.inspect(level, probe).safe() ? feet : null;
+    }
+}

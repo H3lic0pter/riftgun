@@ -21,7 +21,7 @@ abstract class GunAdvancementTabMixin {
     @Redirect(method = "<init>", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/advancements/DisplayInfo;getIcon()Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack riftgun$tabIcon(DisplayInfo display) {
-        return getRootNode().holder().id().toString().equals("riftgun:acid/sea")
+        return getRootNode().holder().id().toString().equals("riftgun:adventure/root")
             ? AcidContent.CORE.get().getDefaultInstance() : display.getIcon();
     }
 
@@ -31,7 +31,7 @@ abstract class GunAdvancementTabMixin {
         if (!id.getNamespace().equals("riftgun")) return;
         switch (id.getPath()) {
             case "gun/open" -> callback.setReturnValue(Component.translatable("advancement.riftgun.root"));
-            case "acid/sea" -> callback.setReturnValue(Component.translatable("advancement.riftgun.adventure"));
+            case "adventure/root" -> callback.setReturnValue(Component.translatable("advancement.riftgun.adventure"));
         }
     }
 }

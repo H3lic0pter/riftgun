@@ -44,6 +44,7 @@ final class AcidLabyrinth extends Structure {
 
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         int x=c.chunkPos().getMiddleBlockX(), z=c.chunkPos().getMiddleBlockZ();
+        if (dev.riftgun.adventure.OriginIsland.excludesStructure(x, z, RADIUS)) return Optional.empty();
         int[] heights=new int[9];
         int i=0;
         // Evaluate the same sea-level density for generation and maps, unaffected by high islands.

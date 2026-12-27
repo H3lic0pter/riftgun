@@ -1,0 +1,10 @@
+{
+  "dimension": "riftgun:corrosive_sea",
+  "icon": "riftgun:acid_bucket",
+  "sort_order": 100,
+  "initial_destination": {
+    "center_x": 0,
+    "center_z": 0,
+    "landing_strategy": "safe_ground"
+  }
+}

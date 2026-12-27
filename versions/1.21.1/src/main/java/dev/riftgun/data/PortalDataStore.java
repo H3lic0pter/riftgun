@@ -14,7 +14,10 @@ public final class PortalDataStore {
 
     public static PortalPlayerData load(Player player) {
         CompoundTag persistent = player.getPersistentData();
-        return PortalPlayerData.load(persistent.getCompound(ROOT_KEY), permissionDefaults());
+        var data = PortalPlayerData.load(persistent.getCompound(ROOT_KEY), permissionDefaults());
+        if (player instanceof ServerPlayer serverPlayer)
+            dev.riftgun.adventure.AdventureNotes.refresh(serverPlayer, data);
+        return data;
     }
 
     public static void save(Player player, PortalPlayerData data) {

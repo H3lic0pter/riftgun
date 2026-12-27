@@ -320,6 +320,11 @@ final class PortalGunActions {
                 if (DimensionalTraversalTargets.resolve(player, dimension).isEmpty()) {
                     throw PortalRequestFields.error("message.riftgun.dimension_unavailable");
                 }
+//? if <1.21.11 {
+                if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, net.minecraft.resources.ResourceLocation.parse(dimension))) {
+                    throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
+                }
+//?}
                 settings = settings.withDimensionalTraversal(
                     settings.dimensionalTraversal().withTargetDimension(dimension));
             }

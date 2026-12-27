@@ -123,6 +123,7 @@ public final class BuildCommands {
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
         var debug=literal("debug").requires(s->s.hasPermission(2) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
+        debug.then(dev.riftgun.adventure.AdventureCommands.tree());
         debug.then(literal("spawn").then(spawn(argument("name",ResourceLocationArgument.id())
             .suggests((c,b)->names(c.getSource()).thenCompose(options->SharedSuggestionProvider.suggest(options,b))),0,false)));
         debug.then(literal("export").then(argument("name",ResourceLocationArgument.id())

@@ -169,6 +169,7 @@ public final class DimensionalNavigationScreen extends Screen {
     }
 
     void selectDimension(String id) {
+        if (DimensionLabelState.dimensions().stream().anyMatch(d -> d.id().equals(id) && d.locked())) return;
         if (!controller.selectDimension(DimensionLabelState.dimensions(), id)) return;
         if (!controller.coordinatesEdited()) {
             controller.coordinateDefaultsInitialized(resetCoordinateDefaults());
@@ -194,6 +195,11 @@ public final class DimensionalNavigationScreen extends Screen {
     }
 
     private void performAction() {
+        if (!textSource && DimensionLabelState.dimensions().stream()
+                .anyMatch(d -> d.locked() && d.id().equals(controller.dimension()))) {
+            minecraft.player.displayClientMessage(Component.translatable("message.riftgun.navigation_locked"), true);
+            return;
+        }
         DimensionalNavigationWorkflow.Command command = DimensionalNavigationWorkflow.begin(
             controller, exactFields(), PortalClientState.data().selectedDestinationId());
         if (command == null) return;
@@ -328,7 +334,7 @@ public final class DimensionalNavigationScreen extends Screen {
 
     private void shiftDimension(int delta) {
         List<DimensionLabelState.DimensionInfo> dimensions = DimensionLabelState.dimensions();
-        selectDimension(controller.shiftedDimension(dimensions, delta));
+        selectDimension(controller.shiftedDimension(dimensions.stream().filter(d -> !d.locked()).toList(), delta));
     }
 
     private void renderDimensionDropdown(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -351,6 +357,12 @@ public final class DimensionalNavigationScreen extends Screen {
             if (hover || dimensionIndex == controller.dropdownIndex()) {
                 graphics.fill(box.x() + 2, rowY, box.x() + box.width() - 2, rowY + 18,
                     id.equals(controller.dimension()) ? 0x773F7180 : 0x5530333A);
+            }
+            if (dimensions.get(dimensionIndex).locked()) {
+                graphics.drawString(font, trim(Component.translatable("screen.riftgun.locked_dimension", dropdownLabel(id)).getString(),
+                    box.width() - 12), box.x() + 6, rowY + 5, PortalTheme.TEXT_MUTED, false);
+                if (hover) setTooltipForNextRenderPass(font.split(Component.translatable("message.riftgun.navigation_locked"), 210));
+                continue;
             }
             graphics.drawString(font, trim(dropdownLabel(id), box.width() - 12), box.x() + 6,
                 rowY + 5, id.equals(controller.dimension()) ? PortalTheme.ICE : PortalTheme.TEXT, false);

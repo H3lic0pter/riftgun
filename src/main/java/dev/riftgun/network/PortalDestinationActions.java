@@ -53,6 +53,10 @@ final class PortalDestinationActions {
         if (!PortalGunCapabilities.resolve(gun, data.settings().smartDistance()).coordinateOverride()) {
             throw PortalRequestFields.error("message.riftgun.coordinate_module_required");
         }
+//? if <1.21.11 {
+        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, player.level().dimension().location()))
+            throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
+//?}
         return createCoordinateDestination(player, data, request, (ServerLevel) player.level(),
             player.getX(), player.getY(), player.getZ(), false);
     }
@@ -75,6 +79,11 @@ final class PortalDestinationActions {
             try {
                 String text = Nbt.getString(request, "InfinityText");
                 var dimension = dev.riftgun.compat.infinity.InfiniteDimensionsCompat.resolve(player, text);
+//? if <1.21.11 {
+                if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, dimension.location())) {
+                    throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
+                }
+//?}
                 if (!dev.riftgun.data.DestinationTextBudget.canAdd(data, text)) {
                     throw PortalRequestFields.error("message.riftgun.infinity_text_budget");
                 }
@@ -101,6 +110,11 @@ final class PortalDestinationActions {
         ServerLevel target = DimensionalTraversalTargets.resolve(
                 player, Nbt.getString(request, "Dimension"))
             .orElseThrow(() -> PortalRequestFields.error("message.riftgun.dimension_unavailable"));
+//? if <1.21.11 {
+        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, target.dimension().location())) {
+            throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
+        }
+//?}
         if (automatic) {
             requireDestinationCapacity(data);
             UUID id = UUID.randomUUID();
@@ -184,12 +198,20 @@ final class PortalDestinationActions {
                 x = coordinates.x(); y = coordinates.y(); z = coordinates.z();
             }
         }
+//? if <1.21.11 {
+        if ((x != current.x() || y != current.y() || z != current.z() || yaw != current.yaw())
+                && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, current.dimension().location())) {
+            throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
+        }
+//?}
         data.replaceDestination(current.withDetails(name, group, current.dimension(), x, y, z, yaw));
         return true;
     }
 
     static boolean delete(PortalPlayerData data, CompoundTag request) {
         UUID destinationId = PortalRequestFields.id(request, "Destination");
+        if (data.destination(destinationId).filter(Destination::adventure).isPresent())
+            throw PortalRequestFields.error("message.riftgun.random_read_only");
         boolean removed = data.destinations().removeIf(destination -> destination.id().equals(destinationId));
         if (!removed) throw PortalRequestFields.error("message.riftgun.destination_missing");
         if (destinationId.equals(data.selectedDestinationId())) data.selectedDestinationId(null);
@@ -293,7 +315,8 @@ final class PortalDestinationActions {
     static boolean moveDestinationGroup(PortalPlayerData data, CompoundTag request) {
         Destination destination = data.destination(PortalRequestFields.id(request, "Destination"))
             .orElseThrow(() -> PortalRequestFields.error("message.riftgun.destination_missing"));
-        if (destination.automaticSearch() || PortalPlayerData.RANDOM_SECTION_ID.equals(
+        if (destination.automaticSearch() || PortalPlayerData.ADVENTURE_SECTION_ID.equals(PortalRequestFields.optionalGroupId(request, "Group"))
+                || PortalPlayerData.RANDOM_SECTION_ID.equals(
             PortalRequestFields.optionalGroupId(request, "Group"))) {
             throw PortalRequestFields.error("message.riftgun.random_group_fixed");
         }
@@ -309,6 +332,7 @@ final class PortalDestinationActions {
         if (!groupId.equals(PortalPlayerData.DEFAULT_GROUP_ID)
             && !groupId.equals(PortalPlayerData.PLAYER_SECTION_ID)
             && !groupId.equals(PortalPlayerData.SHARED_SECTION_ID)
+            && !groupId.equals(PortalPlayerData.ADVENTURE_SECTION_ID)
             && !groupId.equals(PortalPlayerData.RANDOM_SECTION_ID)
             && !groupId.equals(PortalPlayerData.JOURNEYMAP_SECTION_ID)
             && !groupId.equals(PortalPlayerData.XAERO_MINIMAP_SECTION_ID)
@@ -330,7 +354,7 @@ final class PortalDestinationActions {
     }
 
     private static void requireDestinationCapacity(PortalPlayerData data) {
-        if (data.destinations().size() >= RiftConfigs.server().destinations().maximumDestinations()) {
+        if (data.storedDestinationCount() >= RiftConfigs.server().destinations().maximumDestinations()) {
             throw PortalRequestFields.error("message.riftgun.destination_limit");
         }
     }

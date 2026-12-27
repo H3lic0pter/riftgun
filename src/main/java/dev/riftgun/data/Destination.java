@@ -35,8 +35,12 @@ public record Destination(
         this(id, name, groupId, dimension, x, y, z, yaw, createdAt, lastUsedAt, pinned, false, null);
     }
 
+    public boolean adventure() {
+        return automaticSearch && PortalPlayerData.ADVENTURE_SECTION_ID.equals(groupId);
+    }
+
     public Destination {
-        if (automaticSearch) groupId = PortalPlayerData.RANDOM_SECTION_ID;
+        if (automaticSearch && !PortalPlayerData.ADVENTURE_SECTION_ID.equals(groupId)) groupId = PortalPlayerData.RANDOM_SECTION_ID;
     }
 
     public Vec3 position() {

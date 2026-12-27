@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "riftgun:coordinate_analyzer",
     "riftgun:etchstone",
     "riftgun:porous_etchstone",
     "riftgun:sulfur_rock",

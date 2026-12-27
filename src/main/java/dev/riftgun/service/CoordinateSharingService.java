@@ -224,7 +224,7 @@ public final class CoordinateSharingService {
         PortalPlayerData data = PortalDataStore.load(player);
         if (snapshot.sharedById().equals(player.getUUID())
             && data.destination(snapshot.sourceDestinationId()).isPresent()) return Result.ALREADY_IMPORTED;
-        if (data.destinations().size() >= RiftConfigs.server().destinations().maximumDestinations()) return Result.LIMIT;
+        if (data.storedDestinationCount() >= RiftConfigs.server().destinations().maximumDestinations()) return Result.LIMIT;
 
         UUID id = UUID.randomUUID();
         String name = uniqueName(data, snapshot.name(), snapshot.sharedByName());

@@ -137,6 +137,8 @@ public final class RiftGun {
         dev.riftgun.flora.Flora.register(modBus);
         dev.riftgun.geology.Geology.register(modBus);
         dev.riftgun.platform.Industry.register(modBus);
+        dev.riftgun.adventure.OriginIsland.register(modBus);
+        dev.riftgun.adventure.Analyzer.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
         modBus.addListener(this::addCreativeTabContents);
@@ -183,6 +185,12 @@ public final class RiftGun {
         dev.riftgun.platform.Industry.items().forEach(event::accept);
         event.accept(PRIVACY_TERMINAL_ITEM.get());
         event.accept(COORDINATE_NOTE.get());
+        event.accept(dev.riftgun.adventure.Analyzer.ITEM.get());
+        var ids = dev.riftgun.client.DimensionLabelState.adventureIds();
+        var dimensions = ids.isEmpty() ? dev.riftgun.adventure.AdventureDimensions.all().keySet().stream()
+            : ids.stream().map(net.minecraft.resources.ResourceLocation::parse);
+        dimensions.sorted().forEach(id -> event.accept(dev.riftgun.adventure.AdventureNotes.create(id),
+            CreativeModeTab.TabVisibility.PARENT_TAB_ONLY));
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

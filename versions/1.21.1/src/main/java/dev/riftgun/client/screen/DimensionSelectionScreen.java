@@ -79,6 +79,12 @@ public final class DimensionSelectionScreen extends Screen {
             boolean hovered = inside(mouseX, mouseY, panelX + 18, y, panelWidth - 36, ROW_HEIGHT - 2);
             graphics.fill(panelX + 18, y, panelX + panelWidth - 18, y + ROW_HEIGHT - 2,
                 selected ? 0xFF31506B : hovered ? PortalTheme.PANEL_HOVER : PortalTheme.PANEL_RAISED);
+            if (dimensions.get(index).locked()) {
+                graphics.drawString(font, Component.translatable("screen.riftgun.locked_dimension", id),
+                    panelX + 25, y + 6, 0xFF8D8B93, false);
+                if (hovered) setTooltipForNextRenderPass(font.split(Component.translatable("message.riftgun.navigation_locked"), 210));
+                continue;
+            }
             graphics.drawString(font, id, panelX + 25, y + 6,
                 selected ? PortalTheme.TEXT : PortalTheme.TEXT_MUTED, false);
         }
@@ -98,6 +104,7 @@ public final class DimensionSelectionScreen extends Screen {
             int index = (int) (mouseY - listTop + scroll) / ROW_HEIGHT;
             List<DimensionLabelState.DimensionInfo> dimensions = filtered();
             if (index >= 0 && index < dimensions.size()) {
+                if (dimensions.get(index).locked()) return true;
                 parent.selectDimension(dimensions.get(index).id());
                 onClose();
                 return true;

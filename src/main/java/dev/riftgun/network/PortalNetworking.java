@@ -117,6 +117,9 @@ public final class PortalNetworking {
                                      PortalGunLocator.LocatedGun locatedGun, int radialRequestId) {
         CompoundTag envelope = new CompoundTag();
         envelope.putString("Kind", "Snapshot");
+//? if <1.21.11 {
+        envelope.put("Adventure", dev.riftgun.adventure.AdventureNotes.catalog(player));
+//?}
         envelope.put("PortalInstances", PortalInstances.state(player).save());
         envelope.putBoolean("OpenScreen", openScreen);
         envelope.putBoolean("OpenRadial", openRadial);
@@ -145,7 +148,7 @@ public final class PortalNetworking {
             envelope.put("Gun", PortalGunViewStateCodec.encode(gun));
             if (openScreen && gun.dimensionalTraversalInstalled()
                 && gun.dimensionalTraversalEnabled()) {
-                putDimensionCatalog(envelope, player);
+                putDimensionCatalog(envelope, player, locatedGun.stack());
             }
         }
         RiftNetwork.sendToPlayer(player, new PortalResponsePayload(envelope));
@@ -261,7 +264,7 @@ public final class PortalNetworking {
         envelope.put("DimensionLabels", labels);
     }
 
-    private static void putDimensionCatalog(CompoundTag envelope, ServerPlayer player) {
+    private static void putDimensionCatalog(CompoundTag envelope, ServerPlayer player, net.minecraft.world.item.ItemStack gun) {
 //? if >=1.21.11 {
         /*MinecraftServer server = player.level().getServer();
 *///?} else {
@@ -280,6 +283,9 @@ public final class PortalNetworking {
             CompoundTag entry = new CompoundTag();
             entry.putString("Id", id);
             entry.putDouble("Scale", level.dimensionType().coordinateScale());
+//? if <1.21.11 {
+            entry.putBoolean("Locked", !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, level.dimension().location()));
+//?}
             entries.add(entry);
             ids.add(id);
         }

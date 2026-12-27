@@ -44,6 +44,24 @@ final class PortalConfigRowsTest {
     }
 
     @Test
+    void adventureSectionFollowsRandomAndDoesNotUseStorage() {
+        var data = new PortalPlayerData();
+        var random = new Destination(UUID.randomUUID(), "Explore", PortalPlayerData.RANDOM_SECTION_ID,
+            null, 0, 0, 0, 0, 0, 0, false, true, null);
+        var entrance = new Destination(UUID.randomUUID(), "Sea", PortalPlayerData.ADVENTURE_SECTION_ID,
+            null, 0, 0, 0, 0, 0, 0, true, true, null);
+        data.destinations().addAll(List.of(entrance, random));
+        assertEquals(1, data.storedDestinationCount());
+        var rows = build(data, "", List.of(), emptyPlayers()).rows();
+        assertEquals(random.id(), rows.get(rows.size() - 3).id());
+        assertEquals(PortalPlayerData.ADVENTURE_SECTION_ID, rows.get(rows.size() - 2).id());
+        assertEquals(entrance.id(), rows.getLast().id());
+        data.expandedGroups().remove(PortalPlayerData.ADVENTURE_SECTION_ID);
+        assertTrue(build(data, "", List.of(), emptyPlayers()).rows().stream().noneMatch(r -> entrance.id().equals(r.id())));
+        assertEquals(entrance.id(), build(data, "Sea", List.of(), emptyPlayers()).rows().getLast().id());
+    }
+
+    @Test
     void pinnedDestinationsSortBeforeRecentEntries() {
         PortalPlayerData data = new PortalPlayerData();
         UUID olderPinned = UUID.randomUUID();

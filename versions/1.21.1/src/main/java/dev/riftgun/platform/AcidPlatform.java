@@ -28,6 +28,7 @@ final class AcidPlatform extends Structure {
 
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         int x = c.chunkPos().getMiddleBlockX(), z = c.chunkPos().getMiddleBlockZ();
+        if (dev.riftgun.adventure.OriginIsland.excludesStructure(x, z, EXTENT)) return Optional.empty();
         if (!openSea(c,x,z)) return Optional.empty();
         // Only probe the randomly selected candidate chunks. Leave a buffer beyond the landings.
         long seed = c.random().nextLong();

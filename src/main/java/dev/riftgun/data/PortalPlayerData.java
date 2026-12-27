@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class PortalPlayerData {
     public static final int CURRENT_VERSION = 11;
+    public static final UUID ADVENTURE_SECTION_ID = new UUID(0L, 0x501L);
     public static final UUID RANDOM_SECTION_ID = new UUID(0L, 0x500L);
     public static final UUID DEFAULT_GROUP_ID = new UUID(0L, 0L);
     /** Sentinel id for the Player section's collapsed/expanded state in {@link #expandedGroups()}. */
@@ -55,6 +56,7 @@ public final class PortalPlayerData {
         expandedGroups.add(DEFAULT_GROUP_ID);
         expandedGroups.add(PLAYER_SECTION_ID);
         expandedGroups.add(RANDOM_SECTION_ID);
+        expandedGroups.add(ADVENTURE_SECTION_ID);
         expandedGroups.add(SHARED_SECTION_ID);
         expandedGroups.add(JOURNEYMAP_SECTION_ID);
         expandedGroups.add(XAERO_MINIMAP_SECTION_ID);
@@ -64,6 +66,10 @@ public final class PortalPlayerData {
 
     public List<DestinationGroup> groups() {
         return groups;
+    }
+
+    public long storedDestinationCount() {
+        return destinations.stream().filter(d -> !d.adventure()).count();
     }
 
     public List<Destination> destinations() {
@@ -500,6 +506,7 @@ public final class PortalPlayerData {
         groupIds.add(DEFAULT_GROUP_ID);
         groupIds.add(SHARED_SECTION_ID);
         groupIds.add(RANDOM_SECTION_ID);
+        groupIds.add(ADVENTURE_SECTION_ID);
         groups.removeIf(group -> group.id().equals(DEFAULT_GROUP_ID) || !groupIds.add(group.id()));
 
         for (int index = 0; index < destinations.size(); index++) {

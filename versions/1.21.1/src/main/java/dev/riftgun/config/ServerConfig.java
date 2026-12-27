@@ -106,6 +106,11 @@ public final class ServerConfig {
         public final ModConfigSpec.BooleanValue mapWaypointIntegrationEnabled;
         public final ModConfigSpec.IntValue chatShareExpirySeconds;
         public final ModConfigSpec.IntValue chatShareCooldownSeconds;
+        public final ModConfigSpec.BooleanValue adventureRestrictions;
+        public final ModConfigSpec.BooleanValue adventureCreativeBypass;
+        public final ModConfigSpec.BooleanValue adventureModuleBypass;
+        public final ModConfigSpec.IntValue adventureRadius;
+        public final ModConfigSpec.IntValue adventureMaximumRadius;
         public final ModConfigSpec.BooleanValue randomRiftEnabled;
         public final ModConfigSpec.IntValue randomRiftCooldownTicks;
         public final ModConfigSpec.IntValue randomRiftMinimumRadius;
@@ -230,6 +235,14 @@ public final class ServerConfig {
                     "revalidates dimensions and coordinates but cannot verify that client-supplied",
                     "waypoints came from an unmodified map mod; treat this as arbitrary coordinates.")
                 .define("enabled", true);
+            builder.pop();
+
+            builder.push("adventure");
+            adventureRestrictions = builder.define("requireExploration", true);
+            adventureCreativeBypass = builder.define("creativeModeBypass", true);
+            adventureModuleBypass = builder.define("creativeModuleBypass", true);
+            adventureRadius = builder.defineInRange("searchRadius", 64, 1, 30000000);
+            adventureMaximumRadius = builder.defineInRange("maximumSearchRadius", 128, 1, 30000000);
             builder.pop();
 
             builder.push("randomRift");

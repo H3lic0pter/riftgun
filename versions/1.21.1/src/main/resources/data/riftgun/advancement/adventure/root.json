@@ -1,0 +1,34 @@
+{
+  "display": {
+    "background": "riftgun:textures/gui/advancements/rift.png",
+    "icon": {
+      "id": "riftgun:coordinate_note",
+      "components": {
+        "minecraft:custom_model_data": 1
+      }
+    },
+    "title": {
+      "translate": "advancement.riftgun.new_world"
+    },
+    "description": {
+      "translate": "advancement.riftgun.new_world.desc"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "note": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "riftgun:coordinate_note",
+            "components": {
+              "minecraft:custom_model_data": 1
+            }
+          }
+        ]
+      }
+    }
+  }
+}

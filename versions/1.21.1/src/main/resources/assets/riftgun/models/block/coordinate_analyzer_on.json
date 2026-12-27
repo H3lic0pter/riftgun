@@ -1,0 +1,6 @@
+{
+  "parent": "riftgun:block/coordinate_analyzer",
+  "textures": {
+    "front": "riftgun:block/analyzer_on"
+  }
+}

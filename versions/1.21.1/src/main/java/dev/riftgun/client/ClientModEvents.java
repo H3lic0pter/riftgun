@@ -241,6 +241,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(PortalModuleMenus.MODULES.get(), PortalModuleScreen::new);
+        event.register(dev.riftgun.adventure.Analyzer.MENU.get(), dev.riftgun.client.screen.AnalyzerScreen::new);
     }
 
     private static IClientFluidTypeExtensions fluidStyle(int rgb) {

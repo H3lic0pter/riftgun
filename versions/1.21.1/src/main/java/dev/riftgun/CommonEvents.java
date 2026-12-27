@@ -40,6 +40,7 @@ public final class CommonEvents {
     public static void addReloadListeners(AddReloadListenerEvent event) {
 //?}
         event.addListener(new PortalFuelProfileReloadListener(event.getRegistryAccess()));
+        event.addListener(new dev.riftgun.adventure.AdventureDimensions());
     }
 
     @SubscribeEvent
@@ -59,6 +60,15 @@ public final class CommonEvents {
     public static void clonePlayer(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer original && event.getEntity() instanceof ServerPlayer replacement) {
             RiftLifecycle.playerCloned(original, replacement);
+        }
+    }
+
+    @SubscribeEvent
+    public static void adventureReload(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        if (event.getPlayer() != null) return; // Login already sends a full snapshot.
+        for (ServerPlayer player : event.getPlayerList().getPlayers()) {
+            dev.riftgun.service.RandomRiftManager.recheckNavigation(player);
+            dev.riftgun.service.PortalClientSync.snapshot(player, false);
         }
     }
 
@@ -87,6 +97,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            dev.riftgun.adventure.AdventureAccess.arrived(player);
             RiftLifecycle.playerChangedDimension(player);
         }
     }
