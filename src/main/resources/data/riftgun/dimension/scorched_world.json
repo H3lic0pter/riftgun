@@ -4,279 +4,283 @@
     "type": "minecraft:noise",
     "settings": "riftgun:scorched_world",
     "biome_source": {
-      "type": "minecraft:multi_noise",
-      "biomes": [
-        {
-          "biome": "riftgun:dry_deep_ocean",
-          "parameters": {
-            "continentalness": [
-              -2,
-              -0.455
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              -2,
-              2
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              -2,
-              2
-            ]
+      "type": "riftgun:scorched_origin",
+      "desert": "riftgun:scorched_desert",
+      "delegate": {
+        "type": "minecraft:multi_noise",
+        "biomes": [
+          {
+            "biome": "riftgun:dry_deep_ocean",
+            "parameters": {
+              "continentalness": [
+                -2,
+                -0.455
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:dry_ocean",
+            "parameters": {
+              "continentalness": [
+                -0.455,
+                -0.19
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                2
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:dry_river",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                -2,
+                2
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -0.05,
+                0.05
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:scorched_desert",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                -2,
+                0
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                -0.05
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:scorched_badlands",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                0,
+                0.255
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                -0.05
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:scorched_spires",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                0.255,
+                2
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                -2,
+                -0.05
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:scorched_desert",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                -2,
+                0
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                0.05,
+                2
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:scorched_badlands",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                0,
+                0.255
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                0.05,
+                2
+              ]
+            }
+          },
+          {
+            "biome": "riftgun:scorched_spires",
+            "parameters": {
+              "continentalness": [
+                -0.19,
+                2
+              ],
+              "depth": [
+                -2,
+                2
+              ],
+              "erosion": [
+                -2,
+                2
+              ],
+              "humidity": [
+                0.255,
+                2
+              ],
+              "offset": 0,
+              "temperature": [
+                -2,
+                2
+              ],
+              "weirdness": [
+                0.05,
+                2
+              ]
+            }
           }
-        },
-        {
-          "biome": "riftgun:dry_ocean",
-          "parameters": {
-            "continentalness": [
-              -0.455,
-              -0.19
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              -2,
-              2
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              -2,
-              2
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:dry_river",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              -2,
-              2
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              -0.05,
-              0.05
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:scorched_desert",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              -2,
-              0
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              -2,
-              -0.05
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:scorched_badlands",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              0,
-              0.255
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              -2,
-              -0.05
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:scorched_spires",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              0.255,
-              2
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              -2,
-              -0.05
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:scorched_desert",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              -2,
-              0
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              0.05,
-              2
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:scorched_badlands",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              0,
-              0.255
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              0.05,
-              2
-            ]
-          }
-        },
-        {
-          "biome": "riftgun:scorched_spires",
-          "parameters": {
-            "continentalness": [
-              -0.19,
-              2
-            ],
-            "depth": [
-              -2,
-              2
-            ],
-            "erosion": [
-              -2,
-              2
-            ],
-            "humidity": [
-              0.255,
-              2
-            ],
-            "offset": 0,
-            "temperature": [
-              -2,
-              2
-            ],
-            "weirdness": [
-              0.05,
-              2
-            ]
-          }
-        }
-      ]
+        ]
+      }
     }
   }
 }

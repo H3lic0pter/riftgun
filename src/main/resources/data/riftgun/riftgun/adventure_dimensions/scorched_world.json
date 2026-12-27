@@ -1,0 +1,10 @@
+{
+  "dimension": "riftgun:scorched_world",
+  "icon": "riftgun:glow_berry_juice_bucket",
+  "sort_order": 200,
+  "initial_destination": {
+    "center_x": 0,
+    "center_z": 0,
+    "landing_strategy": "sheltered_ground"
+  }
+}

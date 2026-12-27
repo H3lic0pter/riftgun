@@ -33,7 +33,10 @@ public final class AdventureDimensions extends SimpleJsonResourceReloadListener<
     }
 
     public record Definition(Identifier dimension, Identifier icon, int order,
-                             int centerX, int centerZ, Integer radius, Integer maximumRadius) {
+                             int centerX, int centerZ, Integer radius, Integer maximumRadius, boolean sheltered) {
+        public Definition(Identifier dimension, Identifier icon, int order, int centerX, int centerZ, Integer radius, Integer maximumRadius) {
+            this(dimension,icon,order,centerX,centerZ,radius,maximumRadius,false);
+        }
         // Server config can load after the first datapack reload.
         public int maximumSearchRadius() {
             return maximumRadius != null ? maximumRadius : ServerConfig.VALUES.adventureMaximumRadius.get();
@@ -55,7 +58,8 @@ public final class AdventureDimensions extends SimpleJsonResourceReloadListener<
         var dimension = Identifier.parse(GsonHelper.getAsString(data, "dimension"));
         var icon = Identifier.parse(GsonHelper.getAsString(data, "icon"));
         var initial = GsonHelper.getAsJsonObject(data, "initial_destination");
-        if (!"safe_ground".equals(GsonHelper.getAsString(initial, "landing_strategy"))) {
+        String strategy = GsonHelper.getAsString(initial, "landing_strategy");
+        if (!"safe_ground".equals(strategy) && !"sheltered_ground".equals(strategy)) {
             throw new IllegalArgumentException("Unsupported landing strategy");
         }
         Integer radius = radius(initial, "search_radius");
@@ -68,7 +72,7 @@ public final class AdventureDimensions extends SimpleJsonResourceReloadListener<
         if (Math.abs((long) x) >= 30000000 || Math.abs((long) z) >= 30000000) {
             throw new IllegalArgumentException("Center outside world bounds");
         }
-        return new Definition(dimension, icon, GsonHelper.getAsInt(data, "sort_order", 0), x, z, radius, maximum);
+        return new Definition(dimension, icon, GsonHelper.getAsInt(data, "sort_order", 0), x, z, radius, maximum, "sheltered_ground".equals(strategy));
     }
 
     @Override

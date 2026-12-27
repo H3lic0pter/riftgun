@@ -17,6 +17,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChunkGenerator.class)
 abstract class ScorchedSurfaceMixin {
+    @Inject(method = "applyBiomeDecoration", at = @At("HEAD"))
+    private void riftgun$origin(WorldGenLevel level, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) {
+        if (ScorchedWorld.KEY.equals(level.getLevel().dimension()))
+            dev.riftgun.scorched.OriginTerrain.shape(chunk);
+    }
+
     // Finish exposed columns after decoration, without touching existing builds.
     @Inject(method = "applyBiomeDecoration", at = @At("TAIL"))
     private void riftgun$finishSurface(WorldGenLevel level, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) {

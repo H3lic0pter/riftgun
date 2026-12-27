@@ -1,0 +1,20 @@
+{
+  "type": "riftgun:analysis",
+  "dimension": "riftgun:scorched_world",
+  "materials": [
+    {
+      "ingredient": "minecraft:cactus",
+      "count": 4
+    },
+    {
+      "ingredient": "minecraft:sunflower",
+      "count": 2
+    },
+    {
+      "ingredient": "minecraft:ender_pearl",
+      "count": 1
+    }
+  ],
+  "paper": 1,
+  "ticks": 100
+}

@@ -29,6 +29,24 @@ public final class AdventureLanding {
     /** Inspect only the exposed surface of the prepared column. Never tunnel down through liquid. */
     public static BlockPos inspect(ServerLevel level, int x, int z) {
         var feet = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+        return inspectFeet(level, feet);
+    }
+
+    public static BlockPos inspectShade(ServerLevel level,int x,int z) {
+        int top=level.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z);
+        var pos=new BlockPos.MutableBlockPos();
+        // Only the first sheltered floor under the roof, never descend into the city.
+        for (int y=top-2; y>=top-12 && !level.isOutsideBuildHeight(pos.set(x,y,z)); y--) {
+            if (!level.getBlockState(pos).isAir()) continue;
+            if (level.getBlockState(pos.below()).isAir()) continue;
+            if (dev.riftgun.scorched.Sunlight.exposed(level,x+.5,y+1.62,z+.5)) return null;
+            return inspectFeet(level,pos.immutable());
+        }
+        return null;
+    }
+
+    private static BlockPos inspectFeet(ServerLevel level,BlockPos feet) {
+        int x=feet.getX(),z=feet.getZ();
         if (!level.getWorldBorder().isWithinBounds(feet) || level.isOutsideBuildHeight(feet.above())
                 || level.isOutsideBuildHeight(feet.below())) return null;
         var below = feet.below();

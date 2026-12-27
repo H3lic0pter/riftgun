@@ -155,6 +155,9 @@ public final class RiftGun {
         dev.riftgun.adventure.Analyzer.register(modBus);
         dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
         dev.riftgun.scorched.CityContent.register(modBus);
+        var biomes = DeferredRegister.create(Registries.BIOME_SOURCE, MOD_ID);
+        biomes.register("scorched_origin", () -> dev.riftgun.scorched.OriginBiomes.CODEC);
+        biomes.register(modBus);
         var types = DeferredRegister.create(Registries.STRUCTURE_TYPE, "riftgun");
         var pieces = DeferredRegister.create(Registries.STRUCTURE_PIECE, "riftgun");
         types.register("scorched_settlement", () -> SettlementStructure.TYPE);

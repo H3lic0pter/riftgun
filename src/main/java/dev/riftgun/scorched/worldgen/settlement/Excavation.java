@@ -50,8 +50,10 @@ public final class Excavation extends Structure {
         int radius=switch(style) { case 0->21; case 1->6; case 2->10; case 3->23; default->13; };
         var point=new Network.Point(x,z);
         if(kind!=0 && !network.clear(point,radius+3,kind==1)) return Optional.empty();
-        int surface=c.chunkGenerator().getFirstOccupiedHeight(x,z+radius-1,Heightmap.Types.OCEAN_FLOOR_WG,
+        if(kind!=0 && Math.abs(x)<=radius+18 && Math.abs(z)<=radius+18) return Optional.empty();
+        int raw=c.chunkGenerator().getFirstOccupiedHeight(x,z+radius-1,Heightmap.Types.OCEAN_FLOOR_WG,
             c.heightAccessor(),c.randomState());
+        int surface=dev.riftgun.scorched.OriginTerrain.surface(x,z+radius-1,raw);
         int floor=Math.min(-8,surface-46);
         if(floor< -39) return Optional.empty();
         var center=new BlockPos(x,floor,z);

@@ -23,6 +23,13 @@ sealed interface LandingSearch {
 
     record Entrance(AdventureDimensions.Definition definition) implements LandingSearch {
         @Override public Column sample(ServerLevel level, double cx, double cz, int attempts, RiftConfig.RandomRiftConfig config) {
+            if (definition.sheltered() && attempts < Math.max(1,config.maximumAttempts()/2)) {
+                int range = attempts < Math.max(1,config.maximumAttempts()/4) ? 3 : 8;
+                int x=definition.centerX()+Random.RANDOM.nextInt(2*range+1)-range;
+                int z=definition.centerZ()+Random.RANDOM.nextInt(2*range+1)-range;
+                if (!level.getWorldBorder().isWithinBounds(x+.5,z+.5)) return null;
+                return new Column(x,z);
+            }
             int radius = AdventureLanding.radius(definition, attempts, config.maximumAttempts());
             var point = RandomRiftGeometry.sample(0, radius, Random.RANDOM::nextDouble);
             int x = (int) Math.floor(cx + point.x());
@@ -35,6 +42,11 @@ sealed interface LandingSearch {
         }
 
         @Override public BlockPos inspect(ServerLevel level, int x, int z) {
+            if (definition.sheltered()) {
+                var shade=AdventureLanding.inspectShade(level,x,z);
+                if (shade!=null || (Math.abs(x-definition.centerX())<=9 && Math.abs(z-definition.centerZ())<=9))
+                    return shade;
+            }
             return AdventureLanding.inspect(level, x, z);
         }
     }
