@@ -86,6 +86,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         dev.riftgun.acid.AcidContent.setSurfaceEffect(CorrosiveSeaAmbient::sample);
+        dev.riftgun.flora.Flora.spores = CorrosiveSeaAmbient::spore;
         EntityRenderers.register(dev.riftgun.acid.AcidContent.MIST.get(),
             net.minecraft.client.renderer.entity.NoopRenderer::new);
         EntityRenderers.register(RiftContent.PORTAL.get(), PortalRenderer::new);
@@ -178,10 +179,11 @@ public final class ClientModEvents {
             @Override
             public void modifyFogRender(net.minecraft.client.Camera camera,
                     net.minecraft.client.renderer.fog.environment.FogEnvironment environment,
-                    float distance, float tick, net.minecraft.client.renderer.fog.FogData fog) {
+                    float renderDistanceChunks, float tick, net.minecraft.client.renderer.fog.FogData fog) {
                 fog.environmentalStart = 0.25F;
-                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.entity()) ? 48F : 8F;
-                fog.environmentalEnd = Math.min(range, distance);
+                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.entity()) ? 48F : 16F;
+                // NeoForge passes chunks here. FogData already contains the block distance.
+                fog.environmentalEnd = Math.min(range, fog.renderDistanceEnd);
             }
         }, dev.riftgun.acid.AcidContent.TYPE.get());
     }
@@ -219,6 +221,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(PortalModuleMenus.MODULES.get(), PortalModuleScreen::new);
+        event.register(dev.riftgun.adventure.Analyzer.MENU.get(), dev.riftgun.client.screen.AnalyzerScreen::new);
     }
 
     private ClientModEvents() {}

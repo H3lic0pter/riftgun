@@ -247,9 +247,7 @@ final class PortalCrisisController {
                 commitExit(crisisExit);
             }
             boolean applied = PortalCrisisCoordinator.apply(plan, player);
-//? if <1.21.11 {
             if (applied && forcedCrisisId == null) GunProgress.crisis(player, plan.crisisId());
-//?}
             if (applied && forcedCrisisId != null) {
                 PortalCrisisTestOverrides.consume(player.getUUID(), forcedCrisisId);
             }

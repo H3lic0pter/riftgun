@@ -112,7 +112,14 @@ public final class AcidContent {
             .bucket(BUCKET::get).block(BLOCK::get).slopeFindDistance(5).levelDecreasePerBlock(1).tickRate(15);
     }
 
+    static net.minecraft.world.entity.Entity mistTarget(net.minecraft.world.entity.Entity hit) {
+        return hit instanceof net.neoforged.neoforge.entity.PartEntity<?> part ? part.getParent() : hit;
+    }
+
     public static void register(IEventBus bus) {
+        var densities = DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, MOD);
+        densities.register("origin_distance", () -> dev.riftgun.adventure.OriginIsland.INSTANCE.codec().codec());
+        densities.register(bus);
         TYPES.register(bus);
         FLUIDS.register(bus);
         BLOCKS.register(bus);

@@ -27,11 +27,9 @@ public final class CoordinateNoteItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         boolean success = false;
         if (player instanceof ServerPlayer serverPlayer) {
-//? if <1.21.11 {
             if (dev.riftgun.adventure.AdventureNotes.special(stack))
                 success = dev.riftgun.adventure.AdventureNotes.use(serverPlayer, stack);
             else
-//?}
             success = CoordinateSharingService.importNote(serverPlayer, stack)
                 == CoordinateSharingService.Result.SUCCESS;
             if (success) stack.shrink(1);

@@ -352,18 +352,14 @@ final class PortalTransitOrchestrator {
             momentum = relocation.momentum();
             yaw = relocation.exitPlacement().yaw();
         }
-//? if <1.21.11 {
         Vec3 departure = entity.position();
         boolean falling = entity.getDeltaMovement().y < 0;
-//?}
         Entity moved = PortalTransitService.complete(entity, targetLevel,
             new PortalTransitService.TransitPlan(destination, momentum, yaw, plan.pitch()),
             portal.fallGuard(), portal.entityFallGuard(), portal.transitAuthorization());
         if (moved instanceof ServerPlayer player && prepared != null) prepared.commit(player);
         else if (moved == null && prepared != null) prepared.abort();
-//? if <1.21.11 {
         if (moved != null) GunProgress.travel(portal, moved, departure, falling);
-//?}
         return moved;
     }
 

@@ -137,7 +137,6 @@ public final class RiftGun {
         dev.riftgun.flora.Flora.register(modBus);
         dev.riftgun.geology.Geology.register(modBus);
         dev.riftgun.platform.Industry.register(modBus);
-        dev.riftgun.adventure.OriginIsland.register(modBus);
         dev.riftgun.adventure.Analyzer.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);

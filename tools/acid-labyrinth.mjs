@@ -3,7 +3,7 @@ import { png } from './pixel-png.mjs'
 import fs from 'node:fs'
 import z from 'node:zlib'
 import {dirname} from 'node:path'
-const root='versions/1.21.1/src/main/resources/',art='src/adventure/labyrinth/assets/riftgun/',data=root+'data/riftgun/'
+const root='src/main/resources/',art='src/adventure/labyrinth/assets/riftgun/',data=root+'data/riftgun/'
 function write(f,b){fs.mkdirSync(dirname(f),{recursive:true});fs.writeFileSync(f,b)}
 function json(f,v){write(f+'.json',JSON.stringify(v,null,2)+'\n')}
 const id=s=>'riftgun:'+s,brick='abyssal_bricks',tile='abyssal_tiles',carve='chiseled_abyssal_bricks',lamp='luminous_abyssal_bricks',nest='infested_abyssal_bricks'
@@ -43,7 +43,7 @@ for(const b of blocks){
  json(data+'loot_table/blocks/'+b,{type:'minecraft:block',pools:[{rolls:1,conditions,entries:[{type:'minecraft:item',name:id(b===nest?brick:b)}]}]})
 }
 json(root+'data/minecraft/tags/block/needs_diamond_tool',{replace:false,values:blocks.map(id)})
-json(root+'assets/riftgun/models/item/acid_silverfish_spawn_egg',{parent:'minecraft:item/template_spawn_egg'})
+json('versions/1.21.1/'+root+'assets/riftgun/models/item/acid_silverfish_spawn_egg',{parent:'minecraft:item/template_spawn_egg'})
 const eyes=(x,y)=>y===2&&(x===2||x===4)
 // The outer model layers are fins. Keep the space between individual spines transparent.
 png(art+'textures/entity/acid_silverfish.png',64,32,(x,y)=>{

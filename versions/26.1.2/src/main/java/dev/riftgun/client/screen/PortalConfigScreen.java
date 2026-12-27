@@ -1064,7 +1064,7 @@ public final class PortalConfigScreen extends Screen {
 
     private void renderGroupRow(GuiGraphicsExtractor graphics, UUID id, int y, boolean hover, boolean focused) {
         PortalPlayerData data = PortalClientState.data();
-        boolean shared = id.equals(PortalPlayerData.SHARED_SECTION_ID) || id.equals(PortalPlayerData.RANDOM_SECTION_ID);
+        boolean shared = id.equals(PortalPlayerData.SHARED_SECTION_ID) || id.equals(PortalPlayerData.RANDOM_SECTION_ID) || id.equals(PortalPlayerData.ADVENTURE_SECTION_ID);
         boolean custom = !id.equals(PortalPlayerData.DEFAULT_GROUP_ID) && !shared;
         boolean expanded = data.expandedGroups().contains(id);
         String name = shared ? groupName(id)
@@ -1182,10 +1182,14 @@ public final class PortalConfigScreen extends Screen {
         String shown = trim(destination.name(), nameWidth);
         int dotColor = destinationDragActive && id.equals(draggingDestination)
             ? PortalTheme.ICE : hover || focused ? PortalTheme.TEXT_MUTED : 0xFF50535A;
-        drawDestinationDragDot(graphics, panelX + 12, y + 8, dotColor);
+        if (destination.adventure()) {
+            var info = dev.riftgun.client.DimensionLabelState.adventure(destination.dimension().identifier().toString());
+            var icon = net.minecraft.resources.Identifier.tryParse(info.getStringOr("Icon", ""));
+            if (icon != null) graphics.item(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(icon).getDefaultInstance(), panelX + 4, y);
+        } else drawDestinationDragDot(graphics, panelX + 12, y + 8, dotColor);
         graphics.text(font, shown, nameX, y + 5, target ? PortalTheme.ICE : PortalTheme.TEXT_MUTED, false);
         drawStar(graphics, starLeft + 4, y + 5, destination.pinned());
-        if (hover || focused) drawCross(graphics, deleteLeft + 3, y + 5, PortalTheme.DANGER);
+        if (!destination.adventure() && (hover || focused)) drawCross(graphics, deleteLeft + 3, y + 5, PortalTheme.DANGER);
         if (hover && mouseX >= nameX && mouseX < starLeft && font.width(destination.name()) > nameWidth) {
             graphics.setComponentTooltipForNextFrame(font, List.of(Component.literal(destination.name())), mouseX, mouseY);
         }
@@ -1215,13 +1219,7 @@ public final class PortalConfigScreen extends Screen {
                 y = detailField(graphics, "screen.riftgun.name", entry.name(), x, y, textWidth);
                 y = detailField(graphics, "screen.riftgun.group", Component.translatable("screen.riftgun.player_group"),
                     x, y, textWidth);
-                String dimension = displayDimension(entry.dimension());
-                int dimensionY = y;
-                y = detailField(graphics, "screen.riftgun.dimension", dimension, x, y, textWidth);
-                if (mouseX >= x && mouseX < right - 6
-                    && mouseY >= dimensionY + 9 && mouseY < dimensionY + 23) {
-                    graphics.setComponentTooltipForNextFrame(font, List.of(Component.literal(dimension)), mouseX, mouseY);
-                }
+                y = dimensionField(graphics, entry.dimension(), x, y, textWidth, mouseX, mouseY);
                 if (minecraft != null && minecraft.player != null
                     && !entry.dimension().equals(minecraft.player.level().dimension().identifier().toString())
                     && !hasCrossDimensionFuel()) {
@@ -1244,8 +1242,7 @@ public final class PortalConfigScreen extends Screen {
             String sourceGroup = external.sourceGroup().isBlank() ? external.source().displayName()
                 : external.source().displayName() + " - " + external.sourceGroup();
             y = detailField(graphics, "screen.riftgun.group", sourceGroup, x, y, textWidth);
-            String dimension = displayDimension(external.dimensionId());
-            y = detailField(graphics, "screen.riftgun.dimension", dimension, x, y, textWidth);
+            y = dimensionField(graphics, external.dimensionId(), x, y, textWidth, mouseX, mouseY);
             y = detailField(graphics, "screen.riftgun.coordinates",
                 String.format(Locale.ROOT, "%.1f  %.1f  %.1f", external.x(), external.y(), external.z()),
                 x, y, textWidth);
@@ -1266,13 +1263,7 @@ public final class PortalConfigScreen extends Screen {
             int textWidth = panelWidth - listWidth - 20;
             y = detailField(graphics, "screen.riftgun.name", destination.name(), x, y, textWidth);
             y = detailField(graphics, "screen.riftgun.group", groupName(destination.groupId()), x, y, textWidth);
-            String dimension = displayDimension(destination.dimension().identifier().toString());
-            int dimensionY = y;
-            y = detailField(graphics, "screen.riftgun.dimension", dimension, x, y, textWidth);
-            if (mouseX >= x && mouseX < right - 6
-                && mouseY >= dimensionY + 9 && mouseY < dimensionY + 23) {
-                graphics.setComponentTooltipForNextFrame(font, List.of(Component.literal(dimension)), mouseX, mouseY);
-            }
+            y = dimensionField(graphics, destination.dimension().identifier().toString(), x, y, textWidth, mouseX, mouseY);
             if (minecraft != null && minecraft.player != null
                 && !minecraft.player.level().dimension().equals(destination.dimension())
                 && !hasCrossDimensionFuel()) {
@@ -1285,7 +1276,12 @@ public final class PortalConfigScreen extends Screen {
                 ? Component.translatable("screen.riftgun.search_on_open").getString()
                 : String.format(Locale.ROOT, "%.1f  %.1f  %.1f", destination.x(), destination.y(), destination.z()), x, y, textWidth);
             detailEditY = session.page() == PortalConfigPage.NONE && !destination.automaticSearch() ? y : -1;
-            if (session.page() == PortalConfigPage.NONE) {
+            if (destination.adventure()) {
+                String dimensionId = destination.dimension().identifier().toString();
+                var info = dev.riftgun.client.DimensionLabelState.adventure(dimensionId);
+                y = detailField(graphics, "screen.riftgun.exploration", Component.translatable(info.getBooleanOr("Explored", false)
+                    ? "screen.riftgun.explored" : "screen.riftgun.unexplored").getString(), x, y, textWidth);
+            } else if (session.page() == PortalConfigPage.NONE) {
                 graphics.fill(x, y, right - 8, y + 18, PortalTheme.PANEL_RAISED);
                 graphics.outline(x, y, right - x - 8, 18, PortalTheme.BORDER);
                 drawDetailText(graphics, Component.translatable("screen.riftgun.edit"),
@@ -1306,6 +1302,17 @@ public final class PortalConfigScreen extends Screen {
         graphics.disableScissor();
         renderScrollbar(graphics, right - 3, listTop, listBottom,
             detailScroll, detailContentHeight, viewport);
+    }
+
+    private int dimensionField(GuiGraphicsExtractor graphics, String id, int x, int y, int width, int mouseX, int mouseY) {
+        String name = displayDimension(id);
+        if (name.isBlank()) name = id;
+        if (mouseX >= x && mouseX < x + width && mouseY >= listTop && mouseY < listBottom
+                && mouseY >= y + 9 && mouseY < y + 23) {
+            // Draw after the details pane releases its scissor, including at the right edge.
+            graphics.setTooltipForNextFrame(Component.literal(name), mouseX, mouseY);
+        }
+        return detailField(graphics, "screen.riftgun.dimension", name, x, y, width);
     }
 
     private int detailField(GuiGraphicsExtractor graphics, String labelKey, String value, int x, int y, int width) {
@@ -2173,6 +2180,10 @@ public final class PortalConfigScreen extends Screen {
                 }
                 if (row.kind() == RowKind.DESTINATION) {
                     if (event.x() >= panelX + 7 && event.x() < panelX + 20) {
+                        if (PortalClientState.data().destination(row.id()).filter(Destination::adventure).isPresent()) {
+                            selectDestination(row.id());
+                            return true;
+                        }
                         draggingDestination = row.id();
                         destinationDragActive = false;
                         dragStartX = event.x();
@@ -2191,7 +2202,7 @@ public final class PortalConfigScreen extends Screen {
                     return true;
                 }
                 boolean custom = !row.id().equals(PortalPlayerData.DEFAULT_GROUP_ID)
-                    && !row.id().equals(PortalPlayerData.SHARED_SECTION_ID) && !row.id().equals(PortalPlayerData.RANDOM_SECTION_ID);
+                    && !row.id().equals(PortalPlayerData.SHARED_SECTION_ID) && !row.id().equals(PortalPlayerData.RANDOM_SECTION_ID) && !row.id().equals(PortalPlayerData.ADVENTURE_SECTION_ID);
                 if (custom && event.x() >= right - 30 && event.x() < right - 16) {
                     openForm(PortalConfigPage.RENAME_GROUP, row.id());
                 } else if (custom && event.x() >= right - 14) {
@@ -2390,7 +2401,7 @@ public final class PortalConfigScreen extends Screen {
     private boolean listKeyPressed(int keyCode) {
         if ((keyCode == 265 || keyCode == 264) && Minecraft.getInstance().hasAltDown() && focusedRowKind == RowKind.GROUP
             && focusedRowId != null && !focusedRowId.equals(PortalPlayerData.DEFAULT_GROUP_ID)
-            && !focusedRowId.equals(PortalPlayerData.SHARED_SECTION_ID) && !focusedRowId.equals(PortalPlayerData.RANDOM_SECTION_ID)) {
+            && !focusedRowId.equals(PortalPlayerData.SHARED_SECTION_ID) && !focusedRowId.equals(PortalPlayerData.RANDOM_SECTION_ID) && !focusedRowId.equals(PortalPlayerData.ADVENTURE_SECTION_ID)) {
             moveGroup(focusedRowId, keyCode == 265 ? -1 : 1);
             return true;
         }
@@ -2424,7 +2435,7 @@ public final class PortalConfigScreen extends Screen {
         }
         if (keyCode == 82 && focusedRowKind == RowKind.GROUP && focusedRowId != null
             && !focusedRowId.equals(PortalPlayerData.DEFAULT_GROUP_ID)
-            && !focusedRowId.equals(PortalPlayerData.SHARED_SECTION_ID) && !focusedRowId.equals(PortalPlayerData.RANDOM_SECTION_ID)) {
+            && !focusedRowId.equals(PortalPlayerData.SHARED_SECTION_ID) && !focusedRowId.equals(PortalPlayerData.RANDOM_SECTION_ID) && !focusedRowId.equals(PortalPlayerData.ADVENTURE_SECTION_ID)) {
             openForm(PortalConfigPage.RENAME_GROUP, focusedRowId);
             return true;
         }
@@ -2566,6 +2577,7 @@ public final class PortalConfigScreen extends Screen {
     }
 
     private void requestDeleteDestination(UUID id) {
+        if (PortalClientState.data().destination(id).filter(Destination::adventure).isPresent()) return;
         if (PortalClientState.data().settings().confirmDeletion()) {
             openForm(PortalConfigPage.CONFIRM_DELETE_DESTINATION, id);
         } else {
@@ -2865,7 +2877,7 @@ public final class PortalConfigScreen extends Screen {
         for (Row row : hitRows) {
             if (mouseY < row.y() || mouseY >= row.y() + ROW_HEIGHT) continue;
             UUID group = row.kind() == RowKind.GROUP ? row.id() : destinationGroup(row.id());
-            return PortalPlayerData.SHARED_SECTION_ID.equals(group) || PortalPlayerData.RANDOM_SECTION_ID.equals(group) ? null : group;
+            return PortalPlayerData.SHARED_SECTION_ID.equals(group) || PortalPlayerData.RANDOM_SECTION_ID.equals(group) || PortalPlayerData.ADVENTURE_SECTION_ID.equals(group) ? null : group;
         }
         return null;
     }
@@ -2964,7 +2976,7 @@ public final class PortalConfigScreen extends Screen {
     }
 
     private UUID creationGroup() {
-        if (selectedGroup != null && !selectedGroup.equals(PortalPlayerData.SHARED_SECTION_ID) && !selectedGroup.equals(PortalPlayerData.RANDOM_SECTION_ID)) return selectedGroup;
+        if (selectedGroup != null && !selectedGroup.equals(PortalPlayerData.SHARED_SECTION_ID) && !selectedGroup.equals(PortalPlayerData.RANDOM_SECTION_ID) && !selectedGroup.equals(PortalPlayerData.ADVENTURE_SECTION_ID)) return selectedGroup;
         Destination current = viewed();
         return current == null || current.automaticSearch() || current.groupId().equals(PortalPlayerData.SHARED_SECTION_ID)
             ? PortalPlayerData.DEFAULT_GROUP_ID : current.groupId();
@@ -3477,6 +3489,7 @@ public final class PortalConfigScreen extends Screen {
     }
 
     private String groupName(UUID id) {
+        if (id.equals(PortalPlayerData.ADVENTURE_SECTION_ID)) return Component.translatable("screen.riftgun.adventure_group").getString();
         if (id.equals(PortalPlayerData.RANDOM_SECTION_ID)) return Component.translatable("screen.riftgun.random_group").getString();
         if (id.equals(PortalPlayerData.DEFAULT_GROUP_ID)) {
             return Component.translatable("screen.riftgun.default_group").getString();

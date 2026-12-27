@@ -68,8 +68,10 @@ final class AcidScenario {
         if (player.getMaxHealth() != 20 || player.getHealth() != 20) throw new IllegalStateException("Core expiry");
         player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, net.minecraft.world.item.ItemStack.EMPTY);
 
-        // Keep the spray origin, target and entire flow pad inside the ticking test chunk.
-        var anchor = helper.absolutePos(new BlockPos(1, 3, 1));
+        // Random GameTest origins can straddle a chunk edge. Isolate the entire pad
+        // from the structure cleanup area and explicitly tick its chunk.
+        var anchor = helper.absolutePos(new BlockPos(0, 3, 0)).south(48);
+        world.setChunkForced(anchor.getX() >> 4, anchor.getZ() >> 4, true);
         var pos = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
         for (int x = -7; x <= 7; x++) {
             for (int z = -7; z <= 7; z++) {
@@ -119,7 +121,8 @@ final class AcidScenario {
             if (!selfHit) throw new IllegalStateException("Downward spray missed its user");
         });
         helper.runAfterDelay(5, () -> {
-            if (cow.getMaxHealth() != 9) throw new IllegalStateException("Missing corrosion I");
+            if (cow.getMaxHealth() != 9) throw new IllegalStateException("Missing corrosion I at " + cow.position() + " age=" + cow.tickCount
+                + " health=" + cow.getMaxHealth() + " fluid=" + world.getFluidState(pos) + " removed=" + cow.isRemoved());
         });
         helper.runAfterDelay(115, () -> {
             if (cow.getMaxHealth() != 8) throw new IllegalStateException("Expected corrosion III");
@@ -127,6 +130,7 @@ final class AcidScenario {
                 throw new IllegalStateException("Acid must spread five blocks");
             }
             cow.discard();
+            world.setChunkForced(anchor.getX() >> 4, anchor.getZ() >> 4, false);
             helper.succeed();
         });
     }

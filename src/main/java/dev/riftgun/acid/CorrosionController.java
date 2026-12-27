@@ -28,7 +28,6 @@ public final class CorrosionController {
         if (old == null || old.until() <= until) MIST.put(target, new Mist(until, owner));
     }
 
-    //? if <1.21.11 {
     // Keep this snapshot local to the actual effect change. Equipment updates,
     // reloading saved attributes and swapping a core never enter this path.
     public record CoreGain(float current, float previousMax) {
@@ -41,6 +40,10 @@ public final class CorrosionController {
     public static CoreGain beforeChange(LivingEntity entity, MobEffectInstance effect, boolean added) {
         if (!(effect.getEffect().value() instanceof CorrosionEffect corrosion)
                 || !(entity instanceof Player) || !(entity.level() instanceof ServerLevel)) return null;
+        // On End return the attribute map is prepared before inventory transfer.
+        // Keep that inversion while the vanilla copy replays its effects.
+        if (added && CorrosionEffect.isInverted(entity.getAttributes())
+                && CorrosionEffect.coreLevel(entity.getAttribute(Attributes.MAX_HEALTH)) > 0) return null;
         boolean core = CorrosionEffect.hasCore(entity);
         CorrosionEffect.setInverted(entity.getAttributes(), core);
         if (!core || !entity.isAlive()) return null;
@@ -60,7 +63,6 @@ public final class CorrosionController {
         }
         return new CoreGain(entity.getHealth(), entity.getMaxHealth());
     }
-    //?}
 
     private static final class Contact {
         final CorrosionRules.Exposure exposure;
@@ -126,11 +128,9 @@ public final class CorrosionController {
         boolean core = CorrosionEffect.hasCore(entity);
         if (entity instanceof Player) {
             boolean changed = CorrosionEffect.setInverted(entity.getAttributes(), core);
-            //? if <1.21.11 {
             if (changed && core && effect != null && effect.getAmplifier() == 9
                     && entity instanceof net.minecraft.server.level.ServerPlayer player)
                 dev.riftgun.platform.AcidProgress.coreEquipped(player);
-            //?}
             var marker = entity.getAttribute(Attributes.MAX_HEALTH).getModifier(CorrosionEffect.ID);
             if (effect != null && (changed || marker == null || (marker.amount() == 0) != core)) {
                 AcidContent.CORROSION.get().addAttributeModifiers(entity.getAttributes(), effect.getAmplifier());
@@ -163,9 +163,7 @@ public final class CorrosionController {
     }
 
     public static void flush(ServerLevel world) {
-        //? if <1.21.11 {
         MistBatch.flush(world);
-        //?}
         var queue = QUEUES.get(world);
         if (queue == null) return;
         int budget = RiftConfigs.server().corrosion().budget();
@@ -195,19 +193,15 @@ public final class CorrosionController {
         // Both vanilla bosses override addEffect to reject ordinary potions.
         var next = new MobEffectInstance(AcidContent.CORROSION, remaining, contact.level - 1);
         entity.forceAddEffect(next, null);
-        //? if <1.21.11 {
         if ((active == null || active.getAmplifier() < next.getAmplifier()) && entity.getEffect(AcidContent.CORROSION) == next)
             dev.riftgun.platform.AcidProgress.applied(entity, contact.level, sprayer);
-        //?}
         if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
     }
 
     public static void finish(LivingEntity entity) {
         if (!(entity.level() instanceof ServerLevel)) return;
         CONTACTS.remove(entity);
-        //? if <1.21.11 {
         if (entity instanceof net.minecraft.server.level.ServerPlayer player) dev.riftgun.platform.AcidProgress.finish(player);
-        //?}
         CorrosionEffect.setInverted(entity.getAttributes(), false);
         if (entity instanceof Player || !entity.isAlive()) return;
         var health = entity.getAttribute(Attributes.MAX_HEALTH);
@@ -227,9 +221,7 @@ public final class CorrosionController {
     }
 
     public static void clear() {
-        //? if <1.21.11 {
         MistBatch.clear();
-        //?}
         MIST.clear();
         CONTACTS.clear();
         QUEUES.clear();

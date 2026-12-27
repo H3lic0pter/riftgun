@@ -1,0 +1,79 @@
+package dev.riftgun.platform;
+
+import dev.riftgun.network.BuildBoundsPayload;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Endpoints are inclusive. The anchor does not move when the min corner expands. */
+record BuildSelection(String name, String dimension, BlockPos min, BlockPos max, BlockPos anchor, boolean visible) {
+    private static final String KEY = "riftgun:build_selection";
+
+    BuildSelection {
+        BuildTemplate.volume(max.subtract(min).offset(1,1,1));
+        if (!BoundingBox.fromCorners(min,max).isInside(anchor)) throw new IllegalArgumentException("锚点必须在选区内");
+    }
+
+    static BuildSelection create(ServerLevel level,String name,BlockPos a,BlockPos b,BlockPos anchor) {
+        var box=BoundingBox.fromCorners(a,b);
+        BlockPos min=new BlockPos(box.minX(),box.minY(),box.minZ());
+        BlockPos max=new BlockPos(box.maxX(),box.maxY(),box.maxZ());
+        if (anchor==null) {
+            anchor=BuildTemplate.PLATFORM.equals(name) ? min.offset(BuildTemplate.DECK) :
+                min.offset(box.getXSpan()/2,0,box.getZSpan()/2);
+        }
+        return new BuildSelection(name,level.dimension().identifier().toString(),min,max,anchor,true);
+    }
+
+    BlockPos size() { return max.subtract(min).offset(1,1,1); }
+
+    BuildSelection expand(Direction dir,int length) {
+        boolean positive=dir.getAxisDirection()==Direction.AxisDirection.POSITIVE;
+        return new BuildSelection(name,dimension,positive ? min : min.relative(dir,length),
+            positive ? max.relative(dir,length) : max,anchor,true);
+    }
+
+    void check(ServerLevel level) {
+        if (!dimension.equals(level.dimension().identifier().toString())) throw new IllegalArgumentException("请先返回 "+dimension);
+        if (level.isOutsideBuildHeight(min) || level.isOutsideBuildHeight(max) ||
+                !level.getWorldBorder().isWithinBounds(min) || !level.getWorldBorder().isWithinBounds(max))
+            throw new IllegalArgumentException("选区越过世界高度或边界");
+        if (!level.hasChunksAt(min,max)) throw new IllegalArgumentException("有区块尚未加载，请靠近选区中心");
+    }
+
+    void remember(ServerPlayer p) {
+        CompoundTag data=new CompoundTag();
+        data.putString("name",name);
+        data.putString("dimension",dimension);
+        data.putLong("min",min.asLong());
+        data.putLong("max",max.asLong());
+        data.putLong("anchor",anchor.asLong());
+        data.putBoolean("visible",visible);
+        CompoundTag persistent=p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        persistent.put(KEY,data);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG,persistent);
+        sync(p);
+    }
+
+    static BuildSelection previous(ServerPlayer p) {
+        var data=p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG).getCompoundOrEmpty(KEY);
+        if (data.isEmpty()) return null;
+        return new BuildSelection(data.getStringOr("name", ""),data.getStringOr("dimension", ""),BlockPos.of(data.getLongOr("min", 0L)),
+            BlockPos.of(data.getLongOr("max", 0L)),BlockPos.of(data.getLongOr("anchor", 0L)),data.getBooleanOr("visible", false));
+    }
+
+    static BuildSelection current(ServerPlayer p) {
+        BuildSelection region=previous(p);
+        if (region==null) throw new IllegalArgumentException("没有编辑选区，请先 spawn 或指定两个角导出");
+        return region;
+    }
+
+    void sync(ServerPlayer p) {
+        PacketDistributor.sendToPlayer(p,new BuildBoundsPayload(dimension,min,max,visible));
+    }
+}

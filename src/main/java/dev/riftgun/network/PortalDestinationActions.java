@@ -1,5 +1,6 @@
 package dev.riftgun.network;
-import dev.riftgun.core.nbt.Nbt;
+
+import dev.riftgun.adventure.DimensionIds;import dev.riftgun.core.nbt.Nbt;
 
 import dev.riftgun.core.config.RiftConfigs;
 import dev.riftgun.data.Destination;
@@ -53,10 +54,8 @@ final class PortalDestinationActions {
         if (!PortalGunCapabilities.resolve(gun, data.settings().smartDistance()).coordinateOverride()) {
             throw PortalRequestFields.error("message.riftgun.coordinate_module_required");
         }
-//? if <1.21.11 {
-        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, player.level().dimension().location()))
+        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.of(player.level().dimension())))
             throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
-//?}
         return createCoordinateDestination(player, data, request, (ServerLevel) player.level(),
             player.getX(), player.getY(), player.getZ(), false);
     }
@@ -79,11 +78,9 @@ final class PortalDestinationActions {
             try {
                 String text = Nbt.getString(request, "InfinityText");
                 var dimension = dev.riftgun.compat.infinity.InfiniteDimensionsCompat.resolve(player, text);
-//? if <1.21.11 {
-                if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, dimension.location())) {
+                if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.of(dimension))) {
                     throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
                 }
-//?}
                 if (!dev.riftgun.data.DestinationTextBudget.canAdd(data, text)) {
                     throw PortalRequestFields.error("message.riftgun.infinity_text_budget");
                 }
@@ -110,11 +107,9 @@ final class PortalDestinationActions {
         ServerLevel target = DimensionalTraversalTargets.resolve(
                 player, Nbt.getString(request, "Dimension"))
             .orElseThrow(() -> PortalRequestFields.error("message.riftgun.dimension_unavailable"));
-//? if <1.21.11 {
-        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, target.dimension().location())) {
+        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.of(target.dimension()))) {
             throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
         }
-//?}
         if (automatic) {
             requireDestinationCapacity(data);
             UUID id = UUID.randomUUID();
@@ -198,12 +193,10 @@ final class PortalDestinationActions {
                 x = coordinates.x(); y = coordinates.y(); z = coordinates.z();
             }
         }
-//? if <1.21.11 {
         if ((x != current.x() || y != current.y() || z != current.z() || yaw != current.yaw())
-                && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, current.dimension().location())) {
+                && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.of(current.dimension()))) {
             throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
         }
-//?}
         data.replaceDestination(current.withDetails(name, group, current.dimension(), x, y, z, yaw));
         return true;
     }

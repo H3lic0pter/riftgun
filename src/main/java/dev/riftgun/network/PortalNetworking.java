@@ -1,5 +1,6 @@
 package dev.riftgun.network;
-import dev.riftgun.core.nbt.Nbt;
+
+import dev.riftgun.adventure.DimensionIds;import dev.riftgun.core.nbt.Nbt;
 
 import dev.riftgun.api.RiftGunDimensionLabels;
 import dev.riftgun.api.RiftResourceId;
@@ -117,9 +118,7 @@ public final class PortalNetworking {
                                      PortalGunLocator.LocatedGun locatedGun, int radialRequestId) {
         CompoundTag envelope = new CompoundTag();
         envelope.putString("Kind", "Snapshot");
-//? if <1.21.11 {
         envelope.put("Adventure", dev.riftgun.adventure.AdventureNotes.catalog(player));
-//?}
         envelope.put("PortalInstances", PortalInstances.state(player).save());
         envelope.putBoolean("OpenScreen", openScreen);
         envelope.putBoolean("OpenRadial", openRadial);
@@ -283,9 +282,7 @@ public final class PortalNetworking {
             CompoundTag entry = new CompoundTag();
             entry.putString("Id", id);
             entry.putDouble("Scale", level.dimensionType().coordinateScale());
-//? if <1.21.11 {
-            entry.putBoolean("Locked", !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, level.dimension().location()));
-//?}
+            entry.putBoolean("Locked", !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.of(level.dimension())));
             entries.add(entry);
             ids.add(id);
         }

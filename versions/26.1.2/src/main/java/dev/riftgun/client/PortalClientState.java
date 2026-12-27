@@ -52,6 +52,11 @@ public final class PortalClientState {
         if (kind.equals("Snapshot")) {
             DimensionLabelState.replace(envelope);
             data = PortalPlayerData.load(Nbt.getCompound(envelope, "Data"));
+            for (var destination : data.destinations()) {
+                if (destination.adventure()) data.replaceDestination(destination.withDetails(
+                    dev.riftgun.adventure.AdventureNotes.label(destination.dimension().identifier()).getString(),
+                    destination.groupId(), destination.dimension(), 0, 0, 0, 0));
+            }
             boolean currentGun = dev.riftgun.client.appearance.SkinRecommendations.receive(envelope);
             if (currentGun || !gunEditorOpen()) {
                 gunReference = envelope.contains("GunReference")

@@ -42,13 +42,9 @@ public final class PortalAppearanceRequests {
                         new dev.riftgun.appearance.GunPresentation(
                             selected.visual(), selected.animation(), selected.sounds(), true));
                 }
-//? if <1.21.11 {
                 String oldSkin = PortalGunSkin.current(gun.stack());
-//?}
                 PortalGunSkin.set(gun.stack(), Nbt.getString(request, "Skin"));
-//? if <1.21.11 {
                 if (!oldSkin.equals(PortalGunSkin.current(gun.stack()))) dev.riftgun.portal.GunProgress.styled(player);
-//?}
                 player.getInventory().setChanged();
                 player.containerMenu.broadcastChanges();
             }

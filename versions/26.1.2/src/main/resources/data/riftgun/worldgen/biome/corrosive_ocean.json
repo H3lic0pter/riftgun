@@ -1,6 +1,21 @@
 {
   "carvers": [],
-  "features": [],
+  "features": [
+    [],
+    [],
+    [
+      "riftgun:acid_geology"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "riftgun:fungal_grove"
+    ]
+  ],
   "downfall": 0,
   "temperature": 0.6,
   "has_precipitation": false,
@@ -17,7 +32,7 @@
         "min_delay": 12000
       }
     },
-    "minecraft:visual/fog_color": "#508c56",
-    "minecraft:visual/sky_color": "#355e39"
+    "minecraft:visual/fog_color": "#128a00",
+    "minecraft:visual/sky_color": "#183d20"
   }
 }

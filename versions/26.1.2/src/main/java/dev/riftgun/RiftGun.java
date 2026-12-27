@@ -142,6 +142,10 @@ public final class RiftGun {
         PortalModuleMenus.register(modBus);
         PortalFluids.register(modBus);
         dev.riftgun.acid.AcidContent.register(modBus);
+        dev.riftgun.flora.Flora.register(modBus);
+        dev.riftgun.geology.Geology.register(modBus);
+        dev.riftgun.platform.Industry.register(modBus);
+        dev.riftgun.adventure.Analyzer.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
         PortalChunkTickets.register(modBus);
@@ -183,8 +187,17 @@ public final class RiftGun {
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());
+        dev.riftgun.flora.Flora.items().forEach(event::accept);
+        dev.riftgun.geology.Geology.items().forEach(event::accept);
+        dev.riftgun.platform.Industry.items().forEach(event::accept);
         event.accept(PRIVACY_TERMINAL_ITEM.get());
         event.accept(COORDINATE_NOTE.get());
+        event.accept(dev.riftgun.adventure.Analyzer.ITEM.get());
+        var ids = dev.riftgun.client.DimensionLabelState.adventureIds();
+        var dimensions = ids.isEmpty() ? dev.riftgun.adventure.AdventureDimensions.all().keySet().stream()
+            : ids.stream().map(net.minecraft.resources.Identifier::parse);
+        dimensions.sorted().forEach(id -> event.accept(dev.riftgun.adventure.AdventureNotes.create(id),
+            CreativeModeTab.TabVisibility.PARENT_TAB_ONLY));
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

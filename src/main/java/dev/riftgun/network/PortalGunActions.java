@@ -1,5 +1,6 @@
 package dev.riftgun.network;
-import dev.riftgun.core.msg.Msg;
+
+import dev.riftgun.adventure.DimensionIds;import dev.riftgun.core.msg.Msg;
 import dev.riftgun.core.nbt.Nbt;
 
 import dev.riftgun.core.runtime.RiftRuntime;
@@ -194,13 +195,9 @@ final class PortalGunActions {
                     if (rgb < 0 || rgb > 0xFFFFFF) {
                         throw PortalRequestFields.error("message.riftgun.invalid_request");
                     }
-//? if <1.21.11 {
                     boolean changedColor = !java.util.Objects.equals(gun.get(dev.riftgun.fuel.PortalGunComponents.DISPLAY_COLOR), rgb);
-//?}
                     gun.set(dev.riftgun.fuel.PortalGunComponents.DISPLAY_COLOR, rgb);
-//? if <1.21.11 {
                     if (changedColor) dev.riftgun.portal.GunProgress.styled(player);
-//?}
                 }
                 dev.riftgun.fuel.PortalGunVisualState.refresh(gun);
             }
@@ -320,11 +317,9 @@ final class PortalGunActions {
                 if (DimensionalTraversalTargets.resolve(player, dimension).isEmpty()) {
                     throw PortalRequestFields.error("message.riftgun.dimension_unavailable");
                 }
-//? if <1.21.11 {
-                if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, net.minecraft.resources.ResourceLocation.parse(dimension))) {
+                if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.parse(dimension))) {
                     throw PortalRequestFields.error(dev.riftgun.adventure.AdventureAccess.LOCKED);
                 }
-//?}
                 settings = settings.withDimensionalTraversal(
                     settings.dimensionalTraversal().withTargetDimension(dimension));
             }

@@ -3,9 +3,9 @@
   "minVersion": "0.8",
   "package": "dev.riftgun.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "NewGunPresentationMixin", "CommandGunPresentationMixin", "TemplateGunPresentationMixin"],
+  "mixins": ["AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "CorrosionServerPlayerMixin", "NewGunPresentationMixin", "CommandGunPresentationMixin", "TemplateGunPresentationMixin"],
   "client": [
-    "EntityMixin"
+    "EntityMixin", "IrisDimensionMixin", "GunAdvancementTabMixin"
   ],
   "injectors": {
     "defaultRequire": 1

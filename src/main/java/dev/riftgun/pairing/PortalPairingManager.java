@@ -178,9 +178,7 @@ public final class PortalPairingManager {
         }
         if (!opened) return fail(player, "message.riftgun.portal_open_failed");
         if (decision.connectsPair()) {
-//? if <1.21.11 {
             dev.riftgun.portal.GunProgress.opened(player, locatedGun.stack(), true);
-//?}
             Msg.displayClientMessage(player,
                 Component.translatable("message.riftgun.pairing_connected"), true);
         }

@@ -1,13 +1,20 @@
 // Original 16px sprites, models, state tables and drops for the extraction platform.
-// Run from the repository root with Node 22+. Shared art and 1.21.1 loot tables.
+// Run from the repository root with Node 22+. Shared art and loot tables.
 import { png } from './pixel-png.mjs'
 import { mkdirSync,writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 const art='src/adventure/platform/assets/riftgun/'
-const data='versions/1.21.1/src/main/resources/data/riftgun/'
+const data='src/main/resources/data/riftgun/'
 function json(path, obj) {
   mkdirSync(dirname(path),{recursive:true})
-  writeFileSync(path,JSON.stringify(obj,null,2)+'\n')
+  const content = JSON.stringify(obj,null,2)+'\n'
+  writeFileSync(path,content)
+  // Copper chains introduced a new ID for the original iron chain.
+  if(path.startsWith(data) && content.includes('"minecraft:chain"')) {
+    const modern='versions/26.1.2/'+path
+    mkdirSync(dirname(modern),{recursive:true})
+    writeFileSync(modern,content.replaceAll('"minecraft:chain"', '"minecraft:iron_chain"'))
+  }
 }
 function sprite(name,pixel,frames) {
   const path=art+'textures/block/'+name+'.png'

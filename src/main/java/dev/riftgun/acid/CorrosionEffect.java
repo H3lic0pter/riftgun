@@ -25,15 +25,15 @@ public final class CorrosionEffect extends MobEffect {
     public static boolean hasCore(net.minecraft.world.entity.Entity entity) {
         if (!(entity instanceof net.minecraft.world.entity.player.Player player)) return false;
         if (player.getOffhandItem().is(AcidContent.CORE.get())) return true;
-        //? if <1.21.11 {
         // The cursor belongs to the player even when the open menu is a chest.
         if (player.containerMenu.getCarried().is(AcidContent.CORE.get())) return true;
-        //?}
         for (int slot = 0; slot < 36; slot++) {
             if (player.getInventory().getItem(slot).is(AcidContent.CORE.get())) return true;
         }
         return false;
     }
+
+    public static boolean isInverted(AttributeMap map) { return INVERTED.contains(map); }
 
     public static boolean setInverted(AttributeMap map, boolean enabled) {
         return enabled ? INVERTED.add(map) : INVERTED.remove(map);
@@ -48,7 +48,6 @@ public final class CorrosionEffect extends MobEffect {
         return 0;
     }
 
-    //? if <1.21.11 {
     public static boolean matchesLevel(net.minecraft.world.entity.LivingEntity entity, int amplifier) {
         var health = entity.getAttribute(Attributes.MAX_HEALTH);
         var marker = health.getModifier(ID);
@@ -68,7 +67,6 @@ public final class CorrosionEffect extends MobEffect {
         }
         return 0;
     }
-    //?}
 
     public CorrosionEffect() {
         super(MobEffectCategory.HARMFUL, 0x99d428);

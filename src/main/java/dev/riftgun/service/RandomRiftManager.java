@@ -1,5 +1,6 @@
 package dev.riftgun.service;
 
+import dev.riftgun.adventure.DimensionIds;
 import dev.riftgun.core.config.RiftConfig;
 import dev.riftgun.core.config.RiftConfigs;
 import dev.riftgun.core.msg.Msg;
@@ -71,22 +72,18 @@ public final class RandomRiftManager {
     public static boolean requestSaved(ServerPlayer player, PortalPlayerData data, Destination destination,
                                        PortalPlacementMode mode, PortalGunLocator.LocatedGun gun,
                                        boolean fromGui, PrecisionPlacementIntent precision) {
-//? if <1.21.11 {
         if (destination.adventure()) {
-            requestAdventure(player, gun, destination.dimension().location(), mode, fromGui, precision);
+            requestAdventure(player, gun, destination.dimension(), mode, fromGui, precision);
             return true;
         }
-//?}
         if (!destination.automaticSearch() && destination.infinityText() == null) return false;
         var capabilities = PortalGunCapabilities.resolve(gun.stack(), data.settings().smartDistance());
         String error = SearchKind.DIMENSIONAL.authorizationError(capabilities);
         if (error != null) { message(player, error); return true; }
-//? if <1.21.11 {
-        if (destination.automaticSearch() && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun.stack(), destination.dimension().location())) {
+        if (destination.automaticSearch() && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun.stack(), DimensionIds.of(destination.dimension()))) {
             message(player, dev.riftgun.adventure.AdventureAccess.LOCKED);
             return true;
         }
-//?}
         if (destination.automaticSearch() && !RiftConfigs.server().randomRift().enabled()) {
             message(player, "message.riftgun.random_rift_disabled"); return true;
         }
@@ -130,12 +127,10 @@ public final class RandomRiftManager {
             message(player, "message.riftgun.dimension_unavailable");
             return;
         }
-//? if <1.21.11 {
-        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun.stack(), target.dimension().location())) {
+        if (!dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun.stack(), DimensionIds.of(target.dimension()))) {
             message(player, dev.riftgun.adventure.AdventureAccess.LOCKED);
             return;
         }
-//?}
         startSearch(player, gun, config.randomRift(), () -> {
             PortalFuelManager.Plan fuel = PortalFuelManager.plan(
                 player, gun.stack(), target.dimension());
@@ -152,10 +147,10 @@ public final class RandomRiftManager {
         });
     }
 
-//? if <1.21.11 {
     public static void requestAdventure(ServerPlayer player, PortalGunLocator.LocatedGun gun,
-                                        net.minecraft.resources.ResourceLocation id, PortalPlacementMode mode,
+                                        net.minecraft.resources.ResourceKey<Level> dimension, PortalPlacementMode mode,
                                         boolean fromGui, PrecisionPlacementIntent precision) {
+        var id = DimensionIds.of(dimension);
         var def = dev.riftgun.adventure.AdventureDimensions.all().get(id);
         var target = DimensionalTraversalTargets.resolve(player, id.toString()).orElse(null);
         if (def == null || target == null || !dev.riftgun.adventure.AdventureAccess.has(player, id,
@@ -183,7 +178,6 @@ public final class RandomRiftManager {
             return search;
         });
     }
-//?}
 
     private static void startSearch(ServerPlayer player, PortalGunLocator.LocatedGun gun,
                                     RiftConfig.RandomRiftConfig config,
@@ -230,7 +224,6 @@ public final class RandomRiftManager {
             searches(playerServer(player)).containsKey(player.getUUID()), cooldownTicks(player));
     }
 
-//? if <1.21.11 {
     public static void recheckNavigation(ServerPlayer player) {
         MinecraftServer server = playerServer(player);
         Search search = searches(server).get(player.getUUID());
@@ -242,11 +235,10 @@ public final class RandomRiftManager {
         if (!search.requiresNavigation()) return;
         var gun = PortalGunLocator.resolveReference(player, search.gunReference).orElse(null);
         if (gun == null || !dev.riftgun.adventure.AdventureAccess.canNavigate(
-                player, gun.stack(), search.targetDimension.location())) {
+                player, gun.stack(), DimensionIds.of(search.targetDimension))) {
             cancel(server, player.getUUID());
         }
     }
-//?}
 
     public static void playerLeft(ServerPlayer player) {
         cancel(playerServer(player), player.getUUID());
@@ -296,7 +288,6 @@ public final class RandomRiftManager {
         PortalGunCapabilities capabilities = PortalGunCapabilities.resolve(
             gun.stack(), data.settings().smartDistance());
         String authorizationError = search.kind.authorizationError(capabilities);
-//? if <1.21.11 {
         if (search.adventure != null && !search.validEntrance(player)) {
             cancel(playerServer(player), player.getUUID());
             message(player, "message.riftgun.random_rift_canceled");
@@ -304,13 +295,12 @@ public final class RandomRiftManager {
             return;
         }
         if (search.requiresNavigation()
-                && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun.stack(), search.targetDimension.location())) {
+                && !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun.stack(), DimensionIds.of(search.targetDimension))) {
             cancel(playerServer(player), player.getUUID());
             message(player, dev.riftgun.adventure.AdventureAccess.LOCKED);
             PortalClientSync.snapshot(player, false, gun);
             return;
         }
-//?}
         if (authorizationError != null) {
             cancel(playerServer(player), player.getUUID());
             message(player, authorizationError);
@@ -381,13 +371,9 @@ public final class RandomRiftManager {
         }
 
         removePreparationTicket(level, search);
-//? if <1.21.11 {
         BlockPos target = search.adventure != null
             ? dev.riftgun.adventure.AdventureLanding.inspect(level, search.candidateX, search.candidateZ)
             : inspectCandidate(level, search.candidateX, search.candidateZ);
-//?} else {
-        /*BlockPos target = inspectCandidate(level, search.candidateX, search.candidateZ);
-*///?}
         search.clearCandidate();
         if (target != null) {
             long time = now;
@@ -406,9 +392,7 @@ public final class RandomRiftManager {
                 opened = PortalOpenCoordinator.openTransient(player, data, destination, search.mode, gun, search.fromGui);
             }
             if (opened) {
-//? if <1.21.11 {
                 if (search.adventure == null) dev.riftgun.portal.GunProgress.markRandom(player);
-//?}
                 int cooldownTicks = config.cooldownTicks();
                 if (cooldownTicks > 0) cooldowns(playerServer(player)).put(player.getUUID(), time + cooldownTicks);
             }
@@ -421,7 +405,6 @@ public final class RandomRiftManager {
 
     private static void beginCandidate(ServerLevel level, Search search,
                                        RiftConfig.RandomRiftConfig config, long now) {
-//? if <1.21.11 {
         if (search.adventure != null) {
             int radius = dev.riftgun.adventure.AdventureLanding.radius(search.adventure, search.attempts, config.maximumAttempts());
             var point = RandomRiftGeometry.sample(0, radius, RANDOM::nextDouble);
@@ -438,7 +421,6 @@ public final class RandomRiftManager {
             addPreparationTicket(level, search);
             return;
         }
-//?}
         RandomRiftGeometry.Offset offset = RandomRiftGeometry.sample(
             config.innerRadius(), config.outerRadius(), RANDOM::nextDouble);
         WorldBorder border = level.getWorldBorder();
@@ -640,16 +622,14 @@ public final class RandomRiftManager {
         private final DeferredDimensionPreparation dimensionPreparation = new DeferredDimensionPreparation();
         private final CompoundTag gunReference;
         private final SearchKind kind;
-//? if <1.21.11 {
         private dev.riftgun.adventure.AdventureDimensions.Definition adventure;
 
         private boolean validEntrance(ServerPlayer player) {
-            var id = targetDimension.location();
+            var id = DimensionIds.of(targetDimension);
             return adventure.equals(dev.riftgun.adventure.AdventureDimensions.all().get(id))
                 && dev.riftgun.adventure.AdventureAccess.has(player, id,
                     dev.riftgun.adventure.AdventureAccess.Scope.ENTRANCE);
         }
-//?}
         private final UUID ticketId = UUID.randomUUID();
         private int attempts;
         private int candidateX;

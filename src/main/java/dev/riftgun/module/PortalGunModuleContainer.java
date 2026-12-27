@@ -79,9 +79,7 @@ public final class PortalGunModuleContainer extends SimpleContainer {
         int newActiveRemote = newCounts.count(PortalModuleKind.REMOTE);
 
         PortalGunModules.save(gun(), getItems());
-//? if <1.21.11 {
         dev.riftgun.portal.GunProgress.installed(owner, previous, getItems());
-//?}
         if (newActiveRange > oldActiveRange) {
             PortalGunModuleSettings settings = PortalGunModuleSettings.ensure(gun(), legacySmartDistance);
             int oldMaximum = rules.maximumSurfaceRangeFor(oldActiveRange);

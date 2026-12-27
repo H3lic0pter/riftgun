@@ -26,6 +26,7 @@ public final class CommonEvents {
         event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath(
             "riftgun", "portal_fuel_profiles"),
             new PortalFuelProfileReloadListener(event.getRegistryAccess()));
+        event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("riftgun", "adventure_dimensions"), new dev.riftgun.adventure.AdventureDimensions());
     }
 
     @SubscribeEvent
@@ -49,12 +50,21 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
+    public static void adventureReload(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        if (event.getPlayer() != null) return; // Login already sends a full snapshot.
+        for (ServerPlayer player : event.getPlayerList().getPlayers()) {
+            dev.riftgun.service.RandomRiftManager.recheckNavigation(player);
+            dev.riftgun.service.PortalClientSync.snapshot(player, false);
+        }
+    }
+
+    @SubscribeEvent
     public static void datapackSync(OnDatapackSyncEvent event) {
         // Advertise the fluid recipe type so the server includes it (and its
         // recipes) in the RecipeContentPayload sent to NeoForge clients; without
         // this the synced recipe map on the client never carries our recipes and
         // JEI cannot display the fluid transmutations.
-        event.sendRecipes(RiftGunRecipes.FLUID_TRANSMUTATION_TYPE.get());
+        event.sendRecipes(RiftGunRecipes.FLUID_TRANSMUTATION_TYPE.get(), dev.riftgun.adventure.Analyzer.TYPE.get());
     }
 
     @SubscribeEvent
@@ -81,6 +91,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void playerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            dev.riftgun.adventure.AdventureAccess.arrived(player);
             RiftLifecycle.playerChangedDimension(player);
         }
     }

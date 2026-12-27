@@ -17,15 +17,32 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 public class AcidTest {
     @SubscribeEvent
     public static void register(RegisterGameTestsEvent event) {
-        var id = Identifier.parse("riftgun:acid_test");
+        test(event, "structures", dev.riftgun.platform.StructureChecks::run);
+        test(event, "analyzer", dev.riftgun.adventure.AdventureTest::analyzer);
+        test(event, "origin_island", dev.riftgun.adventure.AdventureTest::originIsland);
+        test(event, "geology", dev.riftgun.geology.GeologyChecks::coast);
+        test(event, "acid_core", helper -> {
+            CoreChecks.run(helper.getLevel());
+            helper.succeed();
+        });
+        test(event, "acid_test", AcidTest::run);
+    }
+
+    private static void test(RegisterGameTestsEvent event, String name, java.util.function.Consumer<GameTestHelper> action) {
+        var id = Identifier.fromNamespaceAndPath("riftgun", name);
         var env = event.registerEnvironment(id);
         event.registerTest(id, data -> new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), data) {
             @Override
             public void run(GameTestHelper helper) {
-                var refill = new SprayerRefillRecipe();
-                AcidScenario.refill(refill, input -> refill.assemble(input), helper.getLevel());
-                AcidScenario.run(helper, type -> (LivingEntity) type.create(helper.getLevel(), EntitySpawnReason.COMMAND));
+                action.accept(helper);
             }
         }, new TestData<>(env, Identifier.parse("minecraft:empty"), 150, 0, true, Rotation.NONE, false, 1, 1, true, 2));
+    }
+    private static void run(GameTestHelper helper) {
+        var refill = new SprayerRefillRecipe();
+        AcidScenario.refill(refill, refill::assemble, helper.getLevel());
+        dev.riftgun.flora.FloraChecks.run(helper.getLevel());
+        AcidScenario.run(helper, type -> (LivingEntity) type.create(helper.getLevel(), EntitySpawnReason.COMMAND),
+            dev.riftgun.flora.Flora.SOIL.get(), dev.riftgun.geology.Geology.ROCK.get(), 34);
     }
 }

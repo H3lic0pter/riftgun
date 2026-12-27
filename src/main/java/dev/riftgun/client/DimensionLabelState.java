@@ -20,7 +20,7 @@ public final class DimensionLabelState {
 //? if <1.21.11 {
         return adventures.getAllKeys();
 //?} else {
-        /*return java.util.Set.of();
+        /*return adventures.keySet();
 *///?}
     }
 

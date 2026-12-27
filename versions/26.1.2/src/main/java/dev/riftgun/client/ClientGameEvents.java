@@ -38,6 +38,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = RiftGun.MOD_ID, value = Dist.CLIENT)
 public final class ClientGameEvents {
+    static final int TOOLTIP_DETAIL_GREEN = 0xA9D6A2;
     private static boolean connected;
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void recipesReceived(RecipesReceivedEvent event) {
@@ -147,12 +148,7 @@ public final class ClientGameEvents {
 
     @SubscribeEvent
     public static void itemTooltip(ItemTooltipEvent event) {
-        if (event.getItemStack().is(dev.riftgun.acid.AcidContent.SPRAYER.get())) {
-            dev.riftgun.acid.AcidSprayerItem.tooltip(event.getItemStack(), event.getToolTip(),
-                ClientModEvents.CYCLE_PLACEMENT.getTranslatedKeyMessage());
-        } else if (event.getItemStack().is(dev.riftgun.acid.AcidContent.CORE.get())) {
-            event.getToolTip().add(Component.translatable("tooltip.riftgun.acid_core"));
-        }
+        if (DimensionTreasureTooltip.append(event.getItemStack(), event.getToolTip(), Minecraft.getInstance().hasShiftDown())) return;
         if (event.getItemStack().getItem() instanceof CoordinateNoteItem) {
             CoordinateNoteTooltipStyle.removeItalics(event.getToolTip());
             return;
@@ -163,7 +159,7 @@ public final class ClientGameEvents {
                 ? "tooltip.riftgun.advanced_basic_module.description"
                 : "tooltip.riftgun.basic_module.description";
             event.getToolTip().add(Component.translatable(description)
-                .withStyle(style -> style.withColor(0xA9D6A2)));
+                .withStyle(style -> style.withColor(TOOLTIP_DETAIL_GREEN)));
             event.getToolTip().add(Component.translatable("tooltip.riftgun.basic_module.not_installable")
                 .withStyle(ChatFormatting.GRAY));
             return;
@@ -185,7 +181,7 @@ public final class ClientGameEvents {
                     PortalPairingLabels.first(), PortalPairingLabels.second())
                 : Component.translatable(descriptionKey);
             event.getToolTip().add(description.copy()
-                .withStyle(style -> style.withColor(0xA9D6A2)));
+                .withStyle(style -> style.withColor(TOOLTIP_DETAIL_GREEN)));
             if (definition.kind() == PortalModuleKind.DIMENSIONAL_TRAVERSAL
                 && PortalClientState.gun().available()
                 && !PortalClientState.gun().dimensionalTraversalEnabled()) {
@@ -245,7 +241,7 @@ public final class ClientGameEvents {
                 return;
             }
             event.getToolTip().add(Component.translatable("tooltip.riftgun.privacy_terminal.description")
-                .withStyle(style -> style.withColor(0xA9D6A2)));
+                .withStyle(style -> style.withColor(TOOLTIP_DETAIL_GREEN)));
             return;
         }
         if (!event.getItemStack().is(RiftContent.PORTAL_GUN.get())) return;

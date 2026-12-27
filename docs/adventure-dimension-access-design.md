@@ -1,6 +1,6 @@
 # 裂隙传送枪 · 冒险维度准入与坐标解析仪
 
-需求定稿，目标版本为 Minecraft 1.21.1 NeoForge。本文记录准入规则与实现约定，暂不移植其他版本。涉及冒险维度的定位权限以本文为准，其余规则沿用[维度穿梭模块设计](dimensional-traversal-design.md)。
+本文记录 Minecraft 1.21.1 和 26.1.2 NeoForge 的准入规则与实现约定。涉及冒险维度的定位权限以本文为准，其余规则沿用[维度穿梭模块设计](dimensional-traversal-design.md)。
 
 ## 1. 玩家体验
 
@@ -157,7 +157,7 @@
 
 ## 6. 数据驱动、配置与管理
 
-维度定义和解析配方分开加载。数据包可以纳入其他模组维度。自定义地形与专属落点算法仍可由代码提供。维度定义存放于 `data/<namespace>/riftgun/adventure_dimensions/*.json`，解析配方存放于 `data/<namespace>/recipe/analysis/*.json`，类型为 `riftgun:analysis`。参考[蚀海定义](../versions/1.21.1/src/main/resources/data/riftgun/riftgun/adventure_dimensions/corrosive_sea.json)和[解析配方](../versions/1.21.1/src/main/resources/data/riftgun/recipe/analysis/corrosive_sea.json)。内置蚀海定义省略两项半径以使用服务器配置。数据包可按以下示例指定覆盖值。
+维度定义和解析配方分开加载。数据包可以纳入其他模组维度。自定义地形与专属落点算法仍可由代码提供。维度定义存放于 `data/<namespace>/riftgun/adventure_dimensions/*.json`，解析配方存放于 `data/<namespace>/recipe/analysis/*.json`，类型为 `riftgun:analysis`。参考[蚀海定义](../src/main/resources/data/riftgun/riftgun/adventure_dimensions/corrosive_sea.json)、[1.21.1 解析配方](../versions/1.21.1/src/main/resources/data/riftgun/recipe/analysis/corrosive_sea.json)和[26.1.2 解析配方](../versions/26.1.2/src/main/resources/data/riftgun/recipe/analysis/corrosive_sea.json)。新版材料使用嵌套的 `ingredient` 和 `count` 字段。内置蚀海定义省略两项半径以使用服务器配置。数据包可按以下示例指定覆盖值。
 
 ```json
 {
@@ -192,7 +192,7 @@ list 分列两套状态。reset 清除目标玩家全部冒险入口和定位解
 ## 7. JEI、创造物品栏与进度
 
 - 创造物品栏展示机器和所有有效维度纸条，动态构建物品栈，不为每个维度注册 Item。
-- 扩展 1.21.1 的 `RiftGunJeiPlugin`，新增「坐标解析」配方类别。机器作催化剂，展示目标名称、全部材料与数量、纸张消耗、加工时间和对应纸条。
+- 扩展两个版本的 `RiftGunJeiPlugin`，新增「坐标解析」配方类别。机器作催化剂，展示目标名称、全部材料与数量、纸张消耗、加工时间和对应纸条。
 - JEI 物品列表只展示一个通用维度纸条入口，查询时展示全配方。实际特定维度纸条按类型和维度 ID 做子类型索引，仅匹配对应配方。通用入口需另做全类别查询映射，不能依靠子类型自动匹配全部配方。普通快照不按 XYZ、作者或 UUID 拆分。未安装 JEI 时功能完整。
 - 「裂隙冒险 / Rift Adventure」新增公共根「新的世界 / A Whole New World」，普通进度，图标为维度坐标纸条，无奖励。中文描述「使用坐标解析仪，获取一张维度坐标纸条。」英文描述 “Obtain a Dimensional Coordinate Note using a Coordinate Analyzer.”
 - 「酸雨未至」改挂公共根，后续维度各有自己的分支。保留蚀海独立触发条件和既有子树，旁路进入也能获得进度。页签继续使用永恒酸核。同步调整 `GunAdvancementTabMixin` 的标题和图标匹配，把背景移至新根。「裂隙传送枪」页签保持独立。
@@ -205,6 +205,6 @@ list 分列两套状态。reset 清除目标玩家全部冒险入口和定位解
 | 2 | 蚀海原点岛、空岛与建筑排除、安全搜索 | 多种子新世界检查岸线、群系和排除半径。破坏地面验证扩大范围和失败不扣燃料。普通随机行为不变 |
 | 3 | 特殊纸条、`PortalPlayerData`、`PortalConfigRows`、传送枪和维度选择 GUI | 无枪使用、重复使用、关闭分享、满列表、入口置顶与重启、反复重搜、同维度返回、无额外解锁文字 |
 | 4 | 解析仪、菜单、配方、机器库存、自动化、模型和贴图 | 多人并发、切换配方、材料不足、漏斗、重启、破坏掉落、工作光照、两档 GUI 缩放和实机外观 |
-| 5 | JEI、进度、配置与综合回归 | 单物品多维度查询、有无 JEI、双语、数据包重载、两页签图标、完整生存流程、1.21.1 构建及自动化测试 |
+| 5 | JEI、进度、配置与综合回归 | 单物品多维度查询、有无 JEI、双语、数据包重载、两页签图标、完整生存流程、双版本构建及自动化测试 |
 
 每阶段保留可重复运行的测试源码，素材备份、临时测试世界、运行日志及截图不纳入正式提交。

@@ -1,8 +1,8 @@
 {
-  "ambient_light": 0.38,
+  "ambient_light": 0.22,
   "coordinate_scale": 1,
   "has_ceiling": false,
-  "has_skylight": false,
+  "has_skylight": true,
   "height": 256,
   "infiniburn": "#minecraft:infiniburn_overworld",
   "logical_height": 256,
