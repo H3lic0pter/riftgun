@@ -130,7 +130,7 @@ public final class CorrosionController {
             boolean changed = CorrosionEffect.setInverted(entity.getAttributes(), core);
             if (changed && core && effect != null && effect.getAmplifier() == 9
                     && entity instanceof net.minecraft.server.level.ServerPlayer player)
-                dev.riftgun.platform.AcidProgress.coreEquipped(player);
+                dev.riftgun.adventure.progression.AcidProgress.coreEquipped(player);
             var marker = entity.getAttribute(Attributes.MAX_HEALTH).getModifier(CorrosionEffect.ID);
             if (effect != null && (changed || marker == null || (marker.amount() == 0) != core)) {
                 AcidContent.CORROSION.get().addAttributeModifiers(entity.getAttributes(), effect.getAmplifier());
@@ -194,14 +194,14 @@ public final class CorrosionController {
         var next = new MobEffectInstance(AcidContent.CORROSION, remaining, contact.level - 1);
         entity.forceAddEffect(next, null);
         if ((active == null || active.getAmplifier() < next.getAmplifier()) && entity.getEffect(AcidContent.CORROSION) == next)
-            dev.riftgun.platform.AcidProgress.applied(entity, contact.level, sprayer);
+            dev.riftgun.adventure.progression.AcidProgress.applied(entity, contact.level, sprayer);
         if (entity.getHealth() > entity.getMaxHealth()) entity.setHealth(entity.getMaxHealth());
     }
 
     public static void finish(LivingEntity entity) {
         if (!(entity.level() instanceof ServerLevel)) return;
         CONTACTS.remove(entity);
-        if (entity instanceof net.minecraft.server.level.ServerPlayer player) dev.riftgun.platform.AcidProgress.finish(player);
+        if (entity instanceof net.minecraft.server.level.ServerPlayer player) dev.riftgun.adventure.progression.AcidProgress.finish(player);
         CorrosionEffect.setInverted(entity.getAttributes(), false);
         if (entity instanceof Player || !entity.isAlive()) return;
         var health = entity.getAttribute(Attributes.MAX_HEALTH);
@@ -218,6 +218,11 @@ public final class CorrosionController {
         CONTACTS.remove(living);
         var queue = QUEUES.get(world);
         if (queue != null) queue.remove(living);
+    }
+
+    public static void unload(ServerLevel level) {
+        MistBatch.unload(level);
+        QUEUES.remove(level);
     }
 
     public static void clear() {

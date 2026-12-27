@@ -1,7 +1,7 @@
 package dev.riftgun.client.compat.jei;
 
 import dev.riftgun.core.RiftConstants;
-import dev.riftgun.client.recipe.FluidRecipeCache;
+import dev.riftgun.client.recipe.ClientRecipeCache;
 import dev.riftgun.RiftGun;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.riftgun.adventure.AdventureNotes;
@@ -104,10 +104,11 @@ public final class RiftGunJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registerTransmutationRecipes(registration, fluidRecipeSource());
-        var analysis = FluidRecipeCache.analysis();
+        var analysis = ClientRecipeCache.analysis();
         var manager = singleplayerRecipeManager();
         if (analysis == null && manager != null) analysis = AnalysisRecipe.collect(manager.getRecipes());
-        if (analysis != null && !analysis.isEmpty()) registration.addRecipes(ANALYSIS, analysis);
+        if (analysis != null && !analysis.isEmpty()) registration.addRecipes(ANALYSIS, analysis.stream()
+            .filter(holder -> dev.riftgun.client.DimensionLabelState.validAnalysis(holder.id().identifier().toString())).toList());
     }
 
     @Override
@@ -156,7 +157,7 @@ public final class RiftGunJeiPlugin implements IModPlugin {
     }
 
     private static List<RecipeHolder<FluidTransmutationRecipe>> fluidRecipeSource() {
-        List<RecipeHolder<FluidTransmutationRecipe>> synced = FluidRecipeCache.get();
+        List<RecipeHolder<FluidTransmutationRecipe>> synced = ClientRecipeCache.get();
         if (synced != null) return synced;
         // Before a server sent its recipe map, the integrated server's manager
         // is authoritative (singleplayer).

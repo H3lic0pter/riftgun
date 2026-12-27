@@ -96,7 +96,8 @@ public final class RiftGunJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
-        registration.addRecipes(ANALYSIS, List.copyOf(level.getRecipeManager().getAllRecipesFor(Analyzer.TYPE.get())));
+        registration.addRecipes(ANALYSIS, level.getRecipeManager().getAllRecipesFor(Analyzer.TYPE.get()).stream()
+            .filter(holder -> dev.riftgun.client.DimensionLabelState.validAnalysis(holder.id().toString())).toList());
         registration.addRecipes(TRANSMUTATION,
             List.copyOf(level.getRecipeManager().getAllRecipesFor(
                 RiftGunRecipes.FLUID_TRANSMUTATION_TYPE.get())));

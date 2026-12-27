@@ -20,6 +20,14 @@ public final class AdventureDimensions extends SimpleJsonResourceReloadListener<
         super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json("riftgun/adventure_dimensions"));
     }
 
+    static boolean bypassRestrictions(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack gun) {
+        var config = ServerConfig.VALUES;
+        return !config.adventureRestrictions.get()
+            || config.adventureCreativeBypass.get() && player.isCreative()
+            || config.adventureModuleBypass.get() && dev.riftgun.module.PortalGunModules.hasCreativeModule(
+                dev.riftgun.module.PortalGunModules.load(gun));
+    }
+
     public static Map<Identifier, Definition> all() {
         return definitions;
     }

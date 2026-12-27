@@ -23,6 +23,9 @@ public final class AnalyzerScreen extends AbstractContainerScreen<AnalyzerMenu> 
     private static final int LIST_X = 7, LIST_Y = 36, LIST_WIDTH = 97, LIST_HEIGHT = ROW * VISIBLE;
     private static final int BAR_X = LIST_X + LIST_WIDTH + 2, BAR_WIDTH = 5;
     private static final int RIGHT = AnalyzerMenu.INVENTORY_X;
+    private dev.riftgun.adventure.AnalysisRecipe displayed;
+    private final net.minecraft.world.item.ItemStack[][] previews = new net.minecraft.world.item.ItemStack[4][];
+
     private final List<Integer> matches = new ArrayList<>();
     private final List<String> searchNames = new ArrayList<>();
     private EditBox search;
@@ -62,7 +65,22 @@ public final class AnalyzerScreen extends AbstractContainerScreen<AnalyzerMenu> 
         var translations = new HashMap<String, String>();
         var resources = minecraft.getResourceManager();
         var namespaces = menu.recipes.stream().map(r -> r.value().dimension().getNamespace()).distinct().toList();
-        for (var namespace : namespaces) for (String lang : List.of("zh_cn", "en_us")) {
+        for (var namespace : namespaces) {
+            translations.putAll(ALIASES.computeIfAbsent(namespace, key -> readAliases(resources, key)));
+        }
+        for (int i = 0; i < menu.recipes.size(); i++) {
+            var id = dimension(i);
+            String aliases = translations.getOrDefault(id.toLanguageKey("dimension"), "");
+            searchNames.add((id + " " + AdventureNotes.label(id).getString() + " " + aliases).toLowerCase(Locale.ROOT));
+        }
+    }
+
+    private static final java.util.Map<String, java.util.Map<String, String>> ALIASES = new java.util.concurrent.ConcurrentHashMap<>();
+    public static void clearAliases() { ALIASES.clear(); }
+
+    private static java.util.Map<String, String> readAliases(net.minecraft.server.packs.resources.ResourceManager resources, String namespace) {
+        var translations = new HashMap<String, String>();
+        for (String lang : List.of("zh_cn", "en_us")) {
             var path = ResourceLocation.fromNamespaceAndPath(namespace, "lang/" + lang + ".json");
             for (var resource : resources.getResourceStack(path)) {
                 try (var stream = resource.open()) {
@@ -74,11 +92,7 @@ public final class AnalyzerScreen extends AbstractContainerScreen<AnalyzerMenu> 
                 }
             }
         }
-        for (int i = 0; i < menu.recipes.size(); i++) {
-            var id = dimension(i);
-            String aliases = translations.getOrDefault(id.toLanguageKey("dimension"), "");
-            searchNames.add((id + " " + AdventureNotes.label(id).getString() + " " + aliases).toLowerCase(Locale.ROOT));
-        }
+        return java.util.Map.copyOf(translations);
     }
 
     private void filter(String query) {
@@ -139,13 +153,18 @@ public final class AnalyzerScreen extends AbstractContainerScreen<AnalyzerMenu> 
             g.fill(BAR_X, top, BAR_X + BAR_WIDTH, top + thumbHeight(), dragOffset >= 0 ? 0xFFE1CAFF : 0xFFAA8BDD);
         }
         var recipe = menu.current();
+        if (displayed != recipe) {
+            displayed = recipe;
+            java.util.Arrays.fill(previews, null);
+        }
         for (var slot : menu.slots) {
             int x = slot.x, y = slot.y;
             g.fill(x - 1, y - 1, x + 17, y + 17, 0xFF0D0D17);
             g.fill(x, y, x + 17, y + 17, slot.index == 4 ? 0xFF54416D : 0xFF383847);
             if (recipe == null || slot.index >= 4) continue;
             if (!slot.hasItem()) {
-                var examples = recipe.examples(slot.index);
+                var examples = previews[slot.index];
+                if (examples == null) previews[slot.index] = examples = recipe.examples(slot.index);
                 if (examples.length == 0) continue;
                 g.renderItem(examples[(int) ((minecraft.level.getGameTime() / 30) % examples.length)], x, y);
                 g.fill(x, y, x + 16, y + 16, 180, 0x99383847);

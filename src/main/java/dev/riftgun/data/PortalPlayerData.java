@@ -307,8 +307,17 @@ public final class PortalPlayerData {
         root.put("Groups", groupTags);
 
         ListTag destinationTags = new ListTag();
-        destinations.forEach(destination -> destinationTags.add(
-            client ? destination.clientSnapshot() : destination.save()));
+        ListTag pins = new ListTag();
+        for (var destination : destinations) {
+            if (!client && destination.adventure()) {
+                if (destination.pinned()) {
+                    var pin = new CompoundTag();
+                    Nbt.putUUID(pin, "Id", destination.id());
+                    pins.add(pin);
+                }
+            } else destinationTags.add(client ? destination.clientSnapshot() : destination.save());
+        }
+        if (!pins.isEmpty()) root.put("AdventurePins", pins);
         root.put("Destinations", destinationTags);
 
         ListTag provenanceTags = new ListTag();
@@ -369,6 +378,16 @@ public final class PortalPlayerData {
 *///?} else {
             CompoundTag root, Map<ResourceLocation, PortalPermissionPolicy> permissionDefaults) {
 //?}
+        return load(root, permissionDefaults, null);
+    }
+
+    public static PortalPlayerData load(
+//? if >=1.21.11 {
+            /*CompoundTag root, Map<Identifier, PortalPermissionPolicy> permissionDefaults,
+*///?} else {
+            CompoundTag root, Map<ResourceLocation, PortalPermissionPolicy> permissionDefaults,
+//?}
+            @Nullable List<Destination> entrances) {
         PortalPlayerData data = new PortalPlayerData();
         permissionDefaults.forEach(data::globalPermission);
         data.nextLocationNumber = Math.max(1L, Nbt.getLong(root, "NextLocationNumber"));
@@ -488,6 +507,20 @@ public final class PortalPlayerData {
         }
 
         data.migrate(Nbt.getInt(root, "Version"));
+        if (entrances != null) {
+            // Migrate pins from legacy full destinations before repairing selection references.
+            Set<UUID> pins = new HashSet<>();
+            for (var raw : Nbt.getList(root, "AdventurePins")) {
+                if (raw instanceof CompoundTag pin && Nbt.hasUUID(pin, "Id")) pins.add(Nbt.getUUID(pin, "Id"));
+            }
+            data.destinations.removeIf(entry -> {
+                if (!entry.adventure()) return false;
+                if (entry.pinned()) pins.add(entry.id());
+                return true;
+            });
+            for (var entry : entrances)
+                data.destinations.add(pins.contains(entry.id()) ? entry.withPinned(true) : entry);
+        }
         data.repairReferences();
         return data;
     }
@@ -515,10 +548,12 @@ public final class PortalPlayerData {
                 destinations.set(index, destination.withGroup(DEFAULT_GROUP_ID));
             }
         }
-        if (selectedDestinationId != null && destination(selectedDestinationId).isEmpty()) selectedDestinationId = null;
-        if (lastViewedDestinationId != null && destination(lastViewedDestinationId).isEmpty()) lastViewedDestinationId = null;
-        safetyResults.keySet().removeIf(id -> destination(id).isEmpty());
-        shareProvenance.keySet().removeIf(id -> destination(id).isEmpty());
+        Set<UUID> ids = new HashSet<>();
+        for (var entry : destinations) ids.add(entry.id());
+        if (selectedDestinationId != null && !ids.contains(selectedDestinationId)) selectedDestinationId = null;
+        if (lastViewedDestinationId != null && !ids.contains(lastViewedDestinationId)) lastViewedDestinationId = null;
+        safetyResults.keySet().retainAll(ids);
+        shareProvenance.keySet().retainAll(ids);
         expandedGroups.removeIf(id -> !groupIds.contains(id)
             && !id.equals(PLAYER_SECTION_ID)
             && !id.equals(JOURNEYMAP_SECTION_ID)

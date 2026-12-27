@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 public class AcidTest {
     @SubscribeEvent
     public static void register(RegisterGameTestsEvent event) {
-        test(event, "structures", dev.riftgun.platform.StructureChecks::run);
+        test(event, "structures", dev.riftgun.adventure.structure.StructureChecks::run);
         test(event, "analyzer", dev.riftgun.adventure.AdventureTest::analyzer);
         test(event, "origin_island", dev.riftgun.adventure.AdventureTest::originIsland);
         test(event, "geology", dev.riftgun.geology.GeologyChecks::coast);

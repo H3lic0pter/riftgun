@@ -1,7 +1,7 @@
 package dev.riftgun.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.riftgun.platform.Industry;
+import dev.riftgun.adventure.structure.Industry;
 import net.minecraft.client.model.monster.zombie.DrownedModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.*;

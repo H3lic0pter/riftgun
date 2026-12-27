@@ -2,7 +2,9 @@ package dev.riftgun.adventure;
 
 import dev.riftgun.data.Destination;
 import dev.riftgun.data.PortalPlayerData;
-import dev.riftgun.flora.Flora;
+import net.minecraft.tags.TagKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
 import dev.riftgun.service.VanillaDestinationSafetyInspector;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -15,6 +17,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class AdventureLanding {
     private static final VanillaDestinationSafetyInspector SAFETY = new VanillaDestinationSafetyInspector();
+    private static final TagKey<Block> UNSAFE = TagKey.create(Registries.BLOCK,
+        DimensionIds.parse("riftgun:unsafe_adventure_landing"));
     private static final UUID PROBE = new UUID(0, 0);
     private AdventureLanding() {}
 
@@ -30,7 +34,7 @@ public final class AdventureLanding {
         var below = feet.below();
         var ground = level.getBlockState(below);
         if (!ground.isFaceSturdy(level, below, Direction.UP) || !ground.getFluidState().isEmpty()
-                || ground.is(Flora.CAP.get()) || ground.is(Flora.STEM.get()) || ground.is(BlockTags.LEAVES)
+                || ground.is(UNSAFE) || ground.is(BlockTags.LEAVES)
                 || ground.is(Blocks.MAGMA_BLOCK) || ground.is(Blocks.CACTUS) || CampfireBlock.isLitCampfire(ground)
                 || ground.is(Blocks.POWDER_SNOW)) return null;
         for (var pos : new BlockPos[]{feet, feet.above()}) {

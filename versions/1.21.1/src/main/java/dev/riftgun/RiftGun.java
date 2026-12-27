@@ -136,7 +136,7 @@ public final class RiftGun {
         dev.riftgun.acid.AcidContent.register(modBus);
         dev.riftgun.flora.Flora.register(modBus);
         dev.riftgun.geology.Geology.register(modBus);
-        dev.riftgun.platform.Industry.register(modBus);
+        dev.riftgun.adventure.structure.Industry.register(modBus);
         dev.riftgun.adventure.Analyzer.register(modBus);
         RiftGunRecipes.register(modBus);
         PortalSounds.register(modBus);
@@ -181,7 +181,7 @@ public final class RiftGun {
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());
         dev.riftgun.flora.Flora.items().forEach(event::accept);
         dev.riftgun.geology.Geology.items().forEach(event::accept);
-        dev.riftgun.platform.Industry.items().forEach(event::accept);
+        dev.riftgun.adventure.structure.Industry.items().forEach(event::accept);
         event.accept(PRIVACY_TERMINAL_ITEM.get());
         event.accept(COORDINATE_NOTE.get());
         event.accept(dev.riftgun.adventure.Analyzer.ITEM.get());

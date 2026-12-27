@@ -153,7 +153,10 @@ public final class ClientModEvents {
             net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) {
         event.addListener(Identifier.fromNamespaceAndPath(RiftGun.MOD_ID, "dynamic_particles"),
             (net.minecraft.server.packs.resources.ResourceManagerReloadListener)
-                resources -> dev.riftgun.client.particle.ParticleEffectManager.clear());
+                resources -> {
+                dev.riftgun.client.particle.ParticleEffectManager.clear();
+                dev.riftgun.client.screen.AnalyzerScreen.clearAliases();
+            });
     }
 
     @SubscribeEvent
@@ -181,7 +184,7 @@ public final class ClientModEvents {
                     net.minecraft.client.renderer.fog.environment.FogEnvironment environment,
                     float renderDistanceChunks, float tick, net.minecraft.client.renderer.fog.FogData fog) {
                 fog.environmentalStart = 0.25F;
-                float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.entity()) ? 48F : 16F;
+                float range = CoreVision.active(camera.entity()) ? 48F : 16F;
                 // NeoForge passes chunks here. FogData already contains the block distance.
                 fog.environmentalEnd = Math.min(range, fog.renderDistanceEnd);
                 fog.skyEnd = fog.cloudEnd = fog.environmentalEnd;

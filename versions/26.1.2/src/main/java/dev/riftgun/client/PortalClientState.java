@@ -34,6 +34,10 @@ public final class PortalClientState {
             instances = PortalInstanceState.load(dev.riftgun.core.nbt.Nbt.getCompound(envelope, "PortalInstances"));
         }
         String kind = Nbt.getString(envelope, "Kind");
+        if (kind.equals("AnalysisCatalog")) {
+            DimensionLabelState.setAnalysis(envelope);
+            return;
+        }
         if (kind.equals("Appearance")) {
             dev.riftgun.client.appearance.SkinRecommendations.receive(envelope);
             if (Minecraft.getInstance().screen
@@ -52,11 +56,10 @@ public final class PortalClientState {
         if (kind.equals("Snapshot")) {
             DimensionLabelState.replace(envelope);
             data = PortalPlayerData.load(Nbt.getCompound(envelope, "Data"));
-            for (var destination : data.destinations()) {
-                if (destination.adventure()) data.replaceDestination(destination.withDetails(
+            data.destinations().replaceAll(destination -> destination.adventure()
+                ? destination.withDetails(
                     dev.riftgun.adventure.AdventureNotes.label(destination.dimension().identifier()).getString(),
-                    destination.groupId(), destination.dimension(), 0, 0, 0, 0));
-            }
+                    destination.groupId(), destination.dimension(), 0, 0, 0, 0) : destination);
             boolean currentGun = dev.riftgun.client.appearance.SkinRecommendations.receive(envelope);
             if (currentGun || !gunEditorOpen()) {
                 gunReference = envelope.contains("GunReference")

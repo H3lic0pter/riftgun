@@ -25,18 +25,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.border.WorldBorder;
 
 /** Incremental random-destination search. At most one candidate is loaded per player per server tick. */
 public final class RandomRiftManager {
     private static final int PREPARATION_TIMEOUT_TICKS = 100;
     private static final int PREPARATION_TICKET_RADIUS = 3;
-    private static final int CEILING_BEDROCK_MARGIN = 8;
 //? if >=1.21.11 {
     /*private static final TicketType PREPARATION_TICKET =
         dev.riftgun.portal.PortalChunkTickets.RANDOM_RIFT_PREPARATION.get();
@@ -48,10 +43,6 @@ public final class RandomRiftManager {
     private static final Map<MinecraftServer, Map<UUID, Long>> COOLDOWNS = new IdentityHashMap<>();
     private static final Map<MinecraftServer, ReferenceCountedLeaseTracker<PreparationTicketKey>>
         PREPARATION_LEASES = new IdentityHashMap<>();
-    private static final RandomSource RANDOM = RandomSource.create();
-    private static final UUID SEARCH_PROBE_ID = new UUID(0L, 0L);
-    private static final VanillaDestinationSafetyInspector SAFETY_INSPECTOR =
-        new VanillaDestinationSafetyInspector();
 
     public static void request(ServerPlayer player, PortalGunLocator.LocatedGun gun) {
         RiftConfig.RandomRiftConfig config = RiftConfigs.server().randomRift();
@@ -171,7 +162,7 @@ public final class RandomRiftManager {
             }
             Search search = new Search(player.level().dimension(), target.dimension(),
                 def.centerX(), def.centerZ(), gun.saveReference(), SearchKind.ADVENTURE);
-            search.adventure = def;
+            search.landing = new LandingSearch.Entrance(def);
             search.mode = mode;
             search.fromGui = fromGui;
             search.precision = precision;
@@ -207,6 +198,7 @@ public final class RandomRiftManager {
     }
 
     public static void tick(MinecraftServer server) {
+        if (searches(server).isEmpty()) return;
         DimensionGenerationBudget generationBudget = new DimensionGenerationBudget();
         for (UUID playerId : new ArrayList<>(searches(server).keySet())) {
             Search search = searches(server).get(playerId);
@@ -228,7 +220,7 @@ public final class RandomRiftManager {
         MinecraftServer server = playerServer(player);
         Search search = searches(server).get(player.getUUID());
         if (search == null) return;
-        if (search.adventure != null && !search.validEntrance(player)) {
+        if (!search.validEntrance(player)) {
             cancel(server, player.getUUID());
             return;
         }
@@ -266,6 +258,10 @@ public final class RandomRiftManager {
         PREPARATION_LEASES.clear();
     }
 
+    private static boolean matchesSaved(Search search, PortalPlayerData data) {
+        return search.saved == null || search.saved.equals(data.destination(search.saved.id()).orElse(null));
+    }
+
     private static void tickSearch(ServerPlayer player, Search search,
                                    DimensionGenerationBudget generationBudget) {
         RiftConfig.RandomRiftConfig config = RiftConfigs.server().randomRift();
@@ -278,8 +274,8 @@ public final class RandomRiftManager {
             message(player, "message.riftgun.random_rift_canceled");
             return;
         }
-        PortalPlayerData data = PortalDataStore.load(player);
-        if (search.saved != null && !search.saved.equals(data.destination(search.saved.id()).orElse(null))) {
+        PortalPlayerData data = search.validateData(player);
+        if (!matchesSaved(search, data)) {
             cancel(playerServer(player), player.getUUID());
             message(player, "message.riftgun.random_rift_canceled");
             PortalClientSync.snapshot(player, false, gun);
@@ -288,7 +284,7 @@ public final class RandomRiftManager {
         PortalGunCapabilities capabilities = PortalGunCapabilities.resolve(
             gun.stack(), data.settings().smartDistance());
         String authorizationError = search.kind.authorizationError(capabilities);
-        if (search.adventure != null && !search.validEntrance(player)) {
+        if (!search.validEntrance(player)) {
             cancel(playerServer(player), player.getUUID());
             message(player, "message.riftgun.random_rift_canceled");
             PortalClientSync.snapshot(player, false, gun);
@@ -343,6 +339,12 @@ public final class RandomRiftManager {
         long now = level.getGameTime();
         if (search.saved != null && !search.saved.automaticSearch()) {
             searches(playerServer(player)).remove(player.getUUID());
+            data = PortalDataStore.load(player);
+            if (!matchesSaved(search, data)) {
+                message(player, "message.riftgun.random_rift_canceled");
+                PortalClientSync.snapshot(player, false, gun);
+                return;
+            }
             boolean opened = PortalOpenCoordinator.openResolvedSaved(player, data, search.saved,
                 search.saved, search.mode, gun, search.fromGui, search.precision);
             PortalClientSync.snapshot(player, false, gun);
@@ -371,9 +373,7 @@ public final class RandomRiftManager {
         }
 
         removePreparationTicket(level, search);
-        BlockPos target = search.adventure != null
-            ? dev.riftgun.adventure.AdventureLanding.inspect(level, search.candidateX, search.candidateZ)
-            : inspectCandidate(level, search.candidateX, search.candidateZ);
+        BlockPos target = search.landing.inspect(level, search.candidateX, search.candidateZ);
         search.clearCandidate();
         if (target != null) {
             long time = now;
@@ -381,6 +381,12 @@ public final class RandomRiftManager {
                 PortalPlayerData.DEFAULT_GROUP_ID, level.dimension(), target.getX() + 0.5,
                 target.getY(), target.getZ() + 0.5, player.getYRot(), time, 0L, false);
             searches(playerServer(player)).remove(player.getUUID());
+            data = PortalDataStore.load(player);
+            if (!matchesSaved(search, data)) {
+                message(player, "message.riftgun.random_rift_canceled");
+                PortalClientSync.snapshot(player, false, gun);
+                return;
+            }
             boolean opened;
             if (search.saved != null) {
                 opened = PortalOpenCoordinator.openResolvedSaved(player, data, search.saved, destination,
@@ -392,7 +398,7 @@ public final class RandomRiftManager {
                 opened = PortalOpenCoordinator.openTransient(player, data, destination, search.mode, gun, search.fromGui);
             }
             if (opened) {
-                if (search.adventure == null) dev.riftgun.portal.GunProgress.markRandom(player);
+                if (search.kind != SearchKind.ADVENTURE) dev.riftgun.portal.GunProgress.markRandom(player);
                 int cooldownTicks = config.cooldownTicks();
                 if (cooldownTicks > 0) cooldowns(playerServer(player)).put(player.getUUID(), time + cooldownTicks);
             }
@@ -405,60 +411,17 @@ public final class RandomRiftManager {
 
     private static void beginCandidate(ServerLevel level, Search search,
                                        RiftConfig.RandomRiftConfig config, long now) {
-        if (search.adventure != null) {
-            int radius = dev.riftgun.adventure.AdventureLanding.radius(search.adventure, search.attempts, config.maximumAttempts());
-            var point = RandomRiftGeometry.sample(0, radius, RANDOM::nextDouble);
-            int x = (int) Math.floor(search.centerX + point.x());
-            int z = (int) Math.floor(search.centerZ + point.z());
-            double dx = x + 0.5 - search.centerX, dz = z + 0.5 - search.centerZ;
-            if (dx * dx + dz * dz > (double) radius * radius
-                    || !level.getWorldBorder().isWithinBounds(x + 0.5, z + 0.5)
-                    || !Level.isInSpawnableBounds(new BlockPos(x, 0, z))) {
-                search.attempts++;
-                return;
-            }
-            search.beginCandidate(x, z, now);
-            addPreparationTicket(level, search);
+        var column = search.landing.sample(level, search.centerX, search.centerZ, search.attempts, config);
+        if (column == null) {
+            search.attempts++;
             return;
         }
-        RandomRiftGeometry.Offset offset = RandomRiftGeometry.sample(
-            config.innerRadius(), config.outerRadius(), RANDOM::nextDouble);
-        WorldBorder border = level.getWorldBorder();
-        int x = (int) Math.floor(clamp(search.centerX + offset.x(),
-            border.getMinX() + 1.0, border.getMaxX() - 1.0));
-        int z = (int) Math.floor(clamp(search.centerZ + offset.z(),
-            border.getMinZ() + 1.0, border.getMaxZ() - 1.0));
-        search.beginCandidate(x, z, now);
+        search.beginCandidate(column.x(), column.z(), now);
         addPreparationTicket(level, search);
     }
 
     static BlockPos inspectCandidate(ServerLevel level, int x, int z) {
-        int minimumBuildHeight = minimumBuildHeight(level);
-        int maximumBuildHeight = maximumBuildHeight(level);
-        boolean ceilingDimension = level.dimensionType().hasCeiling();
-        int searchCeiling = RandomRiftSearchPolicy.searchCeiling(ceilingDimension, minimumBuildHeight,
-            level.dimensionType().logicalHeight(), maximumBuildHeight);
-        int top = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z),
-            searchCeiling - 2);
-        boolean sea = level.dimension().equals(dev.riftgun.acid.CorrosiveSea.KEY);
-        // Level#getSeaLevel returns a fixed 63 on 1.21.1, even in custom dimensions.
-        boolean overAcid = sea && top == level.getChunkSource().getGenerator().getSeaLevel()
-            && level.getBlockState(new BlockPos(x, top - 1, z)).is(dev.riftgun.acid.AcidContent.BLOCK.get());
-        if (overAcid) top += 3;
-        // Never search through the sea or below a floating island.
-        int bottom = sea ? top : minimumBuildHeight + 1;
-        for (int y = top; y >= bottom; y--) {
-            BlockPos feet = new BlockPos(x, y, z);
-            BlockPos support = feet.below();
-            if (ceilingDimension
-                && support.getY() >= searchCeiling - CEILING_BEDROCK_MARGIN
-                && level.getBlockState(support).is(Blocks.BEDROCK)) continue;
-            Destination probe = new Destination(SEARCH_PROBE_ID, "", PortalPlayerData.DEFAULT_GROUP_ID,
-                level.dimension(), x + 0.5, y, z + 0.5, 0.0F, 0L, 0L, false);
-            SafetyReport report = SAFETY_INSPECTOR.inspect(level, probe);
-            if (report.safe() || (overAcid && report.flags() == SafetyReport.NO_SUPPORT)) return feet;
-        }
-        return null;
+        return LandingSearch.Random.INSTANCE.inspect(level, x, z);
     }
 
     private static void finishIfExhausted(ServerPlayer player, PortalGunLocator.LocatedGun gun,
@@ -551,11 +514,7 @@ public final class RandomRiftManager {
         return (int) Math.min(Integer.MAX_VALUE, remaining);
     }
 
-    private static double clamp(double value, double minimum, double maximum) {
-        return Math.max(minimum, Math.min(maximum, value));
-    }
-
-    private static int minimumBuildHeight(ServerLevel level) {
+    static int minimumBuildHeight(ServerLevel level) {
 //? if >=1.21.11 {
         /*return level.dimensionType().minY();
 *///?} else {
@@ -563,7 +522,7 @@ public final class RandomRiftManager {
 //?}
     }
 
-    private static int maximumBuildHeight(ServerLevel level) {
+    static int maximumBuildHeight(ServerLevel level) {
 //? if >=1.21.11 {
         /*return level.dimensionType().minY() + level.dimensionType().height();
 *///?} else {
@@ -622,11 +581,23 @@ public final class RandomRiftManager {
         private final DeferredDimensionPreparation dimensionPreparation = new DeferredDimensionPreparation();
         private final CompoundTag gunReference;
         private final SearchKind kind;
-        private dev.riftgun.adventure.AdventureDimensions.Definition adventure;
+        private LandingSearch landing = LandingSearch.Random.INSTANCE;
+        private Object revision;
+        private PortalPlayerData validated;
+
+        private PortalPlayerData validateData(ServerPlayer player) {
+            Object current = PortalDataStore.revision(player);
+            if (validated == null || current != revision) {
+                validated = PortalDataStore.load(player);
+                revision = current;
+            }
+            return validated;
+        }
 
         private boolean validEntrance(ServerPlayer player) {
+            if (!(landing instanceof LandingSearch.Entrance entrance)) return true;
             var id = DimensionIds.of(targetDimension);
-            return adventure.equals(dev.riftgun.adventure.AdventureDimensions.all().get(id))
+            return entrance.definition().equals(dev.riftgun.adventure.AdventureDimensions.all().get(id))
                 && dev.riftgun.adventure.AdventureAccess.has(player, id,
                     dev.riftgun.adventure.AdventureAccess.Scope.ENTRANCE);
         }

@@ -1,6 +1,7 @@
 package dev.riftgun.network;
 
-import dev.riftgun.adventure.DimensionIds;import dev.riftgun.core.nbt.Nbt;
+import dev.riftgun.adventure.DimensionIds;
+import dev.riftgun.core.nbt.Nbt;
 
 import dev.riftgun.api.RiftGunDimensionLabels;
 import dev.riftgun.api.RiftResourceId;
@@ -34,6 +35,21 @@ import net.minecraft.server.level.ServerPlayer;
 import dev.riftgun.core.config.RiftConfigs;
 
 public final class PortalNetworking {
+    public static void sendAnalysisCatalog(ServerPlayer player) {
+        var packet = new CompoundTag();
+        packet.putString("Kind", "AnalysisCatalog");
+        var recipes = new CompoundTag();
+        for (var holder : dev.riftgun.adventure.AnalysisCatalog.recipes(player.level().getServer())) {
+//? if >=1.21.11 {
+            /*recipes.putBoolean(holder.id().identifier().toString(), true);
+*///?} else {
+            recipes.putBoolean(holder.id().toString(), true);
+//?}
+        }
+        packet.put("Recipes", recipes);
+        RiftNetwork.sendToPlayer(player, new PortalResponsePayload(packet));
+    }
+
     private static Consumer<CompoundTag> clientContextWriter = ignored -> {};
     private static BiConsumer<PortalAction, CompoundTag> clientRequestListener = (action, request) -> {};
 
@@ -118,7 +134,7 @@ public final class PortalNetworking {
                                      PortalGunLocator.LocatedGun locatedGun, int radialRequestId) {
         CompoundTag envelope = new CompoundTag();
         envelope.putString("Kind", "Snapshot");
-        envelope.put("Adventure", dev.riftgun.adventure.AdventureNotes.catalog(player));
+        dev.riftgun.adventure.AdventureNotes.appendCatalog(player, envelope);
         envelope.put("PortalInstances", PortalInstances.state(player).save());
         envelope.putBoolean("OpenScreen", openScreen);
         envelope.putBoolean("OpenRadial", openRadial);
@@ -277,12 +293,13 @@ public final class PortalNetworking {
             .thenComparing(DimensionalTraversalTargets::id));
         ListTag entries = new ListTag();
         ArrayList<String> ids = new ArrayList<>();
+        var canNavigate = dev.riftgun.adventure.AdventureAccess.navigationFilter(player, gun);
         for (ServerLevel level : levels) {
             String id = DimensionalTraversalTargets.id(level);
             CompoundTag entry = new CompoundTag();
             entry.putString("Id", id);
             entry.putDouble("Scale", level.dimensionType().coordinateScale());
-            entry.putBoolean("Locked", !dev.riftgun.adventure.AdventureAccess.canNavigate(player, gun, DimensionIds.of(level.dimension())));
+            entry.putBoolean("Locked", !canNavigate.test(DimensionIds.of(level.dimension())));
             entries.add(entry);
             ids.add(id);
         }

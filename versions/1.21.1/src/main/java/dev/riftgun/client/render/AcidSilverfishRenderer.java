@@ -1,6 +1,6 @@
 package dev.riftgun.client.render;
 
-import dev.riftgun.platform.Industry;
+import dev.riftgun.adventure.structure.Industry;
 import net.minecraft.client.model.SilverfishModel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.*;

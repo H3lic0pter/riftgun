@@ -1,6 +1,8 @@
 package dev.riftgun.acid;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.IdentityHashMap;
@@ -12,9 +14,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 
-/** Server-thread samples, drained once after all entities in the level have moved. */
+/** Server-thread samples. Each cell keeps its original expiry even if work spills into another tick. */
 final class MistBatch {
     private static final Map<ServerLevel, Map<BlockPos, MistBatch>> PENDING = new IdentityHashMap<>();
+    private static final Map<ServerLevel, ArrayDeque<MistBatch>> WORK = new IdentityHashMap<>();
+    private static final int SLICE = 128;
+    private static final long BUDGET_NS = 1_500_000;
+    private List<Entity> hits;
+    private int firstHit;
+    private int hitIndex;
+    private int sampleIndex;
+    private long expires;
     private record Sample(MistCone cone, double length, AABB bounds, long until, UUID owner) {}
     private static final Comparator<Sample> LONGEST_FIRST = Comparator.comparingLong(Sample::until).reversed();
 
@@ -27,33 +37,68 @@ final class MistBatch {
         BlockPos cell = BlockPos.containing(box.getCenter().scale(0.25));
         MistBatch batch = PENDING.computeIfAbsent(level, ignored -> new LinkedHashMap<>())
             .computeIfAbsent(cell, ignored -> new MistBatch());
+        batch.expires = Math.max(batch.expires, until);
         batch.samples.add(new Sample(cone, length, box, until, owner));
         batch.bounds = batch.bounds == null ? box : batch.bounds.minmax(box);
     }
 
     static void flush(ServerLevel level) {
         var groups = PENDING.remove(level);
-        if (groups != null) for (MistBatch batch : groups.values()) batch.scan(level);
+        var queue = WORK.get(level);
+        if (groups != null) {
+            if (queue == null) queue = WORK.computeIfAbsent(level, ignored -> new ArrayDeque<>());
+            queue.addAll(groups.values());
+        }
+        if (queue == null) return;
+
+        long now = level.getGameTime();
+        long stop = System.nanoTime() + BUDGET_NS;
+        // Vanilla's entity query is indivisible. Check time between cells and narrow-phase slices.
+        do {
+            var batch = queue.removeFirst();
+            if (batch.expires > now && !batch.scan(level, now)) queue.addLast(batch);
+        } while (!queue.isEmpty() && System.nanoTime() < stop);
+        if (queue.isEmpty()) WORK.remove(level);
     }
 
-    static void clear() { PENDING.clear(); }
+    public static void unload(ServerLevel level) {
+        PENDING.remove(level);
+        WORK.remove(level);
+    }
 
-    private void scan(ServerLevel level) {
-        if (samples.size() > 1) samples.sort(LONGEST_FIRST);
-        for (Entity hit : level.getEntities((Entity) null, bounds,
-                e -> AcidContent.mistTarget(e) instanceof LivingEntity)) {
-            Entity parent = AcidContent.mistTarget(hit);
-            if (!(parent instanceof LivingEntity target) || !target.isAlive()) continue;
-            AABB box = hit.getBoundingBox();
-            long covered = CorrosionController.coveredUntil(target);
-            for (Sample sample : samples) {
-                // The first hit with longest coverage wins. A miss on one part does not skip other parts.
-                if (covered >= sample.until()) break;
-                if (sample.bounds().intersects(box) && sample.cone().hits(box, sample.length())) {
-                    CorrosionController.mist(target, sample.until(), sample.owner());
-                    break;
-                }
-            }
+    static void clear() {
+        PENDING.clear();
+        WORK.clear();
+    }
+
+    private boolean scan(ServerLevel level, long now) {
+        if (hits == null) {
+            if (samples.size() > 1) samples.sort(LONGEST_FIRST);
+            hits = level.getEntities((Entity) null, bounds,
+                e -> AcidContent.mistTarget(e) instanceof LivingEntity);
+            // Rotate the first target when a continuously overloaded cell is resampled.
+            if (hits.size() > SLICE) firstHit = Math.floorMod(now * 97, hits.size());
         }
+        int remaining = SLICE;
+        while (hitIndex < hits.size() && remaining > 0) {
+            Entity hit = hits.get((firstHit + hitIndex) % hits.size());
+            Entity parent = AcidContent.mistTarget(hit);
+            if (parent instanceof LivingEntity target && target.isAlive() && target.level() == level && !hit.isRemoved()) {
+                AABB box = hit.getBoundingBox();
+                long covered = Math.max(now, CorrosionController.coveredUntil(target));
+                while (sampleIndex < samples.size()) {
+                    if (remaining-- <= 0) return false;
+                    var sample = samples.get(sampleIndex++);
+                    if (covered >= sample.until()) break;
+                    if (sample.bounds().intersects(box) && sample.cone().hits(box, sample.length())) {
+                        CorrosionController.mist(target, sample.until(), sample.owner());
+                        break;
+                    }
+                }
+            } else remaining--;
+            hitIndex++;
+            sampleIndex = 0;
+        }
+        return hitIndex == hits.size();
     }
 }

@@ -1,6 +1,6 @@
 package dev.riftgun.client;
 
-import dev.riftgun.client.recipe.FluidRecipeCache;
+import dev.riftgun.client.recipe.ClientRecipeCache;
 import dev.riftgun.core.registry.RiftContent;
 import dev.riftgun.RiftGun;
 import dev.riftgun.client.particle.ParticleEffectManager;
@@ -44,7 +44,7 @@ public final class ClientGameEvents {
     public static void recipesReceived(RecipesReceivedEvent event) {
         // Mirror AE2: keep the server-synced recipe map and advertised types,
         // gated on our type, before JEI (ListenerPriority.LOWEST) registers.
-        FluidRecipeCache.setFrom(event.getRecipeMap(), event.getRecipeTypes());
+        ClientRecipeCache.setFrom(event.getRecipeMap(), event.getRecipeTypes());
     }
 
     @SubscribeEvent
@@ -55,6 +55,7 @@ public final class ClientGameEvents {
         if (connected && !nowConnected) {
             ClientMapWaypointIntegration.clear();
             PortalClientState.clearInstances();
+            DimensionLabelState.disconnect();
         }
         connected = nowConnected;
         if (nowConnected) refreshJourneyMapSelection(minecraft);

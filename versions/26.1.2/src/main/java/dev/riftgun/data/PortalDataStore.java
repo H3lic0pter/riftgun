@@ -16,10 +16,13 @@ public final class PortalDataStore {
 
     public static PortalPlayerData load(Player player) {
         CompoundTag persistent = player.getPersistentData();
-        var data = PortalPlayerData.load(Nbt.getCompound(persistent, ROOT_KEY), permissionDefaults());
-        if (player instanceof ServerPlayer serverPlayer)
-            dev.riftgun.adventure.AdventureNotes.refresh(serverPlayer, data);
-        return data;
+        return PortalPlayerData.load(Nbt.getCompound(persistent, ROOT_KEY), permissionDefaults(), player instanceof ServerPlayer serverPlayer
+            ? dev.riftgun.adventure.AdventureNotes.entries(serverPlayer) : null);
+    }
+
+    /** Saves replace the whole tag. Searches use identity only, never mutate this token. */
+    public static Object revision(Player player) {
+        return player.getPersistentData().get(ROOT_KEY);
     }
 
     public static void save(Player player, PortalPlayerData data) {

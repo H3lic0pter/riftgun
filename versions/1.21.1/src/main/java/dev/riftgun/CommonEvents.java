@@ -65,7 +65,11 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void adventureReload(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
-        if (event.getPlayer() != null) return; // Login already sends a full snapshot.
+        var recipients = event.getPlayer() == null ? event.getPlayerList().getPlayers() : java.util.List.of(event.getPlayer());
+        for (ServerPlayer player : recipients) {
+            dev.riftgun.network.PortalNetworking.sendAnalysisCatalog(player);
+        }
+        if (event.getPlayer() != null) return;
         for (ServerPlayer player : event.getPlayerList().getPlayers()) {
             dev.riftgun.service.RandomRiftManager.recheckNavigation(player);
             dev.riftgun.service.PortalClientSync.snapshot(player, false);
@@ -150,7 +154,14 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
+    public static void acidUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
+            dev.riftgun.acid.CorrosionController.unload(level);
+    }
+
+    @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
+        dev.riftgun.adventure.AnalysisCatalog.clear(event.getServer());
         ImmersivePortalServerCompat.clear();
         dev.riftgun.acid.CorrosionController.clear();
         RiftLifecycle.serverStopped(event.getServer());

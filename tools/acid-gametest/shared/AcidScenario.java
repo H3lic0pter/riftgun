@@ -19,6 +19,7 @@ final class AcidScenario {
                     net.minecraft.world.level.block.Block surface, net.minecraft.world.level.block.Block substrate, float fullCoreHealth) {
         var world = helper.getLevel();
         dev.riftgun.service.SeaScenario.run(helper, surface, substrate);
+        StressChecks.run(helper, spawn);
         for (var type : List.of(EntityType.COW, EntityType.WITHER, EntityType.ENDER_DRAGON)) {
             var entity = spawn.apply(type);
             float normal = entity.getMaxHealth();
@@ -73,6 +74,23 @@ final class AcidScenario {
         var anchor = helper.absolutePos(new BlockPos(0, 3, 0)).south(48);
         world.setChunkForced(anchor.getX() >> 4, anchor.getZ() >> 4, true);
         var pos = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
+        startWhenTicking(helper, spawn, player, sprayer, pos, 0);
+    }
+
+    // Forced tickets do not synchronously make a new chunk entity-ticking.
+    // Keep all gameplay timings relative to the actual spawn tick.
+    private static void startWhenTicking(GameTestHelper helper, Function<EntityType<?>, LivingEntity> spawn,
+            net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack sprayer,
+            BlockPos pos, int waited) {
+        var world = helper.getLevel();
+        if (!world.isPositionEntityTicking(pos)) {
+            if (waited >= 28) {
+                world.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+                throw new AssertionError("test pad did not start ticking");
+            }
+            helper.runAfterDelay(1, () -> startWhenTicking(helper, spawn, player, sprayer, pos, waited + 1));
+            return;
+        }
         for (int x = -7; x <= 7; x++) {
             for (int z = -7; z <= 7; z++) {
                 world.setBlockAndUpdate(pos.offset(x, -1, z), Blocks.STONE.defaultBlockState());
@@ -130,7 +148,7 @@ final class AcidScenario {
                 throw new IllegalStateException("Acid must spread five blocks");
             }
             cow.discard();
-            world.setChunkForced(anchor.getX() >> 4, anchor.getZ() >> 4, false);
+            world.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
             helper.succeed();
         });
     }

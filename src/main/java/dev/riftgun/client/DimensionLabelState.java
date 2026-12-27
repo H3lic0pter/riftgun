@@ -14,6 +14,23 @@ public final class DimensionLabelState {
     private static volatile Map<String, String> catalogLabels = Map.of();
     private static volatile List<DimensionInfo> dimensions = List.of();
 
+    private static volatile CompoundTag analysis = new CompoundTag();
+
+    public static void disconnect() {
+        analysis = new CompoundTag();
+        adventures = new CompoundTag();
+        dimensions = List.of();
+        catalogLabels = labels = Map.of();
+    }
+
+    public static void setAnalysis(CompoundTag envelope) {
+        analysis = Nbt.getCompound(envelope, "Recipes");
+    }
+
+    public static boolean validAnalysis(String recipe) {
+        return analysis.contains(recipe);
+    }
+
     private static volatile CompoundTag adventures = new CompoundTag();
 
     public static java.util.Set<String> adventureIds() {

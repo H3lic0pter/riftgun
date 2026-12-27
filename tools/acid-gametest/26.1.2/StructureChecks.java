@@ -1,4 +1,4 @@
-package dev.riftgun.platform;
+package dev.riftgun.adventure.structure;
 
 import dev.riftgun.acid.CorrosiveSea;
 import net.minecraft.gametest.framework.GameTestHelper;

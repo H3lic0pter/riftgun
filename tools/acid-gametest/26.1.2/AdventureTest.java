@@ -20,7 +20,13 @@ public class AdventureTest {
         var pos = helper.absolutePos(new BlockPos(0, 1, 0));
         level.setBlockAndUpdate(pos, Analyzer.BLOCK.get().defaultBlockState());
         var machine = (AnalyzerEntity) level.getBlockEntity(pos);
-        var recipe = machine.options().getFirst().value();
+        var catalog = machine.options();
+        for (int i = 0; i < 100; i++) {
+            var other = new AnalyzerEntity(pos, level.getBlockState(pos));
+            other.setLevel(level);
+            helper.assertTrue(other.options() == catalog, "shared analysis catalog");
+        }
+        var recipe = catalog.getFirst().value();
         var id = recipe.dimension();
         helper.assertTrue(id.equals(Identifier.parse("riftgun:corrosive_sea")), "default recipe");
         helper.assertTrue(machine.canPlaceItemThroughFace(3, Items.PAPER.getDefaultInstance(), Direction.NORTH)
@@ -59,6 +65,10 @@ public class AdventureTest {
         data.replaceDestination(entry.withPinned(true));
         data.selectedDestinationId(entry.id());
         PortalDataStore.save(player, data);
+        helper.assertTrue(dev.riftgun.core.nbt.Nbt.getList(data.save(), "Destinations").isEmpty(),
+            "virtual destinations never persist");
+        var legacy = dev.riftgun.data.PortalPlayerData.load(data.clientSnapshot(), java.util.Map.of(), AdventureNotes.entries(player));
+        helper.assertTrue(legacy.destination(entry.id()).orElseThrow().pinned(), "legacy pin migration");
         data = PortalDataStore.load(player);
         helper.assertTrue(data.storedDestinationCount() == 0 && data.destination(data.selectedDestinationId())
             .orElseThrow().pinned(), "virtual pin");

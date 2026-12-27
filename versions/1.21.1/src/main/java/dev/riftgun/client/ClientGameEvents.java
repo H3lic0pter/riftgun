@@ -48,6 +48,7 @@ public final class ClientGameEvents {
         if (connected && !nowConnected) {
             ClientMapWaypointIntegration.clear();
             PortalClientState.clearInstances();
+            DimensionLabelState.disconnect();
         }
         connected = nowConnected;
         if (nowConnected) refreshJourneyMapSelection(minecraft);
