@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": ["AcidMovementMixin", "CorrosionAttributeMixin", "CorrosionLivingMixin", "CorrosionServerPlayerMixin", "NewGunPresentationMixin", "CommandGunPresentationMixin", "TemplateGunPresentationMixin"],
   "client": [
-    "EntityMixin", "IrisDimensionMixin", "GunAdvancementTabMixin"
+    "CorrosiveSkyMixin", "EntityMixin", "IrisDimensionMixin", "GunAdvancementTabMixin"
   ],
   "injectors": {
     "defaultRequire": 1

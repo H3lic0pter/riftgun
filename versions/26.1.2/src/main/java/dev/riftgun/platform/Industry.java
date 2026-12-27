@@ -33,10 +33,10 @@ public final class Industry {
     private static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> MOBS =
         DeferredRegister.create(Registries.ENTITY_TYPE, RiftGun.MOD_ID);
     public static final Supplier<net.minecraft.world.entity.EntityType<AcidSilverfish>> FISH = MOBS.register("acid_silverfish",
-        () -> net.minecraft.world.entity.EntityType.Builder.of(AcidSilverfish::new, net.minecraft.world.entity.MobCategory.MONSTER)
+        () -> net.minecraft.world.entity.EntityType.Builder.of(AcidSilverfish::new, net.minecraft.world.entity.MobCategory.MONSTER).notInPeaceful()
             .sized(0.4F,0.3F).clientTrackingRange(8).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, net.minecraft.resources.Identifier.parse("riftgun:acid_silverfish"))));
     public static final Supplier<net.minecraft.world.entity.EntityType<AcidDrowned>> DROWNED = MOBS.register("acid_drowned",
-        () -> net.minecraft.world.entity.EntityType.Builder.of(AcidDrowned::new, net.minecraft.world.entity.MobCategory.MONSTER)
+        () -> net.minecraft.world.entity.EntityType.Builder.of(AcidDrowned::new, net.minecraft.world.entity.MobCategory.MONSTER).notInPeaceful()
             .sized(0.6F,1.95F).eyeHeight(1.74F).clientTrackingRange(8).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, net.minecraft.resources.Identifier.parse("riftgun:acid_drowned"))));
     static {
         ITEMS.register("acid_drowned_spawn_egg", key -> new net.minecraft.world.item.SpawnEggItem(new Item.Properties()

@@ -184,6 +184,7 @@ public final class ClientModEvents {
                 float range = dev.riftgun.acid.CorrosionEffect.hasCore(camera.entity()) ? 48F : 16F;
                 // NeoForge passes chunks here. FogData already contains the block distance.
                 fog.environmentalEnd = Math.min(range, fog.renderDistanceEnd);
+                fog.skyEnd = fog.cloudEnd = fog.environmentalEnd;
             }
         }, dev.riftgun.acid.AcidContent.TYPE.get());
     }
