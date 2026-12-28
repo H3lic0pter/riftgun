@@ -3,6 +3,7 @@ package dev.riftgun.client.render;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import dev.riftgun.scorched.ScorchedWorld;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
@@ -10,7 +11,7 @@ import org.joml.Matrix4f;
 /** Draw the vanilla sun at the moon's position. Its central 8 of 32 pixels form the disc. */
 public final class SecondSunRenderer {
     private static final ResourceLocation SUN=ResourceLocation.withDefaultNamespace("textures/environment/sun.png");
-    private static final float RADIUS=30f*4;
+    private static final float RADIUS=30f*ScorchedWorld.SECONDARY_SCALE;
     private static final float LEFT=12/32f, RIGHT=20/32f;
     private static final int SUNLIGHT=0xffffce88;
     // Distances in the first sun's 24-pixel disc scale. Interpolate between falloff samples.
@@ -19,10 +20,8 @@ public final class SecondSunRenderer {
     private static final int[] ECLIPSE_GLOW={209,126,76,28,10,2,0,0};
     private static final int SHADOW=0xa0681916;
 
-    public static void render(Matrix4f sky,int phase) {
-        // The lunar plane rotates with the sky. Keep the cut vertical when viewed overhead too.
-        float roll=(float)Math.atan2(sky.m01(),sky.m21());
-        Matrix4f pose=sky.rotateY(roll,new Matrix4f());
+    public static void render(Matrix4f pose,int phase) {
+        // Use the vanilla lunar transform unchanged so the eclipse stays fixed to the sky.
         boolean waning=phase<=4;
         float fraction=Math.min(phase,8-phase)/4f;
         float start=waning?LEFT:RIGHT-fraction*(RIGHT-LEFT);
