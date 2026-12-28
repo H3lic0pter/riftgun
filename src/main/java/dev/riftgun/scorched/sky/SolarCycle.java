@@ -7,6 +7,9 @@ public final class SolarCycle {
     private static final int[] LIGHT = {12, 10, 9, 8, 4, 8, 9, 10};
     private static final int[] SKY = {0xffac55, 0xdf7439, 0xa24727, 0x63251b, 0x081028, 0x63251b, 0xa24727, 0xdf7439};
 
+    private static final int[] SKYLIGHT = {0xfff6df, 0xffe6c6, 0xffc09c, 0xfa9982, 0x909fd9, 0xfa9982, 0xffc09c, 0xffe6c6};
+    private static final int[] FOG = {0xffc579, 0xe99859, 0xba6540, 0x80392a, 0x132141, 0x80392a, 0xba6540, 0xe99859};
+
     private SolarCycle() {}
 
     public static int phase(long ticks) {
@@ -35,11 +38,23 @@ public final class SolarCycle {
     }
 
     public static int color(long ticks) {
-        int target = SKY[phase(ticks)];
+        return blend(ticks, 0xfff3cc, SKY);
+    }
+
+    public static int skyLightColor(long ticks) {
+        return blend(ticks, 0xffffff, SKYLIGHT);
+    }
+
+    public static int fogColor(long ticks) {
+        return blend(ticks, 0xffe0a3, FOG);
+    }
+
+    private static int blend(long ticks, int daylight, int[] colors) {
+        int target = colors[phase(ticks)];
         float weight = night(ticks);
         int rgb = 0xff000000;
         for (int shift = 0; shift <= 16; shift += 8) {
-            int day = (0xfff3cc >> shift) & 255;
+            int day = (daylight >> shift) & 255;
             int dusk = (target >> shift) & 255;
             rgb |= Math.round(day + (dusk - day) * weight) << shift;
         }

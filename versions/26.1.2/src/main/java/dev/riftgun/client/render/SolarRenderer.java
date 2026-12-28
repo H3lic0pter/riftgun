@@ -107,8 +107,8 @@ public final class SolarRenderer implements BlockEntityRenderer<SolarDevice,Sola
             pose.pushPose();
             if (on) pose.mulPose(Axis.YP.rotationDegrees(t*.75f));
             cube(pose,buffers,RenderTypes.entitySolid(on?SUN:COLD),.375f,-1,on?FULL_BRIGHT:light);
-            // Keep opaque depth on all six faces. Add back the light lost to directional entity shading.
-            if (on) cube(pose,buffers,RenderTypes.eyes(SUN),.375f,0xff797565,FULL_BRIGHT);
+            // The solid pass writes depth. EYES now uses alpha blending, so preserve the full texture color.
+            if (on) cube(pose,buffers,RenderTypes.eyes(SUN),.375f,-1,FULL_BRIGHT);
             pose.popPose();
             if (on) {
                 pose.mulPose(camera.orientation);

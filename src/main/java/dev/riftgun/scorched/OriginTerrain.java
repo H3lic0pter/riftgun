@@ -26,12 +26,16 @@ public final class OriginTerrain {
         if (left>=256 || left< -256 || north>=256 || north< -256) return;
         var pos=new BlockPos.MutableBlockPos();
         for(int x=left;x<left+16;x++) for(int z=north;z<north+16;z++) {
-            int top=chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z);
+            // Neighbouring patches can already have placed a bush across the chunk edge.
+            // Use the live surface for clearing, but never copy a plant into the terrain cap.
+            int highest=chunk.getHeight(Heightmap.Types.WORLD_SURFACE,x,z);
+            int top=highest;
+            while (chunk.getBlockState(pos.set(x,top,z)).is(Blocks.DEAD_BUSH)) top--;
             int y=surface(x,z,top);
             boolean sand=OriginBiomes.desertAt(x,z);
             if (top==y && !sand) continue;
             var cap=chunk.getBlockState(pos.set(x,top,z));
-            for(int h=Math.min(y-3,top);h<=Math.max(y,top);h++) {
+            for(int h=Math.min(y-3,top);h<=Math.max(y,highest);h++) {
                 var state=h>y ? Blocks.AIR.defaultBlockState() : h<y-2 ? Blocks.SANDSTONE.defaultBlockState()
                     : sand ? Blocks.SAND.defaultBlockState() : cap;
                 //? if >=1.21.11 {

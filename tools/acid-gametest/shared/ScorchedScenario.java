@@ -36,6 +36,15 @@ final class ScorchedScenario {
         dev.riftgun.adventure.structure.EditorChecks.run();
         var landing = new BlockPos(0,81,0);
         level.getChunk(0,0);
+        // Sample both sides of chunk boundaries across the graded dunes.
+        for (int cx = 1; cx <= 12; cx++) {
+            var chunk = level.getChunk(cx, 1);
+            for (int x = cx * 16; x < cx * 16 + 16; x++) for (int z = 16; z < 32; z++) {
+                var top = new BlockPos(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+                var state = chunk.getBlockState(top);
+                if (state.is(Blocks.DEAD_BUSH)) check(state.canSurvive(level, top), "Floating bush at " + top);
+            }
+        }
         check(level.getBiome(landing).unwrapKey().orElseThrow().toString().contains("riftgun:scorched_desert"),"Origin biome");
         check(landing.equals(dev.riftgun.adventure.AdventureLanding.inspectShade(level,0,0)),"Sheltered outpost floor");
         check(!Sunlight.exposed(level,.5,82.62,.5),"Sheltered entry");
@@ -490,7 +499,10 @@ final class ScorchedScenario {
                 var cursor = new BlockPos.MutableBlockPos(x, y, z);
                 var state = chunk.getBlockState(cursor);
                 top.merge(state.getBlock().toString(), 1, Integer::sum);
-                if (state.is(Blocks.DEAD_BUSH)) state = chunk.getBlockState(cursor.setY(--y));
+                if (state.is(Blocks.DEAD_BUSH)) {
+                    check(state.canSurvive(level, cursor), "Unsupported bush at " + cursor);
+                    state = chunk.getBlockState(cursor.setY(--y));
+                }
                 check(!Sunlight.water(state) && !state.is(BlockTags.BASE_STONE_OVERWORLD)
                         && !state.is(Blocks.GRAVEL) && !state.is(Blocks.CLAY),
                     "Exposed " + state + " at " + x + "," + y + "," + z);

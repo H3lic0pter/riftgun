@@ -34,7 +34,17 @@ abstract class ScorchedSurfaceMixin {
             int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
             while (y >= level.dimensionType().minY()) {
                 var state = chunk.getBlockState(pos.set(x, y--, z));
-                if (state.isAir() || state.is(Blocks.DEAD_BUSH)) continue;
+                if (state.isAir()) continue;
+                if (state.is(Blocks.DEAD_BUSH)) {
+                    if (!state.canSurvive(level, pos)) {
+                        //? if >=1.21.11 {
+                        /*chunk.setBlockState(pos, Blocks.AIR.defaultBlockState());
+                        *///?} else {
+                        chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
+                        //?}
+                    }
+                    continue;
+                }
                 boolean wet = Sunlight.water(state);
                 if (!wet && !state.is(BlockTags.BASE_STONE_OVERWORLD)
                         && !state.is(Blocks.GRAVEL) && !state.is(Blocks.CLAY)) break;

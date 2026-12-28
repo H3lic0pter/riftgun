@@ -23,6 +23,11 @@ abstract class ScorchedLightMixin {
             .addTimeBasedLayer(EnvironmentAttributes.STAR_BRIGHTNESS, (base, tick) -> 0f)
             .addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR,
                 (base, tick) -> SolarCycle.color(ScorchedWorld.time(level)))
+            // Replace the overworld timeline's blue moonlight and near-black night fog.
+            .addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_COLOR,
+                (base, tick) -> SolarCycle.skyLightColor(ScorchedWorld.time(level)))
+            .addTimeBasedLayer(EnvironmentAttributes.FOG_COLOR,
+                (base, tick) -> SolarCycle.fogColor(ScorchedWorld.time(level)))
             .addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_FACTOR,
                 (base, tick) -> SolarCycle.factor(ScorchedWorld.time(level)));
     }

@@ -1,7 +1,10 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "riftgun:item/artificial_sun"
+    "layer0": {
+      "sprite": "riftgun:item/artificial_sun",
+      "neoforge_data": { "light_emission": 15 }
+    }
   },
   "gui_light": "front"
 }
