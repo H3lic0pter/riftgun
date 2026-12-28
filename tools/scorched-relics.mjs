@@ -95,6 +95,14 @@ draw('block/mirror_clasp',(x,y)=>{
   if(u<2||v<2)return x+y<15?brass[3]:brass[0]
   return brass[1+(noise(x>>2,y>>2)%2)]
 })
+// Right half of each row from the hand-drawn star's center to its tip.
+const mirrorStar=[
+  [0xfffadc,0xfffadc,0xfff7cd,0xfff7cd,0xffdc91],
+  [0xfffadc,0xfffadc,0xffdc91],
+  [0xfffadc,0xfff7cd],
+  [0xfffadc],
+  [0xffdc91]
+]
 function mirror(x,y,t,faded){
   let u=Math.min(x,31-x),v=Math.min(y,31-y),k=Math.min(u,v,u+v-6)
   if(k<=0)return slate[x+y<31?3:1]
@@ -102,13 +110,13 @@ function mirror(x,y,t,faded){
   if(k==2)return u+v==8?0x4ca899:brass[(x+y<30?2:1)+noise(x>>1,y>>1)%2]
   if(k==3)return 0x111323
   if(faded)return [0x1c2433,0x283345,0x303c50,0x3a485b][Math.floor((x+y*2)/6)%4]
-  const r=Math.hypot(x-21,y-12)
-  if(r<4.6&&Math.hypot(x-19.2,y-10.5)>4.2)return r>3.7?0xffdc91:0xfff7cd
+  const point=mirrorStar[Math.abs(y-13)]?.[Math.abs(x-22)]
+  if(point)return point
   const a=t*Math.PI/12
   if((x==10&&Math.abs(y-11)<3)||(y==11&&Math.abs(x-10)<3))
     return Math.abs(x-10)+Math.abs(y-11)<2?0xfffadc:Math.cos(a)>.2?0xffde94:0xb3bcfc
-  for(const [i,[px,py]] of [[14,6],[6,14],[23,19],[13,21],[19,25],[17,16],[8,23],[25,8],[15,10]].entries())
-    if(px==x&&py==y)return [0x707ddb,0xaac7ff,0xffe4ae][Math.round(1+Math.sin(a+i*2))]
+  for(const [px,py,phase] of [[14,6,0],[6,14,2],[23,19,4],[13,21,6],[19,25,8],[17,16,10],[8,23,12],[15,10,16]])
+    if(px==x&&py==y)return [0x707ddb,0xaac7ff,0xffe4ae][Math.round(1+Math.sin(a+phase))]
   const dx=Math.round(1.6*Math.sin(a))
   for(const [p,q] of [[6+dx,17],[22-dx,23]]){
     let h=y-q, w=x-p
@@ -139,7 +147,7 @@ png(base+'block/reflection.png',32,32,(x,y)=>{
   return null
 })
 
-// Independent of the stationary moon and gold inlay below the water.
+// Independent of the stationary star and gold inlay below the water.
 draw('block/star_projection',(x,y)=>{
   const r=dist(x,y)
   if(r>=8)return null
