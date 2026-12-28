@@ -100,9 +100,17 @@ public final class SeaScenario {
         // Fake players do not hold chunk tickets or tick automatically.
         sea.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         var swimmer = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(sea);
+        // The pad retries register delayed callbacks while GameTestInfo iterates them.
+        // A sequence keeps two swim steps from being dispatched in the same game tick.
+        var sequence = helper.startSequence();
+        long start = sea.getGameTime();
         for (int tick = 1; tick <= 85; tick++) {
             int step = tick;
-            helper.runAfterDelay(tick, () -> {
+            sequence.thenExecuteAfter(1, () -> {
+                if (sea.getGameTime() != start + step) {
+                    sea.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+                    helper.fail("Swim step " + step + " ran after " + (sea.getGameTime() - start) + " ticks");
+                }
                 boolean dry = step > 30 && step <= 50;
                 swimmer.setPos(pos.getX() + 0.5 + Math.sin(step * 0.25), dry ? 68 : 58, pos.getZ() + 0.5);
                 swimmer.setSprinting(!dry);
@@ -113,7 +121,8 @@ public final class SeaScenario {
                 if (step == 85) sea.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                 if (CorrosionController.inAcid(swimmer) == dry || buff == null
                         || buff.getAmplifier() != (step >= 80 ? 1 : 0)) {
-                    throw new IllegalStateException("Swim step " + step + " " + buff);
+                    sea.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+                    helper.fail("Swim step " + step + " " + buff);
                 }
             });
         }

@@ -50,8 +50,8 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
 
     private static final EntityDataAccessor<Integer> PHASE =
         SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> PHASE_TICKS =
-        SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> PHASE_START =
+        SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> ORIENTATION =
         SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> GEOMETRY =
@@ -270,6 +270,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         portal.entityData.set(VISUAL_TYPE, options.visualType());
         portal.crisis.configure(options.crises());
         portal.lifecycleStartedAt = startedAt;
+        portal.entityData.set(PHASE_START, startedAt);
         return portal;
     }
 
@@ -277,7 +278,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(VISUAL_TYPE, dev.riftgun.appearance.GunPresentation.DEFAULT_VISUAL);
         builder.define(PHASE, PortalLifecycle.Phase.CHARGING.ordinal());
-        builder.define(PHASE_TICKS, 0);
+        builder.define(PHASE_START, 0L);
         builder.define(ORIENTATION, PortalOrientation.VERTICAL.ordinal());
         builder.define(GEOMETRY, PortalGeometry.FLOATING_VERTICAL.ordinal());
         builder.define(FUEL_RGB, PortalFuelProfiles.DIMENSIONAL_RGB);
@@ -311,7 +312,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
     }
 
     public int phaseTicks() {
-        return entityData.get(PHASE_TICKS);
+        return (int)Math.clamp(serverTime()-entityData.get(PHASE_START),0L,Integer.MAX_VALUE);
     }
 
     public int openDurationTicks() {
@@ -443,7 +444,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         PortalLifecycle.Phase nextPhase = PortalPairClock.phase(lifecycleStartedAt, closeStartedAt, now);
         int nextPhaseTicks = PortalPairClock.phaseTicks(lifecycleStartedAt, closeStartedAt, now);
         entityData.set(PHASE, nextPhase.ordinal());
-        entityData.set(PHASE_TICKS, nextPhaseTicks);
+        entityData.set(PHASE_START, now-nextPhaseTicks);
 
         // The partner may already be removed; CLOSED cleanup must not depend on it.
         if (nextPhase == PortalLifecycle.Phase.CLOSED) {
@@ -505,7 +506,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         portal.waitingForLinkedOpen = false;
         portal.synchronizePairOnOpen = false;
         portal.entityData.set(PHASE, PortalLifecycle.Phase.OPEN.ordinal());
-        portal.entityData.set(PHASE_TICKS, 0);
+        portal.entityData.set(PHASE_START, portal.serverTime());
     }
 
     void releaseChunkTicket() {
@@ -719,7 +720,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         if (closeStartedAt >= 0L || phase() == PortalLifecycle.Phase.CLOSED) return;
         closeStartedAt = serverTime();
         entityData.set(PHASE, PortalLifecycle.Phase.CLOSING.ordinal());
-        entityData.set(PHASE_TICKS, 0);
+        entityData.set(PHASE_START, closeStartedAt);
         if (level() instanceof ServerLevel serverLevel) {
             PortalSounds.playClosing(serverLevel, position(), sounds);
         }
@@ -837,9 +838,9 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         deferredExit.load(tag);
 
         entityData.set(PHASE, tag.getInt("Phase"));
-        entityData.set(PHASE_TICKS, tag.getInt("PhaseTicks"));
         long now = serverTime();
-        int savedTicks = entityData.get(PHASE_TICKS);
+        int savedTicks = tag.getInt("PhaseTicks");
+        entityData.set(PHASE_START, now-savedTicks);
         PortalLifecycle.Phase savedPhase = phase();
         lifecycleStartedAt = tag.contains("LifecycleStartedAt")
             ? tag.getLong("LifecycleStartedAt")
@@ -897,7 +898,7 @@ public final class PortalEntity extends Entity implements PortalVisualSource {
         tag.put("Attachment", attachment().save());
         deferredExit.save(tag);
         tag.putInt("Phase", entityData.get(PHASE));
-        tag.putInt("PhaseTicks", entityData.get(PHASE_TICKS));
+        tag.putInt("PhaseTicks", phaseTicks());
         tag.putLong("LifecycleStartedAt", lifecycleStartedAt);
         if (closeStartedAt >= 0L) tag.putLong("CloseStartedAt", closeStartedAt);
         tag.putBoolean("WaitingForLinkedOpen", waitingForLinkedOpen);

@@ -32,6 +32,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class ScorchedScenario {
     static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
+        checkPreview(level);
         dev.riftgun.adventure.structure.EditorChecks.run();
         var landing = new BlockPos(0,81,0);
         level.getChunk(0,0);
@@ -170,6 +171,21 @@ final class ScorchedScenario {
             for(var part:start.getPieces()) if(part instanceof ChamberPiece city
                     && city.origin().getX()==p.x() && city.origin().getZ()==p.z()) return city;
         throw new IllegalStateException("No actual city at "+p);
+    }
+
+    private static void checkPreview(ServerLevel level) {
+        var chunks = level.getChunkSource();
+        var source = chunks.getGenerator().getBiomeSource();
+        var full = chunks.randomState().sampler();
+        var preview = dev.riftgun.scorched.OriginBiomes.previewSampler(source, full);
+        check(preview.depth() != full.depth() && preview.temperature() != full.temperature()
+            && preview.erosion() != full.erosion(), "Chart still samples irrelevant climate axes");
+        for (int i = 0; i < 4096; i++) {
+            int x = i < 128 ? i - 64 : i * 1979 % 300001 - 150000;
+            int z = i < 128 ? 0 : i * 6917 % 300001 - 150000;
+            check(source.getNoiseBiome(x, 0, z, full).equals(source.getNoiseBiome(x, 0, z, preview)),
+                "Chart biome differs from world generation at " + x + "," + z);
+        }
     }
 
     private static void passage(ServerLevel level) {

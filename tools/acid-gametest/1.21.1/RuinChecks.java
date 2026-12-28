@@ -49,6 +49,8 @@ public final class RuinChecks {
                     var item=java.util.stream.IntStream.range(0,27).mapToObj(cabinet::getItem)
                         .filter(s->!s.isEmpty()).findFirst().orElseThrow();
                     if (name.equals("survey")) {
+                        dev.riftgun.adventure.structure.ChartRequests.inventory(world,item);
+                        dev.riftgun.adventure.structure.ChartTest.finish(world,item);
                         check(item.is(Items.FILLED_MAP) && item.has(DataComponents.MAP_ID),"Missing map "+item);
                         var mark=item.get(DataComponents.MAP_DECORATIONS).decorations().get("+");
                         check(mark.type().value().assetId().toString().equals("riftgun:reservoir"),"Missing water marker");

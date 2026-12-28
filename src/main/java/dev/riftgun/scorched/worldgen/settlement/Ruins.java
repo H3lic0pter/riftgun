@@ -66,9 +66,9 @@ final class Ruins {
         if (level.getBlockEntity(at) instanceof net.minecraft.world.RandomizableContainer cabinet) {
             //? if >=1.21.11 {
             /*// The civilization loot pools depend on 1.21.1-only items.
-            var id=net.minecraft.resources.Identifier.parse("minecraft:chests/village/village_mason");
+            var id=net.minecraft.resources.Identifier.parse(dev.riftgun.adventure.structure.ScorchedLibrary.cabinetTable(name));
             *///?} else {
-            var id=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("riftgun","chests/scorched/"+name);
+            var id=net.minecraft.resources.ResourceLocation.parse(dev.riftgun.adventure.structure.ScorchedLibrary.cabinetTable(name));
             //?}
             cabinet.setLootTable(net.minecraft.resources.ResourceKey.create(
                 net.minecraft.core.registries.Registries.LOOT_TABLE,id),seed^at.asLong());

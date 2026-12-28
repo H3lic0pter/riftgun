@@ -13,6 +13,25 @@ class PortalSweptIntersectionTest {
         0.0F, null, null);
 
     @Test
+    void sweptIndexChecksNegativeEdgesAndSparseLongPaths() {
+        var index=new SweptPortalIndex.LevelIndex();
+        var portal=org.mockito.Mockito.mock(PortalEntity.class);
+        org.mockito.Mockito.when(portal.getUUID()).thenReturn(java.util.UUID.randomUUID());
+        org.mockito.Mockito.when(portal.placement()).thenReturn(PORTAL);
+        index.put(portal);
+        var hits=new java.util.HashSet<PortalEntity>();
+        for (double span:new double[]{15,32,1000000}) {
+            hits.clear();
+            index.visit(new Vec3(-span,0,span),new Vec3(span,0,-span),.4,hits);
+            assertTrue(hits.contains(portal));
+        }
+        hits.clear();
+        index.visit(new Vec3(-1000000,0,0),new Vec3(0,0,1000000),.4,hits);
+        assertTrue(hits.isEmpty());
+        assertFalse(index.visit(new Vec3(-300,0,8),new Vec3(-302,0,7),.4,null));
+    }
+
+    @Test
     void detectsAHighSpeedCrossingBetweenTicks() {
         assertTrue(PortalSweptIntersection.crosses(
             PORTAL, new Vec3(0.0, 0.0, -8.0), new Vec3(0.0, 0.0, 8.0), 0.1));

@@ -41,13 +41,10 @@ final class LocalTrades {
         offers.add(new MerchantOffer(new ItemCost(coin,price+(level-1)*(item==IRON_PICKAXE?6:4)),stack,3,xp,.05f));
     }
 
-    private void map(ScorchedVillager v,boolean city) {
-        var level=v.getServer().getLevel(ScorchedWorld.KEY);
-        if (level==null) return;
-        var origin=v.level()==level ? v.blockPosition() : net.minecraft.core.BlockPos.ZERO;
-        var map=city ? TradeMaps.deadCity(level,origin) : TradeMaps.lighthouse(level,origin);
-        if (!map.isEmpty()) offers.add(new MerchantOffer(new ItemCost(coin,city?64:32),
-            Optional.of(new ItemCost(COMPASS)),map,1,xp,0));
+    static void addMap(MerchantOffers offers,ItemStack map,boolean city) {
+        var t=new LocalTrades(offers,5);
+        offers.add(new MerchantOffer(new ItemCost(t.coin,city?64:32),
+            Optional.of(new ItemCost(COMPASS)),map,1,t.xp,0));
     }
 
     private void rare(ItemCost cost,int pay,int limit) {
@@ -77,7 +74,7 @@ final class LocalTrades {
                 case 2 -> { t.fire(0); t.sell(2,GLASS_BOTTLE,4); }
                 case 3 -> { t.fire(2); t.sell(16,SPONGE,1); }
                 case 4 -> { t.fire(1); t.sell(24,CAULDRON,1); }
-                case 5 -> { t.fire(3); t.map(v,true); }
+                case 5 -> { t.fire(3); TradeMaps.request(v,true); }
             }
         } else if(job==CityContent.GROWER.get()) {
             switch(rank) {
@@ -93,7 +90,7 @@ final class LocalTrades {
                 case 2 -> { t.buy(RAW_IRON,1,1); t.sell(4,COPPER_INGOT,8); t.potion(SPLASH_POTION,Potions.WATER,3,3); }
                 case 3 -> t.sell(6,IRON_INGOT,1);
                 case 4 -> { t.fire(choice); t.enchanted(v,IRON_PICKAXE,24); }
-                case 5 -> t.map(v,false);
+                case 5 -> TradeMaps.request(v,false);
             }
         } else if(job==VillagerProfession.MASON) {
             switch(rank) {

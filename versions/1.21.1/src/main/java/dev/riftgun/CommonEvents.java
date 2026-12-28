@@ -58,6 +58,7 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void serverAboutToStart(ServerAboutToStartEvent event) {
+        dev.riftgun.scorched.worldgen.settlement.Network.validate(event.getServer().registryAccess());
         RiftLifecycle.serverStarting(event.getServer());
         dev.riftgun.adventure.structure.ScorchedLibrary.reload(event.getServer());
     }
@@ -142,11 +143,16 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
+    public static void beginBackgroundTick(ServerTickEvent.Pre event) {
+        dev.riftgun.lifecycle.BackgroundBudget.begin();
+    }
+
+    @SubscribeEvent
     public static void environmentTick(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
             dev.riftgun.acid.CorrosionController.flush(level);
             if (dev.riftgun.scorched.ScorchedWorld.KEY.equals(level.dimension())) {
-                dev.riftgun.scorched.Sunlight.flush(level);
+                dev.riftgun.lifecycle.BackgroundBudget.run(1_000_000,1_000_000,until->dev.riftgun.scorched.Sunlight.flush(level,until));
             }
         }
     }
@@ -173,8 +179,10 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void acidUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
-        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
             dev.riftgun.acid.CorrosionController.unload(level);
+            dev.riftgun.portal.SweptPortalIndex.unload(level);
+        }
     }
 
     @SubscribeEvent

@@ -19,20 +19,56 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid="riftgun")
 public final class RelicEvents {
-    // Only credit the player actually operating a nearby switch on this tick.
-    private record Action(BlockPos pos,long tick,java.util.UUID actor) {}
-    private static final java.util.Map<ServerLevel,Action> INPUT=new java.util.WeakHashMap<>();
+    // Key actions by their actual input, never by the nearest player or last action in a world.
+    private record Action(long tick,java.util.UUID actor) {}
+    private static final java.util.Map<ServerLevel,java.util.LinkedHashMap<BlockPos,Action>> INPUT=new java.util.WeakHashMap<>();
+    private static void remember(ServerLevel world,BlockPos pos,Player player) {
+        var actions=INPUT.computeIfAbsent(world,k->new java.util.LinkedHashMap<>());
+        actions.remove(pos);
+        actions.put(pos.immutable(),new Action(world.getGameTime(),player.getUUID()));
+        if (actions.size()>128) actions.pollFirstEntry();
+    }
     @SubscribeEvent public static void operate(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
         if (e.getLevel() instanceof ServerLevel world && world.getBlockState(e.getPos()).isSignalSource())
-            INPUT.put(world,new Action(e.getPos().immutable(),world.getGameTime(),e.getEntity().getUUID()));
+            remember(world,e.getPos(),e.getEntity());
     }
     @SubscribeEvent public static void disconnect(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
         if (e.getLevel() instanceof ServerLevel world && e.getState().isSignalSource())
-            INPUT.put(world,new Action(e.getPos().immutable(),world.getGameTime(),e.getPlayer().getUUID()));
+            remember(world,e.getPos(),e.getPlayer());
     }
-    static java.util.UUID operator(ServerLevel level,BlockPos pos) {
-        var input=INPUT.get(level);
-        return input!=null && input.tick==level.getGameTime() && input.pos.closerThan(pos,8)?input.actor:null;
+    private record Step(BlockPos pos,int delay) {}
+    static java.util.UUID operator(ServerLevel level,BlockPos from) {
+        var actions=INPUT.get(level);
+        if (actions==null || from==null) return null;
+        long now=level.getGameTime();
+        actions.values().removeIf(a->now-a.tick>40);
+        if (actions.isEmpty()) return null;
+        // Trace only the changed branch. A repeater's input is opposite its output.
+        var queue=new java.util.ArrayDeque<Step>();
+        var seen=new java.util.HashSet<BlockPos>();
+        queue.add(new Step(from,0));
+        java.util.UUID actor=null;
+        while (!queue.isEmpty() && seen.size()<64) {
+            var step=queue.removeFirst();
+            var pos=step.pos();
+            if (!seen.add(pos) || !level.hasChunkAt(pos)) continue;
+            var input=actions.get(pos);
+            if (input!=null && now-input.tick==step.delay()) {
+                if (actor!=null && !actor.equals(input.actor)) return null;
+                actor=input.actor;
+                continue;
+            }
+            var state=level.getBlockState(pos);
+            if (state.getBlock() instanceof net.minecraft.world.level.block.DiodeBlock) {
+                int delay=state.hasProperty(net.minecraft.world.level.block.RepeaterBlock.DELAY)
+                    ? state.getValue(net.minecraft.world.level.block.RepeaterBlock.DELAY)*2 : 2;
+                queue.add(new Step(pos.relative(state.getValue(net.minecraft.world.level.block.DiodeBlock.FACING)),step.delay()+delay));
+            } else if (state.is(net.minecraft.world.level.block.Blocks.REDSTONE_WIRE)) {
+                for (var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
+                    queue.add(new Step(pos.relative(side),step.delay()));
+            }
+        }
+        return actor;
     }
 
     static void award(ServerPlayer p,String id) {

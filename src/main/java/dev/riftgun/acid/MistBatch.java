@@ -42,7 +42,14 @@ final class MistBatch {
         batch.bounds = batch.bounds == null ? box : batch.bounds.minmax(box);
     }
 
-    static void flush(ServerLevel level) {
+    static void flush(ServerLevel level) { flush(level,System.nanoTime()+BUDGET_NS); }
+
+    static void scheduled(ServerLevel level) {
+        if (PENDING.containsKey(level) || WORK.containsKey(level))
+            dev.riftgun.lifecycle.BackgroundBudget.run(BUDGET_NS,2_000_000,until->flush(level,until));
+    }
+
+    private static void flush(ServerLevel level,long stop) {
         var groups = PENDING.remove(level);
         var queue = WORK.get(level);
         if (groups != null) {
@@ -52,7 +59,7 @@ final class MistBatch {
         if (queue == null) return;
 
         long now = level.getGameTime();
-        long stop = System.nanoTime() + BUDGET_NS;
+
         // Vanilla's entity query is indivisible. Check time between cells and narrow-phase slices.
         do {
             var batch = queue.removeFirst();

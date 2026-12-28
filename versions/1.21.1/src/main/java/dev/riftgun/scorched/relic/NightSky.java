@@ -57,11 +57,27 @@ public final class NightSky extends SavedData {
         send(level,new SkyChange(data.until,level.getDayTime(),true));
         level.updateSkyBrightness();
     }
-    static void advance(ServerLevel level,long target) {
+    static void advance(ServerLevel level,long target,String message) {
         long before=level.getDayTime();
+        var shared=new java.util.ArrayList<ServerLevel>();
+        for (var world:level.getServer().getAllLevels()) {
+            if (world.dimensionType().hasFixedTime() || world.getDayTime()!=before) continue;
+            if (world.dimension()==ScorchedWorld.KEY && of(world).until>world.getGameTime()) continue;
+            shared.add(world);
+        }
         level.setDayTime(target);
         level.getServer().forceTimeSynchronization();
-        send(level,new SkyChange(0,before,true));
+        var change=new SkyChange(0,before,true);
+        for (var world:shared) {
+            if (world.getDayTime()!=target) continue;
+            send(world,change);
+            announce(world,message);
+            world.updateSkyBrightness();
+        }
+    }
+    static void announce(ServerLevel level,String message) {
+        var text=net.minecraft.network.chat.Component.translatable(message).withStyle(net.minecraft.ChatFormatting.DARK_PURPLE);
+        for (var player:level.players()) player.sendSystemMessage(text);
     }
     static void sync(ServerPlayer p) {
         long end=p.level().dimension()==ScorchedWorld.KEY ? of(p.serverLevel()).until : 0;
@@ -97,7 +113,7 @@ public final class NightSky extends SavedData {
     }
     public static float skyAngle(Level level,float vanilla) {
         boolean eclipse=covered(level);
-        if (!eclipse && (level.dimension()!=Level.OVERWORLD || transitionEnd<=level.getGameTime())) return vanilla;
+        if (!eclipse && (level.dimensionType().hasFixedTime() || transitionEnd<=level.getGameTime())) return vanilla;
         float angle=level.dimensionType().timeOfDay(time(level));
         if (transitionEnd<=level.getGameTime()) return angle;
         float start=level.dimensionType().timeOfDay(from);

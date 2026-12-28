@@ -36,8 +36,11 @@ abstract class ScorchedColumnMixin implements Sunlight.ShadeCache {
 
     @ModifyReturnValue(method = "setBlockState", at = @At("RETURN"))
     private BlockState riftgun$changed(BlockState old, BlockPos pos, BlockState state) {
-        if (old != null && ((LevelChunk) (Object) this).getLevel() instanceof ServerLevel level
-                && ScorchedWorld.KEY.equals(level.dimension())) {
+        if (old != null && ((LevelChunk) (Object) this).getLevel() instanceof ServerLevel level) {
+            //? if <1.21.11 {
+            dev.riftgun.scorched.relic.SolarField.changed(level,pos,old,state);
+            //?}
+            if (!ScorchedWorld.KEY.equals(level.dimension())) return old;
             if (riftgun$roofs != null) riftgun$roofs[riftgun$column(pos.getX(), pos.getZ())] = Integer.MIN_VALUE;
             Sunlight.changed(level, pos, old, state);
         }

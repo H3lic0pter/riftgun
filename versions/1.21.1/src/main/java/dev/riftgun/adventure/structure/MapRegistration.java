@@ -17,5 +17,8 @@ final class MapRegistration {
     static final java.util.function.Supplier<LootItemFunctionType<LabyrinthMap>> FUNCTION=FUNCTIONS.register(
         "labyrinth_map",()->new LootItemFunctionType<>(MapCodec.unit(LabyrinthMap::new)));
 
+    static final java.util.function.Supplier<LootItemFunctionType<ScorchedMap>> SCORCHED=FUNCTIONS.register(
+        "scorched_map",()->new LootItemFunctionType<>(ScorchedMap.CODEC));
+
     static void register(IEventBus bus) { FUNCTIONS.register(bus); SYMBOLS.register(bus); }
 }

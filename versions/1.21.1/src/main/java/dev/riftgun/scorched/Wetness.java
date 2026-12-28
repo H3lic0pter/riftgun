@@ -27,7 +27,7 @@ public final class Wetness {
         var previous=mob.getEffect(RiftGun.WET);
         if (previous==null || (!previous.isInfiniteDuration() && previous.getDuration()<ticks))
             mob.forceAddEffect(new MobEffectInstance(RiftGun.WET,ticks,0,false,false,true),null);
-        mob.removeEffect(RiftGun.SUNBURN);
+        if (mob.hasEffect(RiftGun.SUNBURN)) mob.removeEffect(RiftGun.SUNBURN);
     }
 
     public static boolean tick(LivingEntity mob,ServerLevel level) {
@@ -35,8 +35,8 @@ public final class Wetness {
             if (mob.hasEffect(RiftGun.WET)) mob.removeEffect(RiftGun.WET);
             return false;
         }
-        // Entity.baseTick runs before LivingEntity.tickEffects decrements the duration.
-        if (mob.isInWater() && mob.isAlive()) apply(mob,401);
+        // WetDurationMixin holds the last 400 ticks while immersed, including on the client.
+        if (mob.isInWater() && mob.isAlive()) apply(mob,400);
         if (!mob.hasEffect(RiftGun.WET)) return false;
         if (mob.hasEffect(RiftGun.SUNBURN)) mob.removeEffect(RiftGun.SUNBURN);
         if ((mob.tickCount+mob.getId())%25==0)

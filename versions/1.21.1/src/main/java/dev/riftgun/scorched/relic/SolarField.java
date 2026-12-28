@@ -13,7 +13,24 @@ import net.minecraft.world.phys.Vec3;
 /** Server thread only. Index light sources by the chunks they can reach. */
 public final class SolarField {
     private static final Map<ServerLevel,Map<Long,Set<BlockPos>>> SOURCES=new WeakHashMap<>();
+    private static final Map<ServerLevel,Set<BlockPos>> DIRTY=new WeakHashMap<>();
+
+    public static void changed(ServerLevel level,BlockPos pos,BlockState old,BlockState next) {
+        var map=SOURCES.get(level);
+        if (map==null || map.isEmpty()) return;
+        var nearby=map.get(ChunkPos.asLong(pos));
+        if (nearby==null || old.getBlock()==next.getBlock() || next.is(Relics.LIGHT.get())) return;
+        for (var at:nearby) {
+            if (at.getY()==pos.getY() && at.distManhattan(pos)<=12 && !pos.equals(at))
+                DIRTY.computeIfAbsent(level,k->new HashSet<>()).add(at);
+        }
+    }
+    static boolean dirty(ServerLevel world,BlockPos at) {
+        var positions=DIRTY.get(world);
+        return positions!=null && positions.remove(at);
+    }
     static void index(ServerLevel level,BlockPos at,boolean on) {
+        dirty(level,at);
         var map=SOURCES.computeIfAbsent(level,k->new HashMap<>());
         for (int x=(at.getX()>>4)-1;x<=(at.getX()>>4)+1;x++)
             for (int z=(at.getZ()>>4)-1;z<=(at.getZ()>>4)+1;z++) {

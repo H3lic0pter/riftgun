@@ -278,11 +278,36 @@ public final class RelicTest {
         be.tick(main,be.getBlockState());
         var target=source.east(12);
         h.assertTrue(main.getBlockState(target).is(Relics.LIGHT.get()) && SolarField.lit(main,Vec3.atCenterOf(target)),"Solar reach");
+        var tip=source.east(4);
+        main.setBlockAndUpdate(tip.below(2),Blocks.SAND.defaultBlockState());
+        main.setBlockAndUpdate(tip.below(),Blocks.CACTUS.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.CactusBlock.AGE,15));
+        SolarLight.project(main,source,true);
+        h.assertTrue(main.isEmptyBlock(tip),"Light obstructed cactus");
+        main.getBlockState(tip.below()).randomTick(main,tip.below(),main.random);
+        h.assertTrue(main.getBlockState(tip).is(Blocks.CACTUS),"Cactus did not grow through light");
+        main.removeBlock(tip,false);
+        main.removeBlock(tip.below(),false);
+        main.removeBlock(tip.below(2),false);
+        SolarLight.project(main,source,true);
+        h.assertTrue(main.getBlockState(tip).is(Relics.LIGHT.get()),"Light did not recover after harvest");
         main.setBlockAndUpdate(source.east(2),Blocks.STONE.defaultBlockState());
         SolarLight.project(main,source,true);
         h.assertTrue(main.isEmptyBlock(target) && !SolarField.lit(main,Vec3.atCenterOf(target)),"Solar occlusion");
         main.setBlockAndUpdate(source.west(),Blocks.REDSTONE_BLOCK.defaultBlockState());
         h.assertTrue(!be.getBlockState().getValue(SolarBlock.LIT) && main.isEmptyBlock(source.west(12)),"Redstone shutdown");
+        var otherUser=FakePlayerFactory.get(main,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Other"));
+        var unrelated=source.north(3);
+        main.setBlockAndUpdate(unrelated,Blocks.REDSTONE_BLOCK.defaultBlockState());
+        for (var who:java.util.List.of(visitor,otherUser)) {
+            var input=who==visitor?source.west():unrelated;
+            var hit=new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(input),Direction.UP,input,false);
+            RelicEvents.operate(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+                who,InteractionHand.MAIN_HAND,input,hit));
+        }
+        h.assertTrue(visitor.getUUID().equals(RelicEvents.operator(main,source.west())),"Second switch stole operator");
+        h.assertTrue(otherUser.getUUID().equals(RelicEvents.operator(main,unrelated)),"Wrong second operator");
+        main.removeBlock(unrelated,false);
         var second=source.north(8);
         main.setBlockAndUpdate(second,Relics.SUN.get().defaultBlockState());
         var secondBe=(SolarDevice)main.getBlockEntity(second);

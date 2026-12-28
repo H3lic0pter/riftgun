@@ -27,11 +27,11 @@ public final class DigPiece extends StructurePiece {
         route=new int[0];
     }
 
-    static DigPiece segment(Network.Point min,Network.Route r,int start,int end) {
+    static DigPiece segment(Network.Point min,Network.Route r,int start,int end,int cell) {
         int x=Math.max(min.x(),Math.min(r.a().x(),r.b().x())-3);
         int z=Math.max(min.z(),Math.min(r.a().z(),r.b().z())-3);
-        int maxX=Math.min(min.x()+Network.CELL-1,Math.max(r.a().x(),r.b().x())+3);
-        int maxZ=Math.min(min.z()+Network.CELL-1,Math.max(r.a().z(),r.b().z())+3);
+        int maxX=Math.min(min.x()+cell-1,Math.max(r.a().x(),r.b().x())+3);
+        int maxZ=Math.min(min.z()+cell-1,Math.max(r.a().z(),r.b().z())+3);
         if(x>maxX || z>maxZ) return null;
         return new DigPiece(new BoundingBox(x,Math.min(start,end)-10,z,maxX,Math.max(start,end)+6,maxZ),r,start,end);
     }
@@ -69,6 +69,8 @@ public final class DigPiece extends StructurePiece {
         t.putLong("Seed",seed);
         t.putIntArray("Route",route);
     }
+
+    public boolean hasMapLoot() { return kind>=1 && kind<=4; }
 
     public BlockPos origin() { return new BlockPos(boundingBox.minX()+radius+7,boundingBox.minY()+12,boundingBox.minZ()+radius+7); }
     public boolean protects(BlockPos pos) {

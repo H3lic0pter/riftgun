@@ -25,7 +25,7 @@ public final class MapChecks {
         var map = net.minecraft.world.item.MapItem.create(sea, 1024, 1024, (byte) 2, true, true);
         var id = java.util.Objects.requireNonNull(map.get(net.minecraft.core.component.DataComponents.MAP_ID));
         var data = java.util.Objects.requireNonNull(sea.getMapData(id));
-        var charts = new LabyrinthMap.Charts();
+        var charts = new AdventureCharts();
         charts.enqueue(id);
         long elapsed = 0;
         int batches = 0;

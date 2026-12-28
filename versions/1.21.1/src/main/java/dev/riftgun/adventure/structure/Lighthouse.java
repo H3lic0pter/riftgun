@@ -2,7 +2,7 @@ package dev.riftgun.adventure.structure;
 
 import com.mojang.serialization.MapCodec;
 import dev.riftgun.scorched.ScorchedWorld;
-import dev.riftgun.scorched.worldgen.settlement.Network;
+import dev.riftgun.scorched.worldgen.settlement.SiteSurvey;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -10,7 +10,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.*;
 import net.minecraft.world.level.levelgen.structure.pieces.*;
 
@@ -22,23 +21,11 @@ public final class Lighthouse extends Structure {
     @Override public StructureType<?> type() { return TYPE; }
 
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
-        int x=c.chunkPos().getMiddleBlockX(), z=c.chunkPos().getMiddleBlockZ();
-        if (Math.max(Math.abs(x),Math.abs(z))<276 || c.biomeSource().possibleBiomes().stream().noneMatch(c.validBiome()))
-            return Optional.empty();
-        var point=new Network.Point(x,z);
-        int rx=Math.floorDiv(x,Network.CAMP_SPACING*16), rz=Math.floorDiv(z,Network.CAMP_SPACING*16);
-        for (int a=rx-1;a<=rx+1;a++) for (int b=rz-1;b<=rz+1;b++)
-            if (point.near(Network.candidate(c.seed(),a,b,Network.CAMP_SPACING,Network.CAMP_SEPARATION,Network.CAMP_SALT),30))
-                return Optional.empty();
-        if (!new Network(c.seed()).clear(point,17,true)) return Optional.empty();
-        int low=Integer.MAX_VALUE,high=Integer.MIN_VALUE;
-        for(int dx=-12;dx<=12;dx+=12) for(int dz=-12;dz<=12;dz+=12) {
-            int y=c.chunkGenerator().getFirstOccupiedHeight(x+dx,z+dz,Heightmap.Types.OCEAN_FLOOR_WG,c.heightAccessor(),c.randomState());
-            low=Math.min(low,y);
-            high=Math.max(high,y);
-        }
-        if (high-low>13 || low<0) return Optional.empty();
-        var at=new BlockPos(x,high+6,z);
+        var survey=SiteSurvey.tower(c);
+        if (survey==null) return Optional.empty();
+        survey.advance(Long.MAX_VALUE);
+        var at=survey.center();
+        if (at==null) return Optional.empty();
         return Optional.of(new GenerationStub(at,b->b.addPiece(new Tower(at,c.seed()^at.asLong()))));
     }
 

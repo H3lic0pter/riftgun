@@ -17,5 +17,8 @@ final class MapRegistration {
     static final java.util.function.Supplier<MapCodec<LabyrinthMap>> FUNCTION=FUNCTIONS.register(
         "labyrinth_map",()->MapCodec.unit(LabyrinthMap::new));
 
+    static final java.util.function.Supplier<MapCodec<ScorchedMap>> SCORCHED=FUNCTIONS.register(
+        "scorched_map",()->ScorchedMap.CODEC);
+
     static void register(IEventBus bus) { FUNCTIONS.register(bus); SYMBOLS.register(bus); }
 }

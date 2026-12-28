@@ -13,6 +13,8 @@
   ],
   "mixins": [
     "AcidMovementMixin",
+    "ChartInventoryMixin",
+    "ClimateParametersAccessor",
     "CorrosionAttributeMixin",
     "CorrosionLivingMixin",
     "CorrosionServerPlayerMixin",

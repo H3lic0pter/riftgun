@@ -163,7 +163,7 @@ public final class CorrosionController {
     }
 
     public static void flush(ServerLevel world) {
-        MistBatch.flush(world);
+        MistBatch.scheduled(world);
         var queue = QUEUES.get(world);
         if (queue == null) return;
         int budget = RiftConfigs.server().corrosion().budget();

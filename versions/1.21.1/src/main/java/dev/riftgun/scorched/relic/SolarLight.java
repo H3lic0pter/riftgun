@@ -26,11 +26,22 @@ final class SolarLight extends Block {
     }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
     @Override protected boolean propagatesSkylightDown(BlockState s,BlockGetter level,BlockPos p) { return true; }
+    // A replaceable block still fails the vanilla isEmptyBlock test above these plants.
+    private static boolean growingTip(BlockState s) {
+        var block=s.getBlock();
+        return block instanceof CactusBlock || block instanceof SugarCaneBlock
+            || block instanceof BambooStalkBlock || block instanceof BambooSaplingBlock;
+    }
+    @Override protected BlockState updateShape(BlockState state,net.minecraft.core.Direction side,
+            BlockState neighbor,LevelAccessor world,BlockPos pos,BlockPos other) {
+        if (side==net.minecraft.core.Direction.DOWN && growingTip(neighbor)) return Blocks.AIR.defaultBlockState();
+        return super.updateShape(state,side,neighbor,world,pos,other);
+    }
     @Override protected void onPlace(BlockState s,Level level,BlockPos at,BlockState old,boolean moved) {
-        if (!level.isClientSide) level.scheduleTick(at,this,100);
+        if (!level.isClientSide) level.scheduleTick(at,this,500+Math.floorMod(at.hashCode(),100));
     }
     @Override protected void tick(BlockState s,ServerLevel level,BlockPos p,RandomSource rng) {
-        if (needed(level,p,null)) level.scheduleTick(p,this,100);
+        if (!growingTip(level.getBlockState(p.below())) && needed(level,p,null)) level.scheduleTick(p,this,600);
         else level.removeBlock(p,false);
     }
     private static boolean needed(ServerLevel level,BlockPos p,BlockPos exclude) {
@@ -51,6 +62,10 @@ final class SolarLight extends Block {
             var s=level.getBlockState(p);
             boolean ours=s.is(Relics.LIGHT.get());
             if (!ours && (!lit || !s.isAir() || s.hasBlockEntity())) continue;
+            if (lit && growingTip(level.getBlockState(p.below()))) {
+                if (ours) level.removeBlock(p,false);
+                continue;
+            }
             if (lit && SolarField.clear(level,source,Vec3.atCenterOf(p))) {
                 if (!ours) level.setBlock(p,Relics.LIGHT.get().defaultBlockState(),Block.UPDATE_CLIENTS);
             } else if (ours && !needed(level,p,at)) level.removeBlock(p,false);

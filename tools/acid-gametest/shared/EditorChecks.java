@@ -32,6 +32,22 @@ public final class EditorChecks {
                 throw new AssertionError(key,e);
             }
         }
+        try {
+            var drafts=Files.createTempDirectory("riftgun-draft-capacity");
+            try {
+                for (int i=0;i<512;i++) Files.createFile(drafts.resolve(i+".nbt"));
+                ScorchedLibrary.checkCapacity(drafts.resolve("1.nbt"),"scorched/1");
+                try {
+                    ScorchedLibrary.checkCapacity(drafts.resolve("513.nbt"),"scorched/513");
+                    throw new AssertionError("Draft limit bypassed");
+                } catch (IOException expected) {
+                    if (!expected.getMessage().contains("513")) throw expected;
+                }
+            } finally {
+                for (int i=0;i<512;i++) Files.deleteIfExists(drafts.resolve(i+".nbt"));
+                Files.deleteIfExists(drafts);
+            }
+        } catch (IOException ex) { throw new AssertionError(ex); }
         System.out.println("Scorched editor samples passed");
     }
 }

@@ -184,8 +184,6 @@ public final class BuildCommands {
         var markers=new ArrayList<>(List.of("sprayer","tool_frame","core"));
         var choices=new ArrayList<>(BuildJobs.TABLES);
         for (String id:dev.riftgun.adventure.structure.ScorchedLibrary.TABLES) choices.add("scorched/"+id);
-        for (String id:dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY)
-            if(!choices.contains("scorched/"+id)) choices.add("scorched/"+id);
         choices.add("clear");
         for (String type:choices) {
             if (!type.equals("clear") && !type.startsWith("scorched/")) markers.add("loot:"+type);

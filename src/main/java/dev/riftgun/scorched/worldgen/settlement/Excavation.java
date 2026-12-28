@@ -23,7 +23,7 @@ public final class Excavation extends Structure {
 
     private static int gate(GenerationContext c,Network network,Network.Point pos) {
         var plan=new ChamberPlan(network.layout(pos));
-        int floor=SettlementStructure.floor(c,pos.x(),pos.z(),plan);
+        int floor=SiteSurvey.floor(c,pos.x(),pos.z(),plan);
         return floor< -46 ? Integer.MIN_VALUE : floor+plan.city.deck;
     }
 
@@ -31,16 +31,19 @@ public final class Excavation extends Structure {
         int x=c.chunkPos().getMiddleBlockX(),z=c.chunkPos().getMiddleBlockZ();
         // Skip expensive regional planning for generators that cannot contain a scorched biome.
         if (c.biomeSource().possibleBiomes().stream().noneMatch(c.validBiome())) return Optional.empty();
-        var network=new Network(c.seed());
+        var network=new Network(c.seed(),c.registryAccess());
         if(kind==3 || kind==4) {
             var corner=new Network.Point(x-8,z-8);
             var pieces=new ArrayList<DigPiece>();
-            var routes=kind==3 ? network.routes(corner,Network.CELL-1) : network.mines(corner,Network.CELL-1);
+            int cell=Network.cell(c.registryAccess(),kind);
+            var routes=kind==3 ? network.routes(corner,cell-1) : network.mines(corner,cell-1);
+            var gates=new java.util.HashMap<Network.Point,Integer>();
+            java.util.function.Function<Network.Point,Integer> sample=pos->gate(c,network,pos);
             for(var route:routes) {
-                int start=gate(c,network,route.from());
-                int end=route.from().equals(route.to()) ? start : gate(c,network,route.to());
+                int start=gates.computeIfAbsent(route.from(),sample);
+                int end=gates.computeIfAbsent(route.to(),sample);
                 if(start==Integer.MIN_VALUE || end==Integer.MIN_VALUE) continue;
-                var segment=DigPiece.segment(corner,route,start,end);
+                var segment=DigPiece.segment(corner,route,start,end,cell);
                 if(segment!=null) pieces.add(segment);
             }
             return pieces.isEmpty() ? Optional.empty() : Optional.of(new GenerationStub(

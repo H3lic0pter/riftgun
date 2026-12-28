@@ -1,70 +1,84 @@
 package dev.riftgun.scorched;
 
-import dev.riftgun.scorched.worldgen.settlement.*;
-import java.util.ArrayList;
-import java.util.Comparator;
+import dev.riftgun.adventure.structure.ScorchedMap.Search;
+import dev.riftgun.adventure.structure.ScorchedMap.Target;
+import java.util.ArrayDeque;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.*;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.saveddata.maps.*;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.*;
+import net.minecraft.world.item.ItemStack;
 
 public final class TradeMaps {
     private TradeMaps() {}
 
-    static ItemStack lighthouse(ServerLevel level, BlockPos origin) {
-        var key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("riftgun:chests/scorched/lighthouse_map"));
-        var table = level.getServer().reloadableRegistries().getLootTable(key);
-        var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin.getCenter())
-            .create(LootContextParamSets.CHEST);
-        return table.getRandomItems(params).stream().filter(item -> item.is(Items.FILLED_MAP))
-            .findFirst().orElse(ItemStack.EMPTY);
+    private static final String PENDING="riftgun:pending_trade_map";
+    private static final ArrayDeque<TradeMapJob> QUEUE=new ArrayDeque<>();
+
+    private static final class TradeMapJob {
+        final ScorchedVillager vendor;
+        final boolean city;
+        Search search;
+
+        TradeMapJob(ScorchedVillager vendor,boolean city) {
+            this.vendor=vendor;
+            this.city=city;
+        }
+        boolean step(ServerLevel level,long until) {
+            if (vendor.isRemoved() || vendor.getServer()!=level.getServer()) return true;
+            var tag=vendor.getPersistentData();
+            var data=vendor.getVillagerData();
+            if (data.getLevel()!=5 || data.getProfession()!=(city?CityContent.KEEPER:CityContent.MINER).get()) {
+                tag.remove(PENDING);
+                return true;
+            }
+            if (search==null) {
+                search=new Search(level,vendor.level()==level?vendor.blockPosition():BlockPos.ZERO,city?Target.DEAD:Target.LIGHTHOUSE);
+                if (search.unavailable()) {
+                    tag.remove(PENDING);
+                    return true;
+                }
+            }
+            if (!search.advance(until)) return false;
+            // Never mutate an open merchant menu. The persisted request resumes after close.
+            if (vendor.isTrading()) return true;
+            var map=search.create(false);
+            if (map.isEmpty()) {
+                vendor.retryChartAt=level.getGameTime()+1200;
+                return true;
+            }
+            LocalTrades.addMap(vendor.getOffers(),map,city);
+            tag.remove(PENDING);
+            return true;
+        }
+    }
+    static void request(ScorchedVillager v,boolean city) {
+        v.getPersistentData().putString(PENDING,city?"city":"tower");
+        v.retryChartAt=0;
+        enqueue(v);
+    }
+    static void enqueue(ScorchedVillager v) {
+        if (v.chartQueued || v.isTrading() || v.level().getGameTime()<v.retryChartAt || QUEUE.size()>=256) return;
+        var tag=v.getPersistentData();
+        if (tag.contains(PENDING)) {
+            QUEUE.addLast(new TradeMapJob(v,tag.getString(PENDING).equals("city")));
+            v.chartQueued=true;
+        }
+    }
+    public static void stop() { QUEUE.clear(); }
+
+    public static void tick(ServerLevel level,long until) {
+        int count=QUEUE.size();
+        while (count-->0 && System.nanoTime()<until) {
+            var job=QUEUE.removeFirst();
+            if (job.step(level,until)) job.vendor.chartQueued=false;
+            else QUEUE.addLast(job);
+        }
     }
 
     public static ItemStack deadCity(net.minecraft.server.level.ServerPlayer player) {
-        var level = player.serverLevel().getServer().getLevel(ScorchedWorld.KEY);
-        if (level == null) return ItemStack.EMPTY;
-        return deadCity(level, player.serverLevel() == level ? player.blockPosition() : BlockPos.ZERO);
-    }
-
-    static ItemStack deadCity(ServerLevel level, BlockPos origin) {
-        var network = new Network(level.getSeed());
-        var from = new Network.Point(origin.getX(), origin.getZ());
-        int rx = Math.floorDiv(from.x(), Network.CITY_SPACING * 16);
-        int rz = Math.floorDiv(from.z(), Network.CITY_SPACING * 16);
-        var candidates = new ArrayList<Network.Point>();
-        for (int x = rx - 12; x <= rx + 12; x++) {
-            for (int z = rz - 12; z <= rz + 12; z++) {
-                var p = Network.candidate(level.getSeed(), x, z, Network.CITY_SPACING, Network.CITY_SEPARATION, Network.CITY_SALT);
-                if (ChamberPlan.stateFor(network.layout(p)) == ChamberPlan.State.DEAD
-                        && level.getWorldBorder().isWithinBounds(new BlockPos(p.x(), 0, p.z()))) candidates.add(p);
-            }
-        }
-        // Settlement variants share a structure ID. Confirm terrain acceptance and the actual entrance.
-        candidates.sort(Comparator.comparingLong(from::distance2));
-        for (var p : candidates) {
-            var chunk = level.getChunk(p.x() >> 4, p.z() >> 4, ChunkStatus.STRUCTURE_STARTS);
-            for (var start : chunk.getAllStarts().values()) {
-                if (!(start.getStructure() instanceof SettlementStructure) || !start.isValid()) continue;
-                for (var piece : start.getPieces()) {
-                    if (!(piece instanceof ChamberPiece room) || room.plan().state != ChamberPlan.State.DEAD) continue;
-                    var pos = room.getLocatorPosition();
-                    if (!level.getWorldBorder().isWithinBounds(pos)) continue;
-                    var map = MapItem.create(level, pos.getX(), pos.getZ(), (byte)2, true, true);
-                    MapItem.renderBiomePreviewMap(level, map);
-                    MapItemSavedData.addTargetDecoration(map, pos, "+", MapDecorationTypes.RED_X);
-                    map.set(DataComponents.ITEM_NAME, Component.translatable("item.riftgun.dead_city_map"));
-                    return map;
-                }
-            }
-        }
-        return ItemStack.EMPTY;
+        var level=player.serverLevel().getServer().getLevel(ScorchedWorld.KEY);
+        if (level==null) return ItemStack.EMPTY;
+        var search=new Search(level,player.serverLevel()==level?player.blockPosition():BlockPos.ZERO,Target.DEAD);
+        search.advance(Long.MAX_VALUE);
+        return search.create();
     }
 }

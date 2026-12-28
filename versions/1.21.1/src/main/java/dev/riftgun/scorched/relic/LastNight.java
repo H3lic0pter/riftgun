@@ -95,28 +95,23 @@ public final class LastNight extends Item {
         ServerLevel level=p.serverLevel();
         boolean capture=empty(stack);
         long now=level.getDayTime();
-        String message=null;
         if (capture) {
             if (mayChange(p)) {
-                NightSky.advance(level,now+24000-Math.floorMod(now,24000));
-                message="message.riftgun.night.dawn";
+                NightSky.advance(level,now+24000-Math.floorMod(now,24000),"message.riftgun.night.dawn");
             }
             RelicEvents.award(p,"capture");
         } else if (level.dimension()==ScorchedWorld.KEY) {
             NightSky.eclipse(p);
             RelicEvents.award(p,"eclipse");
-            message="message.riftgun.night.eclipse";
+            NightSky.announce(level,"message.riftgun.night.eclipse");
         } else {
-            NightSky.advance(level,now+Math.floorMod(13000-now,24000));
-            message="message.riftgun.night.night";
+            NightSky.advance(level,now+Math.floorMod(13000-now,24000),"message.riftgun.night.night");
         }
         setEmpty(stack,!capture);
         stack.set(Relics.NIGHT_READY_AT.get(),level.getGameTime()+COOLDOWN_TICKS);
         if (capture) RelicEvents.award(p,"bottle");
         level.playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_RESONATE,SoundSource.PLAYERS,1,1);
         level.sendParticles(ParticleTypes.END_ROD,p.getX(),p.getEyeY(),p.getZ(),42,.35,.4,.35,.14);
-        if (message!=null) for (var player:level.players())
-            player.sendSystemMessage(Component.translatable(message).withStyle(ChatFormatting.DARK_PURPLE));
         return stack;
     }
 }

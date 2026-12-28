@@ -9,12 +9,8 @@
           "name": "minecraft:map",
           "functions": [
             {
-              "function": "minecraft:exploration_map",
-              "destination": "riftgun:reservoirs",
-              "decoration": "riftgun:reservoir",
-              "zoom": 2,
-              "search_radius": 4,
-              "skip_existing_chunks": false
+              "function": "riftgun:scorched_map",
+              "target": "reservoir"
             },
             {
               "function": "minecraft:filtered",

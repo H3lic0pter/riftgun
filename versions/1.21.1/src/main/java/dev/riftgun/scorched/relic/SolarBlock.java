@@ -56,7 +56,7 @@ public final class SolarBlock extends Block implements EntityBlock {
     @Override protected int getAnalogOutputSignal(BlockState s,Level l,BlockPos p) { return s.getValue(LIT)?15:0; }
     @Override protected void neighborChanged(BlockState s,Level l,BlockPos p,Block block,BlockPos from,boolean moving) {
         if (!lens && !l.isClientSide && s.getValue(LOCK)==0 && l.getBlockEntity(p) instanceof SolarDevice device)
-            device.checkPower((ServerLevel)l,s);
+            device.checkPower((ServerLevel)l,s,from);
     }
     @Override protected void onRemove(BlockState s,Level l,BlockPos p,BlockState next,boolean moving) {
         if (!lens && !next.is(this) && l instanceof ServerLevel world && s.getValue(LOCK)==0) {

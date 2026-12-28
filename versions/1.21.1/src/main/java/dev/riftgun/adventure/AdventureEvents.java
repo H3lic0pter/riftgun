@@ -1,7 +1,7 @@
 package dev.riftgun.adventure;
 
 import dev.riftgun.adventure.progression.AcidProgress;
-import dev.riftgun.adventure.structure.LabyrinthMap;
+import dev.riftgun.adventure.structure.AdventureCharts;
 import dev.riftgun.portal.GunProgress;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
@@ -43,11 +43,17 @@ public final class AdventureEvents {
         if (event.getNewDamage() > 0) GunProgress.hit(event.getEntity(), event.getSource());
     }
 
+    @SubscribeEvent public static void warm(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
+                || level.dimension()!=dev.riftgun.scorched.ScorchedWorld.KEY) return;
+        dev.riftgun.adventure.structure.ChartRequests.loaded(level,event.getChunk());
+    }
+
     @SubscribeEvent public static void draw(ServerTickEvent.Post event) {
-        LabyrinthMap.tick(event.getServer());
+        AdventureCharts.tick(event.getServer());
     }
 
     @SubscribeEvent public static void stop(ServerStoppedEvent event) {
-        LabyrinthMap.stop();
+        AdventureCharts.stop();
     }
 }

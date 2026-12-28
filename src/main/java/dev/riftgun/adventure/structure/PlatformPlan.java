@@ -92,7 +92,7 @@ final class PlatformPlan {
         if (type.startsWith("scorched/")) {
             String name=type.substring(9);
             if (ScorchedLibrary.TABLES.contains(name)) return ScorchedLibrary.LOOT+name;
-            if (dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(name))
+            if (ScorchedLibrary.TABLES.contains("household") && dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(name))
                 return ScorchedLibrary.LOOT+"household";
         }
         if (type.equals("corridor")) return "riftgun:chests/acid_labyrinth_corridor";
@@ -177,7 +177,7 @@ final class PlatformPlan {
             //?} else {
             /*else {
                 if (loot.startsWith(ScorchedLibrary.LOOT) && !loot.equals(ScorchedLibrary.LOOT+"outpost"))
-                    loot="minecraft:chests/village/village_mason";
+                    loot=ScorchedLibrary.cabinetTable(loot.substring(ScorchedLibrary.LOOT.length()));
                 container.setLootTable(ResourceKey.create(Registries.LOOT_TABLE,Identifier.parse(loot)),seed ^ p.asLong());
             }
             *///?}

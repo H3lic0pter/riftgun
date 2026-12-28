@@ -21,12 +21,20 @@ public final class ScorchedLibrary {
     private static final int LIMIT=512;
     public static final String SHOW=PREFIX+"showcase";
     static final String LOOT="riftgun:chests/scorched/";
+    public static String cabinetTable(String name) {
+        //? if <1.21.11 {
+        return LOOT+name;
+        //?} else {
+        /*return "minecraft:chests/village/village_mason";
+        *///?}
+    }
     public static final List<String> TABLES=List.of(
         //? if <1.21.11 {
         "keeper","maintenance","lantern","pool",
+        "household","foundry","overgrown","overgrown_cache",
+        "vault","vault_water","unfinished","farm","store","mason","forge","market","water","mining","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine",
         //?}
-        "outpost","household","foundry","overgrown","overgrown_cache",
-        "vault","vault_water","unfinished","farm","store","mason","forge","market","water","mining","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine");
+        "outpost");
     private ScorchedLibrary() {}
 
     public static List<String> names() {
@@ -50,7 +58,10 @@ public final class ScorchedLibrary {
                 && r.getPath().endsWith(".nbt")).keySet()) {
             var path=id.getPath();
             String key=path.substring("structure/".length(),path.length()-4);
-            if (next.size()>=LIMIT) break;
+            if (next.size()>=LIMIT) {
+                LogUtils.getLogger().warn("Built-in template limit {} exceeded, skipping {}",LIMIT,key);
+                continue;
+            }
             try {
                 var value=BuildTemplate.builtin(manager,key);
                 validate(key,value);
@@ -63,7 +74,12 @@ public final class ScorchedLibrary {
         var folder=BuildTemplate.folder(server);
         var drafts=folder.resolve("scorched");
         if (Files.isDirectory(drafts,LinkOption.NOFOLLOW_LINKS)) try(var files=Files.walk(drafts,5)) {
-            for(var file:files.filter(f->f.toString().endsWith(".nbt")).limit(LIMIT).toList()) {
+            int count=0;
+            for(var file:files.filter(ScorchedLibrary::draft).sorted().toList()) {
+                if (++count>LIMIT) {
+                    LogUtils.getLogger().warn("Draft limit {} exceeded, skipping {}",LIMIT,file);
+                    continue;
+                }
                 var path=folder.relativize(file).toString().replace('\\','/');
                 var key=path.substring(0,path.length()-4);
                 try {
@@ -78,6 +94,22 @@ public final class ScorchedLibrary {
             LogUtils.getLogger().warn("Cannot read structure drafts",ex);
         }
         publish(next);
+    }
+
+    private static boolean draft(Path file) {
+        return file.toString().endsWith(".nbt") && Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS);
+    }
+
+    // Exports are serialized by BuildJobs. Check external edits on the IO thread too.
+    static void checkCapacity(Path path,String key) throws IOException {
+        Path folder=path;
+        for (int i=0;i<key.split("/").length-1;i++) folder=folder.getParent();
+        if (!Files.isDirectory(folder)) return;
+        try (var files=Files.walk(folder,5)) {
+            var accepted=files.filter(ScorchedLibrary::draft).sorted().limit(LIMIT).toList();
+            if (accepted.size()>=LIMIT && !accepted.contains(path))
+                throw new IOException("灼境草稿数量已达上限 "+LIMIT+"，无法导出 "+key);
+        }
     }
 
     static void saved(String key,BuildTemplate value) {
@@ -177,7 +209,11 @@ public final class ScorchedLibrary {
             if (c.data()==null) continue;
             String table=Nbt.getString(c.data(),"LootTable");
             if (!table.isEmpty()) {
-                if (!table.startsWith(LOOT) || !TABLES.contains(table.substring(LOOT.length()))
+                boolean known=table.startsWith(LOOT) && TABLES.contains(table.substring(LOOT.length()));
+                //? if >=1.21.11 {
+                /*known|=table.equals(cabinetTable("camp"));
+                *///?}
+                if (!known
                         || !(c.state().getBlock() instanceof BarrelBlock || c.state().getBlock() instanceof ChestBlock)
                         || id.equals("outpost")!=table.equals(LOOT+"outpost"))
                     throw new IllegalArgumentException("无效的灼境战利品标记 "+table);
@@ -246,7 +282,7 @@ public final class ScorchedLibrary {
     private static BuildTemplate.Cell stocked(BuildTemplate.Cell c,String table) {
         var data=new net.minecraft.nbt.CompoundTag();
         data.putString("id","minecraft:barrel");
-        data.putString("LootTable",LOOT+table);
+        data.putString("LootTable",cabinetTable(table));
         return new BuildTemplate.Cell(c.offset(),c.state(),data);
     }
 

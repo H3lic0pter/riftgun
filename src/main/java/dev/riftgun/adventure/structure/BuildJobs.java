@@ -80,7 +80,8 @@ public final class BuildJobs {
         if (QUEUE.isEmpty()) return;
         Job job=QUEUE.getFirst();
         try {
-            job.checkPlayer();
+            // Once the snapshot is handed to IO, completion belongs to the server.
+            if (!(job instanceof Export export && export.write!=null)) job.checkPlayer();
             if (!job.advance(System.nanoTime()+3_000_000L)) return;
         } catch (RuntimeException ex) {
             Throwable cause=ex instanceof CompletionException ? ex.getCause() : ex;
@@ -342,8 +343,9 @@ public final class BuildJobs {
                 write.join();
                 if(area.name().startsWith("scorched/"))
                     ScorchedLibrary.saved(area.name(),new BuildTemplate(area.size(),area.anchor().subtract(area.min()),List.copyOf(cells)));
-                if (area.name().startsWith("scorched/")) Showcase.saved(player,area,initialHash);
                 BuildCommands.invalidateNames();
+                if (player.isRemoved() || player.level()!=level) return true;
+                if (area.name().startsWith("scorched/")) Showcase.saved(player,area,initialHash);
                 if (!area.name().startsWith("scorched/")) area.remember(player);
                 player.sendSystemMessage(Component.literal("已导出 "+area.size().toShortString()+" · "+cells.size()+
                     " 个方块 · "+path.toAbsolutePath()));
@@ -377,7 +379,11 @@ public final class BuildJobs {
                 ScorchedLibrary.warn(player,area.name(),result);
             }
             write=CompletableFuture.runAsync(()->{
-                try { LabyrinthPlan.validate(area.name(),result); result.save(path,area.name()); }
+                try {
+                    LabyrinthPlan.validate(area.name(),result);
+                    if (area.name().startsWith("scorched/")) ScorchedLibrary.checkCapacity(path,area.name());
+                    result.save(path,area.name());
+                }
                 catch (IOException ex) { throw new CompletionException(ex); }
             },Util.ioPool());
             return false;

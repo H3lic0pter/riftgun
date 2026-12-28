@@ -1,6 +1,6 @@
 package dev.riftgun.scorched;
 
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
@@ -20,7 +20,7 @@ import net.minecraft.world.level.material.Fluids;
 
 public final class Sunlight {
     // Only changed columns are queued. Never keep a chunk loaded just to evaporate water.
-    private static final Map<ServerLevel, LongOpenHashSet> PENDING = new WeakHashMap<>();
+    private static final Map<ServerLevel, LongLinkedOpenHashSet> PENDING = new WeakHashMap<>();
 
     public interface ShadeCache {
         int riftgun$roof(int x, int z);
@@ -58,23 +58,36 @@ public final class Sunlight {
         if (shades(state) && !shades(old)) WaterBoundary.roofAdded(level,pos);
         //?}
         if (water(state) || (shades(old) && !shades(state))) {
-            PENDING.computeIfAbsent(level, ignored -> new LongOpenHashSet())
+            PENDING.computeIfAbsent(level, ignored -> new LongLinkedOpenHashSet())
                 .add(BlockPos.asLong(pos.getX(), 0, pos.getZ()));
         }
     }
 
     public static void flush(ServerLevel level) {
-        // Detach before editing blocks. Neighbour updates may schedule more work.
-        var columns = PENDING.remove(level);
-        if (columns == null) return;
-        for (var it = columns.iterator(); it.hasNext();) {
-            var pos = BlockPos.of(it.nextLong());
-            var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-            if (chunk != null) evaporate(level, chunk, pos.getX(), pos.getZ());
-        }
+        flush(level,System.nanoTime()+1_000_000);
     }
 
-    private static void evaporate(ServerLevel level, LevelChunk chunk, int x, int z) {
+    public static void flush(ServerLevel level,long deadline) {
+        var columns=PENDING.get(level);
+        if (columns==null) return;
+        int effects=8;
+        var regions=new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        // Remove before editing. Neighbour notifications can safely append new work.
+        int left=columns.size();
+        do {
+            var pos=BlockPos.of(columns.removeFirstLong());
+            int x=pos.getX()>>4,z=pos.getZ()>>4;
+            var chunk=level.getChunkSource().getChunkNow(x,z);
+            long region=BlockPos.asLong(x,0,z);
+            if (chunk!=null && evaporate(level,chunk,pos.getX(),pos.getZ(),effects>0 && !regions.contains(region))) {
+                effects--;
+                regions.add(region);
+            }
+        } while (--left>0 && System.nanoTime()<deadline);
+        if (columns.isEmpty()) PENDING.remove(level);
+    }
+
+    private static boolean evaporate(ServerLevel level,LevelChunk chunk,int x,int z,boolean show) {
         var cursor = new BlockPos.MutableBlockPos();
         int roof = ((ShadeCache) chunk).riftgun$roof(x, z);
         boolean steam = false;
@@ -84,13 +97,14 @@ public final class Sunlight {
             if (!water(state)) continue;
             var dry = state.hasProperty(BlockStateProperties.WATERLOGGED)
                 ? state.setValue(BlockStateProperties.WATERLOGGED, false) : Blocks.AIR.defaultBlockState();
-            if (level.setBlock(cursor.immutable(), dry, Block.UPDATE_ALL) && !steam) {
+            if (level.setBlock(cursor.immutable(), dry, Block.UPDATE_ALL) && show && !steam) {
                 steam = true;
                 level.playSound(null, cursor, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F,
                     2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, x + 0.5, y + 0.5, z + 0.5, 8, 0.25, 0.25, 0.25, 0);
             }
         }
+        return steam;
     }
 
     private Sunlight() {}

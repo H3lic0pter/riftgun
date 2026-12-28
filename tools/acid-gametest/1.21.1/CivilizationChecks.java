@@ -73,10 +73,18 @@ public final class CivilizationChecks {
         level.setBlock(pos,Blocks.WATER.defaultBlockState(),2);
         target.baseTick();
         check(target.hasEffect(RiftGun.WET) && target.getEffect(RiftGun.WET).getDuration()==400,"Immersion "+target.isInWater()+" "+target.getEffect(RiftGun.WET));
+        var held=target.getEffect(RiftGun.WET);
+        for (int i=0;i<60;i++) target.baseTick();
+        check(held==target.getEffect(RiftGun.WET) && held.getDuration()==400,"Wet instance replaced while immersed");
+        target.removeEffect(RiftGun.WET);
+        target.baseTick();
+        check(target.getEffect(RiftGun.WET).getDuration()==400,"Wet not restored after removal");
         new Bottle().hit(Items.SPLASH_POTION);
         Wetness.tick(target,level);
         check(target.getEffect(RiftGun.WET).getDuration()==600,"Water shortened splash");
         level.setBlock(pos,old,2);
+        target.baseTick();
+        check(target.getEffect(RiftGun.WET).getDuration()==599,"Splash must count down outside water");
     }
 
     private static void trade(ServerLevel level,ScorchedVillager v) {
@@ -104,6 +112,7 @@ public final class CivilizationChecks {
                 int before=offers.size();
                 v.setVillagerData(v.getVillagerData().setLevel(rank));
                 LocalTrades.unlock(v,offers);
+                if (rank==5) TradeMaps.tick(level,Long.MAX_VALUE);
                 check(offers.size()>before,"Empty tier "+rank);
             }
             for(var deal:offers) check(deal.getCostA().is(CityContent.COIN.get()) != deal.getResult().is(CityContent.COIN.get()),"Currency");

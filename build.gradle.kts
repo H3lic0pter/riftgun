@@ -177,6 +177,13 @@ tasks.named<Test>("test") {
 }
 
 tasks.jar {
+    val fixtures = rootProject.fileTree("tools/acid-gametest") { include("**/*.java") }
+        .files.map { it.nameWithoutExtension }.toSet()
+    inputs.property("excludedGameTests", fixtures.sorted())
+    eachFile {
+        if (name.endsWith(".class") && name.removeSuffix(".class").substringBefore('$') in fixtures)
+            throw GradleException("GameTest class in production jar: $path")
+    }
     // Stonecutter nodes run this script from versions/<node>/; the LICENSE lives at the tree root.
     from(rootProject.layout.projectDirectory.file("LICENSE")) { into("META-INF") }
 }

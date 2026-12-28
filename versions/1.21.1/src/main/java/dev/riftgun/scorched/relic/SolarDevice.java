@@ -69,18 +69,24 @@ public final class SolarDevice extends BlockEntity {
     @Override public void setRemoved() { forget(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { forget(); }
 
-    void checkPower(ServerLevel world,BlockState s) {
+    void checkPower(ServerLevel world,BlockState s,BlockPos from) {
         if (draft) return;
-        if (!pending) operator=RelicEvents.operator(world,worldPosition);
+        boolean on=!world.hasNeighborSignal(worldPosition);
+        if (s.getValue(LIT)==on) {
+            pending=false;
+            operator=null;
+            return;
+        }
+        if (!pending && on) operator=RelicEvents.operator(world,from);
         if (world.getGameTime()<powerAt) { pending=true; return; }
         pending=false;
-        boolean on=!world.hasNeighborSignal(worldPosition);
-        if (s.getValue(LIT)==on) return;
         powerAt=world.getGameTime()+20;
-        world.setBlockAndUpdate(worldPosition,s.setValue(LIT,on));
-        if (on && operator!=null && world.getPlayerByUUID(operator) instanceof ServerPlayer p)
-            RelicEvents.lit(p,worldPosition);
+        // Block updates can synchronously feed back through comparators.
+        var actor=operator;
         operator=null;
+        if (!world.setBlockAndUpdate(worldPosition,s.setValue(LIT,on))) return;
+        if (on && actor!=null && world.getPlayerByUUID(actor) instanceof ServerPlayer p)
+            RelicEvents.lit(p,worldPosition);
         update(world,on);
     }
     private void update(ServerLevel world,boolean on) {
@@ -100,11 +106,12 @@ public final class SolarDevice extends BlockEntity {
         }
         if (!started || pending && world.getGameTime()>=powerAt) {
             started=true;
-            checkPower(world,s);
+            checkPower(world,s,null);
             s=getBlockState();
         }
         if (active!=s.getValue(LIT)) update(world,!active);
-        else if (active && Math.floorMod(world.getGameTime()+worldPosition.hashCode(),40)==0)
+        else if (active && (SolarField.dirty(world,worldPosition)
+                || Math.floorMod(world.getGameTime()+worldPosition.hashCode(),200)==0))
             SolarLight.project(world,worldPosition,true);
     }
     void dismantled(ServerPlayer p,BlockState s) {

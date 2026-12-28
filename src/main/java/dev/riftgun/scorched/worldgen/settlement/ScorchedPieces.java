@@ -25,7 +25,7 @@ public final class ScorchedPieces {
     void loot(BlockPos pos,String name) {
         var data=new CompoundTag();
         data.putString("id","minecraft:barrel");
-        data.putString("LootTable","riftgun:chests/scorched/"+name);
+        data.putString("LootTable",dev.riftgun.adventure.structure.ScorchedLibrary.cabinetTable(name));
         blocks.put(pos,new BuildTemplate.Cell(pos,blocks.get(pos).state(),data));
     }
 

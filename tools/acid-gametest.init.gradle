@@ -2,11 +2,19 @@
 // Use only for the test run. Production builds have no dependency on these fixtures.
 gradle.beforeProject { p ->
     p.pluginManager.withPlugin('net.neoforged.moddev') {
+        // Use dedicated tasks and outputs. Changing compileJava's destination still lets
+        // Gradle's stale-output cleanup delete classes used by a concurrent test server.
+        def fixtures = p.sourceSets.create("acidFixtures") {
+            java.srcDir(p.rootProject.file("tools/acid-gametest/shared"))
+            java.srcDir(p.rootProject.file("tools/acid-gametest/" + p.name))
+            compileClasspath = p.sourceSets.main.compileClasspath + p.sourceSets.main.output
+        }
+        def testMod = p.neoForge.mods.create("riftgunFixtures") { sourceSet(fixtures) }
         p.neoForge.runs.create("acidCheck") {
             type = "gameTestServer"
             // GameTestServer reuses saved dimension chunks on 1.21.1.
             gameDirectory = p.layout.buildDirectory.dir("acid-check/" + UUID.randomUUID())
-            loadedMods.set(p.neoForge.mods)
+            loadedMods.set([testMod])
         }
         p.afterEvaluate {
             // GameTestServer bakes FLAT with an empty datapack dimension registry.
@@ -28,17 +36,15 @@ gradle.beforeProject { p ->
                     ]])
                 }
             }
-            p.tasks.named("processResources").configure {
-                inputs.property("enableTestStructures", true)
+            p.tasks.named("processAcidFixturesResources").configure {
+                // Snapshot production output before adding the test-only preset and mixin.
+                from(p.sourceSets.main.output)
                 from(preset)
                 filesMatching("riftgun.mixins.json") {
                     filter { line -> line.replace('"mixins": [', '"mixins": ["EnableTestStructuresMixin", ') }
                 }
             }
-            p.tasks.named("compileJava").configure {
-                source(p.rootProject.file("tools/acid-gametest/shared"))
-                source(p.rootProject.file("tools/acid-gametest/" + p.name))
-            }
+            p.tasks.named("runAcidCheck").configure { dependsOn(fixtures.classesTaskName) }
         }
     }
 }
