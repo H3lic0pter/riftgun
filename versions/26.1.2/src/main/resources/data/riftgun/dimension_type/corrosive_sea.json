@@ -22,7 +22,8 @@
       }
     },
     "minecraft:gameplay/can_start_raid": false,
-    "minecraft:gameplay/sky_light_level": 4,
+    "minecraft:gameplay/sky_light_level": 15,
+    "minecraft:visual/water_fog_color": "#164328",
     "minecraft:visual/ambient_light_color": "#475941",
     "minecraft:visual/sky_light_factor": 0,
     "minecraft:visual/star_brightness": 0.22,

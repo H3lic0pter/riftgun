@@ -43,6 +43,8 @@
     "GunAdvancementTabMixin",
     "BerryDripsMixin",
     "JuiceSplashMixin",
+    "SolarRendererMixin",
+    "SolarLockMixin",
     "ScorchedSunMixin"
   ],
   "injectors": {

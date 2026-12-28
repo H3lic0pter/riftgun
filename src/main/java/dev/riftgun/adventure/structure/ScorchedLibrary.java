@@ -185,8 +185,7 @@ public final class ScorchedLibrary {
         var size=size(id);
         if ((!CITY.contains(id) && !key.equals(PREFIX+id) && (id.equals("outpost") || !key.matches("scorched/[a-z_]+/[0-9]+")))
                 || !key.matches("scorched/[a-z_]+(?:/(?:thriving|declining|abandoned|dead))?(?:/(?:building/)?[0-9]+)?")
-                || !size.equals(t.size()) || !t.anchor().equals(new BlockPos(size.getX()/2,id.equals("sealed_reservoir")?11:
-                    id.equals("stone_passage")||id.equals("settlement_mine")?2:0,size.getZ()/2)))
+                || !size.equals(t.size()) || !t.anchor().equals(anchor(id,size)))
             throw new BuildError("command.riftgun.editor.template_size", size.toShortString());
         if (id.equals("lighthouse")) LighthousePlan.prepare(t,false);
         var solid=new HashSet<BlockPos>();

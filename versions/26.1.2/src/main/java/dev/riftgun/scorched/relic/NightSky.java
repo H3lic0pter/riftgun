@@ -56,6 +56,7 @@ public final class NightSky extends SavedData {
         data.owner=p.getUUID();
         data.setDirty();
         send(level,new SkyChange(data.until,level.getDefaultClockTime(),true));
+        level.environmentAttributes().invalidateTickCache();
         level.updateSkyBrightness();
     }
     static void advance(ServerLevel level,long target,String message) {
@@ -72,6 +73,7 @@ public final class NightSky extends SavedData {
             if (world.getDefaultClockTime()!=target) continue;
             send(world,change);
             announce(world,message);
+            world.environmentAttributes().invalidateTickCache();
             world.updateSkyBrightness();
         }
     }
@@ -98,7 +100,9 @@ public final class NightSky extends SavedData {
         event.registrar("3").playToClient(SkyChange.TYPE,SkyChange.CODEC,(msg,ctx)->ctx.enqueueWork(()->{
             clientUntil=msg.end();
             from=msg.from();
-            transitionEnd=msg.animate()?ctx.player().level().getGameTime()+60:0;
+            var level=ctx.player().level();
+            transitionEnd=msg.animate()?level.getGameTime()+60:0;
+            level.environmentAttributes().invalidateTickCache();
         }));
     }
     public static boolean covered(Level level) {
@@ -108,9 +112,18 @@ public final class NightSky extends SavedData {
         float f=Math.clamp(1-(transitionEnd-level.getGameTime())/60f,0,1);
         return f*f*(3-2*f);
     }
-    public static long priorTime(Level level) {
-        return transitionEnd>level.getGameTime()?from:time(level);
+    public static int visualColor(Level level, java.util.function.LongToIntFunction color) {
+        int target=color.applyAsInt(time(level));
+        if (!level.isClientSide() || transitionEnd<=level.getGameTime()) return target;
+        return net.minecraft.util.ARGB.srgbLerp(transition(level),color.applyAsInt(from),target);
     }
+
+    public static float visualLight(Level level) {
+        float target=SolarCycle.factor(time(level));
+        if (!level.isClientSide() || transitionEnd<=level.getGameTime()) return target;
+        return net.minecraft.util.Mth.lerp(transition(level),SolarCycle.factor(from),target);
+    }
+
     private static float angle(long time) {
         double t=net.minecraft.util.Mth.frac(time/24000.0-.25);
         return (float)((2*t+.5-Math.cos(t*Math.PI)/2)/3);

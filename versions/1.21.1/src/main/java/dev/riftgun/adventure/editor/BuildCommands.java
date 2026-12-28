@@ -199,12 +199,7 @@ public final class BuildCommands {
         debug.then(expand);
         var loot=literal("loot");
         var markers=new ArrayList<>(List.of("sprayer","tool_frame","core"));
-        var choices=new ArrayList<>(BuildJobs.TABLES);
-        for (String id:dev.riftgun.adventure.structure.ScorchedLibrary.TABLES) choices.add("scorched/"+id);
-        for (String id:dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY)
-            if(!choices.contains("scorched/"+id)) choices.add("scorched/"+id);
-        choices.add("clear");
-        for (String type:choices) {
+        for (String type:BuildJobs.lootChoices()) {
             if (!type.equals("clear") && !type.startsWith("scorched/")) markers.add("loot:"+type);
             loot.then(literal(type).executes(c->run(c,p->{
                 if (!(p.pick(8,1,false) instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK)

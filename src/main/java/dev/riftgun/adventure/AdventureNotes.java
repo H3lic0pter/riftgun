@@ -105,7 +105,9 @@ public final class AdventureNotes {
         //? if <1.21.11 {
         player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1);
         //?} else {
-        /*player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1);
+        /*player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+            net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EXPERIENCE_ORB_PICKUP),
+            SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 0.6f, 1, player.getRandom().nextLong()));
         *///?}
         return true;
     }

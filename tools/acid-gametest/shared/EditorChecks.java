@@ -7,6 +7,13 @@ public final class EditorChecks {
     private EditorChecks() {}
 
     public static void run() {
+        var choices = BuildJobs.lootChoices();
+        for (var id : dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY) {
+            String command = "scorched/" + id;
+            String table = ScorchedLibrary.TABLES.contains(id) ? id : "household";
+            if (!choices.contains(command) || !BuildJobs.table(command).equals(ScorchedLibrary.cabinetTable(table)))
+                throw new AssertionError("Missing or invalid loot alias " + command);
+        }
         for (String key : ScorchedLibrary.names()) {
             if (key.equals("scorched/city")) continue;
             var t = ScorchedLibrary.sample(key,true,12345L);
@@ -15,6 +22,8 @@ public final class EditorChecks {
                 if (!BuildTemplate.inside(t.anchor().offset(cell.offset()),t.size()))
                     throw new AssertionError("Outside "+key+" "+cell.offset());
             if (key.equals(ScorchedLibrary.SHOW)) continue;
+            if (!BuildJobs.defaultAnchor(key,t.size()).equals(t.anchor()))
+                throw new AssertionError("Manual export anchor " + key);
             ScorchedLibrary.validate(key,t);
             try {
                 var dir=Files.createTempDirectory("riftgun-editor");

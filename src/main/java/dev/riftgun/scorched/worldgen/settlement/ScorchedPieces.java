@@ -46,12 +46,21 @@ public final class ScorchedPieces {
         return new BlockPos(w,k==0?38:k==3?12:k==4?8:6,w);
     }
 
+    public static BlockPos anchor(String id, BlockPos size) {
+        int y = switch (id) {
+            case "sealed_reservoir" -> 11;
+            case "stone_passage", "settlement_mine" -> 2;
+            default -> 0;
+        };
+        return new BlockPos(size.getX()/2, y, size.getZ()/2);
+    }
+
     public static BuildTemplate create(String id,long seed) {
         if (id.equals("lighthouse")) return dev.riftgun.adventure.structure.LighthousePlan.base();
         var result=new ScorchedPieces();
         var size=size(id);
         int k=DIG.indexOf(id);
-        var anchor=new BlockPos(size.getX()/2,k==0?11:k>4?2:0,size.getZ()/2);
+        var anchor=anchor(id,size);
         if (k>=0) {
             var dig=new Ruins(null,BlockPos.ZERO,k==6?9:k,seed,k>4?0:RADII[k],size.getY()-2);
             dig.sample=result;

@@ -3,6 +3,9 @@ package dev.riftgun.scorched.relic;
 import dev.riftgun.scorched.TwilightStrider;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import dev.riftgun.scorched.fluid.GlowJuice;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +24,16 @@ public final class ScorchedHooks {
 
     public static boolean inWater(LivingEntity mob) {
         return mob.getFluidHeight(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) > 0;
+    }
+
+    // Water-like swimming in juice must not grant immunity to the artificial sun.
+    static boolean inWaterOrRain(Entity mob) {
+        if (!mob.isInWaterOrRain()) return false;
+        if (mob.getFluidHeight(GlowJuice.TYPE.get()) <= 0) return true;
+        if (mob.getFluidHeight(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) > 0) return true;
+        var pos = mob.blockPosition();
+        return mob.level().isRainingAt(pos) || mob.level().isRainingAt(
+            BlockPos.containing(pos.getX(), mob.getBoundingBox().maxY, pos.getZ()));
     }
 
     public static boolean holdsWet(net.minecraft.world.effect.MobEffectInstance effect, LivingEntity mob) {

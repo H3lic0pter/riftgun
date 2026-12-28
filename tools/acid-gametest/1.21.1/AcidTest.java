@@ -3,6 +3,8 @@ package dev.riftgun.acid;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
+import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -34,8 +36,22 @@ public class AcidTest {
         helper.succeed();
     }
 
+    static NearestVisibleLivingEntities visibleTarget(net.minecraft.server.level.ServerLevel level,
+            Villager giver, Villager other) {
+        return new NearestVisibleLivingEntities(giver, java.util.List.of(other));
+    }
+
+    static LivingEntity zombie(net.minecraft.server.level.ServerLevel level) {
+        return net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+    }
+
+    static boolean monstersBurn(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        return level.isDay();
+    }
+
     static void setSolarTime(net.minecraft.server.level.ServerLevel level, long ticks) {
         level.getServer().overworld().setDayTime(ticks);
+        level.updateSkyBrightness();
     }
 
     // NeoForge FakePlayer ignores damage. Mirror GameTestHelper's mock in the tested dimension.

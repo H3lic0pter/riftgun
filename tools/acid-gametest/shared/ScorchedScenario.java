@@ -30,6 +30,23 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 final class ScorchedScenario {
+    private static final class Sharing extends net.minecraft.world.entity.ai.behavior.TradeWithVillager {
+        void verify(ServerLevel level) {
+            var giver = dev.riftgun.scorched.Residents.create(level,false);
+            var other = dev.riftgun.scorched.Residents.create(level,false);
+            giver.setPos(0.5,130,0.5);
+            other.setPos(1.5,130,0.5);
+            giver.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES,64));
+            giver.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.INTERACTION_TARGET,other);
+            giver.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES,
+                AcidTest.visibleTarget(level,giver,other));
+            check(checkExtraStartConditions(level,giver),"Villager cannot share with a local");
+            start(level,giver,level.getGameTime());
+            tick(level,giver,level.getGameTime());
+            check(giver.getInventory().countItem(Items.GLOW_BERRIES)==32,"Local berries not shared");
+        }
+    }
+
     static void run(GameTestHelper helper, Function<ServerLevel, LivingEntity> cowFactory) {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
         checkPreview(level);
@@ -59,6 +76,7 @@ final class ScorchedScenario {
         reservoir(level);
         System.out.println("Scorched timings city="+(cityEnd-cityStart)/1000000+"ms reservoir="+(System.nanoTime()-cityEnd)/1000000+"ms");
         passage(level);
+        new Sharing().verify(level);
         var local = dev.riftgun.scorched.Residents.create(level,false);
         local.getInventory().addItem(new ItemStack(Items.GLOW_BERRIES,11));
         check(!local.canBreed(),"11 berries insufficient");
@@ -107,7 +125,11 @@ final class ScorchedScenario {
         }
         long before = ScorchedWorld.time(level);
         try {
-            AcidTest.setSolarTime(level, 4 * 24000L + 18000);
+            for (long time : new long[]{6000, 18000, 24000+18000, 4*24000+18000}) {
+                AcidTest.setSolarTime(level,time);
+                check(AcidTest.monstersBurn(level,pos)==(time==6000 || time==18000),
+                    "Undead daylight gate at " + time);
+            }
             player.baseTick();
             check(!player.hasEffect(SUNBURN), "Total eclipse must clear sunburn");
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
@@ -132,6 +154,7 @@ final class ScorchedScenario {
         level.setBlockAndUpdate(pos.above(), Blocks.WATER.defaultBlockState());
         Sunlight.flush(level);
         check(level.getFluidState(pos).isSource(), "Sheltered water lost");
+        dev.riftgun.scorched.relic.RelicChecks.ignition(level,pos,AcidTest.zombie(level),false);
         level.setBlockAndUpdate(roof, Blocks.GLASS.defaultBlockState());
         Sunlight.flush(level);
         check(level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()), "Exposed water");
@@ -145,6 +168,7 @@ final class ScorchedScenario {
         Sunlight.flush(level);
         check(level.getFluidState(pos).isSource() && level.getFluidState(pos).is(GlowJuice.SOURCE.get())
             && GlowJuice.SOURCE.get().getBucket() == GlowJuice.BUCKET.get(), "Juice source or bucket");
+        dev.riftgun.scorched.relic.RelicChecks.ignition(level,pos,AcidTest.zombie(level),true);
         level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
         for (var block : new net.minecraft.world.level.block.Block[]{Blocks.OAK_SAPLING,
                 Blocks.AZALEA, Blocks.BAMBOO_SAPLING, Blocks.MANGROVE_PROPAGULE}) {

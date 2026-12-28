@@ -8,6 +8,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -29,8 +31,23 @@ public class AcidTest {
         }
         ScorchedScenario.check(desks==(city.declining ? 0 : piece.plan().size.ordinal()==2 ? 2 : 1),"Desk count "+desks);
     }
+    static NearestVisibleLivingEntities visibleTarget(net.minecraft.server.level.ServerLevel level,
+            Villager giver, Villager other) {
+        return new NearestVisibleLivingEntities(level, giver, java.util.List.of(other));
+    }
+
+    static LivingEntity zombie(net.minecraft.server.level.ServerLevel level) {
+        return net.minecraft.world.entity.EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+    }
+
+    static boolean monstersBurn(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        return level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.MONSTERS_BURN, pos);
+    }
+
     static void setSolarTime(net.minecraft.server.level.ServerLevel level, long ticks) {
         level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), ticks);
+        level.environmentAttributes().invalidateTickCache();
+        level.updateSkyBrightness();
     }
 
     // NeoForge FakePlayer ignores damage. Mirror GameTestHelper's mock in the tested dimension.

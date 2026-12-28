@@ -3,6 +3,7 @@ package dev.riftgun.adventure.structure;
 import dev.riftgun.adventure.entity.AcidDrowned;
 import dev.riftgun.adventure.editor.BuildCommands;
 import dev.riftgun.adventure.editor.BuildSelection;
+import dev.riftgun.scorched.worldgen.settlement.ScorchedPieces;
 
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
@@ -36,8 +37,24 @@ public final class BuildJobs {
     public static final String LABYRINTH = LabyrinthPlan.ID;
     public static final String ROOM_PREFIX = LabyrinthPlan.PREFIX;
     public static final java.util.List<String> ROOMS = MazeGraph.TYPES;
-    public static final java.util.List<String> TABLES = PlatformPlan.TABLES;
     public static final String LOOT_TAG = PlatformPlan.LOOT_TAG;
+
+    public static List<String> lootChoices() {
+        var choices = new LinkedHashSet<>(PlatformPlan.TABLES);
+        for (String id : ScorchedLibrary.TABLES) choices.add("scorched/" + id);
+        // City aliases without dedicated tables resolve to household in PlatformPlan.table.
+        for (String id : ScorchedPieces.CITY)
+            choices.add("scorched/" + id);
+        choices.add("clear");
+        return List.copyOf(choices);
+    }
+
+    public static BlockPos defaultAnchor(String name, BlockPos size) {
+        if (PLATFORM.equals(name)) return DECK;
+        if (name.startsWith(ScorchedPieces.PREFIX))
+            return ScorchedPieces.anchor(ScorchedLibrary.type(name), size);
+        return new BlockPos(size.getX()/2, 0, size.getZ()/2);
+    }
 
     public static String table(String type) { return PlatformPlan.table(type); }
     public static String name(String name) { return BuildTemplate.name(name); }
@@ -113,10 +130,10 @@ public final class BuildJobs {
     public static void clear(ServerPlayer p) {
         var a=BuildSelection.current(p);
         if (!a.name().startsWith("scorched/") || (!a.name().equals(ScorchedLibrary.SHOW)
-                && !dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(ScorchedLibrary.type(a.name()))))
+                && !ScorchedPieces.CITY.contains(ScorchedLibrary.type(a.name()))))
             throw new BuildError("command.riftgun.editor.clear_scope");
         var expected=a.name().equals(ScorchedLibrary.SHOW) ? Showcase.SIZE :
-            dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.size(ScorchedLibrary.type(a.name()));
+            ScorchedPieces.size(ScorchedLibrary.type(a.name()));
         if(!a.size().equals(expected)) throw new BuildError("command.riftgun.editor.clear_expanded");
         enqueue(new Job(p) {
             { area=a; }
@@ -305,7 +322,7 @@ public final class BuildJobs {
     private static BuildSelection output(BuildSelection a,boolean whole) {
         if (!a.name().startsWith("scorched/")) return a;
         String id=ScorchedLibrary.type(a.name());
-        if (!dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(id)) return a;
+        if (!ScorchedPieces.CITY.contains(id)) return a;
         String name=a.name();
         if (!name.matches(".*/[0-9]+")) name+="/01";
         if (whole && !name.contains("/building/")) name=name.substring(0,name.lastIndexOf('/'))+"/building"+name.substring(name.lastIndexOf('/'));

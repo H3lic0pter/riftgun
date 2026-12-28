@@ -90,7 +90,7 @@ public final class RelicEvents {
             //? if <1.21.11 {
             || mob.fireImmune() || mob.isInWaterRainOrBubble() || mob.isInPowderSnow || mob.wasInPowderSnow
             //?} else {
-            /*|| mob.fireImmune() || mob.isInWaterOrRain() || mob.isInPowderSnow || mob.wasInPowderSnow
+            /*|| mob.fireImmune() || ScorchedHooks.inWaterOrRain(mob) || mob.isInPowderSnow || mob.wasInPowderSnow
             *///?}
             || mob.getFluidTypeHeight(dev.riftgun.acid.AcidContent.TYPE.get())>0) return;
         if (SolarField.lit(level,mob.getEyePosition())) mob.igniteForSeconds(8);

@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.riftgun.scorched.ScorchedWorld;
+import dev.riftgun.scorched.relic.NightSky;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SkyRenderer;
@@ -36,7 +37,11 @@ abstract class ScorchedSunMixin {
 
     @ModifyConstant(method = "renderSun", constant = @Constant(floatValue = 30.0F), require = 2, allow = 2)
     private float riftgun$sunRadius(float radius) {
-        return riftgun$active() ? radius * ScorchedWorld.SUN_SCALE : radius;
+        if (!riftgun$active()) return radius;
+        var level = Minecraft.getInstance().level;
+        // Hide the oversized disc as it crosses the horizon during a forced eclipse.
+        float visibility = NightSky.covered(level) ? 1 - NightSky.transition(level) : 1;
+        return radius * ScorchedWorld.SUN_SCALE * visibility;
     }
 
     @ModifyConstant(method = "renderMoon", constant = @Constant(floatValue = 20.0F), require = 2, allow = 2)
@@ -78,7 +83,7 @@ abstract class ScorchedSunMixin {
             net.minecraft.client.Camera camera, net.minecraft.client.renderer.state.level.SkyRenderState state, CallbackInfo ci) {
         if (level.dimension()!=ScorchedWorld.KEY && level.dimension()!=net.minecraft.world.level.Level.OVERWORLD) return;
         float turn=(float)(2*Math.PI);
-        float angle=dev.riftgun.scorched.relic.NightSky.skyAngle(level,state.sunAngle/turn)*turn;
+        float angle=NightSky.skyAngle(level,state.sunAngle/turn)*turn;
         float delta=angle-state.sunAngle;
         state.sunAngle=angle;
         state.moonAngle+=delta;

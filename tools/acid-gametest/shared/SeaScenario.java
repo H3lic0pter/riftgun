@@ -26,6 +26,12 @@ public final class SeaScenario {
     public static void run(GameTestHelper helper, net.minecraft.world.level.block.Block surface, net.minecraft.world.level.block.Block substrate) {
         var server = helper.getLevel().getServer();
         var sea = java.util.Objects.requireNonNull(server.getLevel(CorrosiveSea.KEY));
+        sea.getChunk(0,0);
+        sea.updateSkyBrightness();
+        var openSky = new BlockPos(0,225,0);
+        if (sea.getBrightness(net.minecraft.world.level.LightLayer.SKY,openSky)!=15
+                || sea.getMaxLocalRawBrightness(openSky)!=15)
+            throw new AssertionError("Sea visual dimming changed gameplay skylight");
         var density = sea.getChunkSource().randomState().router().finalDensity();
         var random = new Random(234);
         int land = 0, high = 0;

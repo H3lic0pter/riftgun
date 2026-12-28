@@ -26,10 +26,7 @@ public record BuildSelection(String name, String dimension, BlockPos min, BlockP
         var box=BoundingBox.fromCorners(a,b);
         BlockPos min=new BlockPos(box.minX(),box.minY(),box.minZ());
         BlockPos max=new BlockPos(box.maxX(),box.maxY(),box.maxZ());
-        if (anchor==null) {
-            anchor=BuildJobs.PLATFORM.equals(name) ? min.offset(BuildJobs.DECK) :
-                min.offset(box.getXSpan()/2,0,box.getZSpan()/2);
-        }
+        if (anchor==null) anchor=min.offset(BuildJobs.defaultAnchor(name,max.subtract(min).offset(1,1,1)));
         return new BuildSelection(name,level.dimension().identifier().toString(),min,max,anchor,true);
     }
 

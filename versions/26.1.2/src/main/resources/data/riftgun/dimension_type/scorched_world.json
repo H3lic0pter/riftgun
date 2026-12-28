@@ -25,6 +25,14 @@
       }
     },
     "minecraft:gameplay/can_start_raid": false,
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
     "minecraft:gameplay/monsters_burn": false,
     "minecraft:visual/sky_color": "#fff3cc",
     "minecraft:visual/fog_color": "#ffe0a3",

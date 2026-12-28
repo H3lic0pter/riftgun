@@ -28,14 +28,29 @@ public final class SolarRenderer implements BlockEntityRenderer<SolarDevice,Sola
         PROJECTION=texture("star_projection");
 
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e) {
-        e.registerBlockEntityRenderer(Relics.DEVICE.get(),ctx->new SolarRenderer());
+        e.registerBlockEntityRenderer(Relics.DEVICE.get(),ctx->new SolarRenderer(false));
     }
-    // The source section may be culled while a beam still crosses the camera's section.
-    @Override public boolean shouldRenderOffScreen() { return true; }
-    @Override public AABB getRenderBoundingBox(SolarDevice be) { return be.getBlockState().is(Relics.SUN.get())
-        ? new AABB(be.getBlockPos()).expandTowards(0,-be.depth(0),0).inflate(.25)
-        : be.getBlockState().is(Relics.LENS.get()) ? new AABB(be.getBlockPos()).inflate(7,1,7)
-        : new AABB(be.getBlockPos()).expandTowards(0,1,0).inflate(.12,0,.12); }
+    // Both variants share render state. Only a locked tower can project across sections.
+    public static final SolarRenderer BEAMS = new SolarRenderer(true);
+    private final boolean beams;
+
+    private SolarRenderer(boolean beams) { this.beams = beams; }
+
+    public static boolean projectsBeam(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof SolarBlock && state.getValue(SolarBlock.LOCK) != 0;
+    }
+
+    @Override public boolean shouldRenderOffScreen() { return beams; }
+    @Override public AABB getRenderBoundingBox(SolarDevice be) {
+        var bounds = new AABB(be.getBlockPos());
+        var state = be.getBlockState();
+        if (state.is(Relics.SUN.get())) {
+            // Include the rotating corona, but only extend to the bottom lens for a beam.
+            return (beams ? bounds.expandTowards(0,-be.depth(0),0) : bounds).inflate(.45);
+        }
+        if (state.is(Relics.LENS.get())) return beams ? bounds.inflate(7,1,7) : bounds;
+        return bounds.expandTowards(0,1,0).inflate(.12,0,.12);
+    }
     @Override public int getViewDistance() { return 160; }
 
     public static final class State extends BlockEntityRenderState {
