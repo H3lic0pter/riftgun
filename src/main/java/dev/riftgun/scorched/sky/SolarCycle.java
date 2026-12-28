@@ -4,7 +4,7 @@ package dev.riftgun.scorched.sky;
 public final class SolarCycle {
     public static final int DUSK = 13670;
     public static final int DAWN = 22330;
-    private static final int[] LIGHT = {12, 10, 8, 6, 4, 6, 8, 10};
+    private static final int[] LIGHT = {12, 10, 9, 8, 4, 8, 9, 10};
     private static final int[] SKY = {0xffac55, 0xdf7439, 0xa24727, 0x63251b, 0x081028, 0x63251b, 0xa24727, 0xdf7439};
 
     private SolarCycle() {}
@@ -25,7 +25,9 @@ public final class SolarCycle {
     }
 
     public static int light(long ticks) {
-        return 15 - Math.round((15 - LIGHT[phase(ticks)]) * night(ticks));
+        // Only totality can drop open sky into the dimension's 0..7 monster light range.
+        int target = Math.max(8, LIGHT[phase(ticks)]);
+        return eclipse(ticks) ? 4 : 15 - Math.round((15 - target) * night(ticks));
     }
 
     public static float factor(long ticks) {

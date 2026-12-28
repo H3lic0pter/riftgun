@@ -208,6 +208,7 @@ public final class RiftGun {
         event.accept(dev.riftgun.scorched.relic.Relics.SUN.get());
         event.accept(dev.riftgun.scorched.relic.Relics.NIGHT.get());
         event.accept(dev.riftgun.scorched.relic.Relics.FADED.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.RESTORED.get());
         event.accept(dev.riftgun.scorched.CityContent.BED.get());
         event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
         event.accept(dev.riftgun.scorched.CityContent.COPPER_CABINET.get());
@@ -215,6 +216,7 @@ public final class RiftGun {
         event.accept(dev.riftgun.scorched.CityContent.PRESS.get());
         event.accept(dev.riftgun.scorched.CityContent.WATER_DESK.get());
         event.accept(dev.riftgun.scorched.CityContent.COIN.get());
+        event.accept(dev.riftgun.scorched.CityContent.CONCENTRATE.get());
         event.accept(dev.riftgun.scorched.CityContent.EGG.get());
         event.accept(dev.riftgun.scorched.CityContent.SORTER.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());

@@ -107,18 +107,50 @@ public final class CivilizationChecks {
                 check(offers.size()>before,"Empty tier "+rank);
             }
             for(var deal:offers) check(deal.getCostA().is(CityContent.COIN.get()) != deal.getResult().is(CityContent.COIN.get()),"Currency");
+            if(job==CityContent.KEEPER.get() || job==CityContent.MINER.get()) {
+                boolean city=job==CityContent.KEEPER.get();
+                var map=offers.stream().filter(o->o.getResult().is(Items.FILLED_MAP)).findFirst().orElseThrow();
+                check(map.getCostA().getCount()==(city?64:32) && map.getCostB().is(Items.COMPASS),"Explorer price");
+                var mark=map.getResult().get(DataComponents.MAP_DECORATIONS).decorations().get("+");
+                check(mark!=null && map.getResult().has(DataComponents.MAP_ID),"Explorer marker");
+                if(city) {
+                    var pos=BlockPos.containing(mark.x(),0,mark.z());
+                    var chunk=level.getChunkAt(pos);
+                    check(level.structureManager().startsForStructure(chunk.getPos(),s->s instanceof dev.riftgun.scorched.worldgen.settlement.SettlementStructure)
+                        .stream().flatMap(s->s.getPieces().stream()).anyMatch(piece->
+                            piece instanceof dev.riftgun.scorched.worldgen.settlement.ChamberPiece room
+                            && room.plan().state==dev.riftgun.scorched.worldgen.settlement.ChamberPlan.State.DEAD
+                            && room.getLocatorPosition().atY(0).equals(pos)),"Dead city entrance");
+                } else check(mark.type().value().assetId().toString().equals("riftgun:lighthouse"),"Tower marker");
+                map.increaseUses();
+                v.restock();
+                check(!offers.contains(map),"Map restocked");
+            }
+            if(job==CityContent.GROWER.get()) {
+                var juice=offers.stream().filter(o->o.getResult().is(CityContent.CONCENTRATE.get())).findFirst().orElseThrow();
+                var consumer=net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+                var bottle=juice.getResult().copy().finishUsingItem(level,consumer);
+                check(juice.getCostA().getCount()==32 && bottle.is(Items.GLASS_BOTTLE)
+                    && consumer.getEffect(MobEffects.DIG_SPEED).getDuration()==9600,"Concentrate");
+                consumer.removeEffect(MobEffects.DIG_SPEED);
+            }
+            if(job==VillagerProfession.ARMORER) {
+                for(var item:java.util.List.of(Items.DIAMOND_HELMET,Items.DIAMOND_BOOTS,Items.DIAMOND_CHESTPLATE,Items.DIAMOND_LEGGINGS))
+                    check(offers.stream().anyMatch(o->o.getResult().is(item)),"Missing diamond armor");
+                check(offers.stream().noneMatch(o->o.getResult().is(Items.ENCHANTED_BOOK)),"Book for sale");
+            }
             if(job!=CityContent.KEEPER.get()) continue;
             check(offers.stream().anyMatch(o->o.getResult().is(Items.BUCKET) && o.getCostA().getCount()==12),
                 "Bucket price");
             var water=offers.getFirst();
             var splash=PotionContents.createItemStack(Items.SPLASH_POTION,Potions.WATER);
-            check(water.satisfiedBy(splash,ItemStack.EMPTY) && water.getResult().getCount()==20,"Splash price");
+            check(water.satisfiedBy(splash,ItemStack.EMPTY) && water.getResult().getCount()==6,"Splash price");
             splash.set(DataComponents.POTION_CONTENTS,new PotionContents(Potions.WATER)
                 .withEffectAdded(new MobEffectInstance(MobEffects.POISON,5)));
             check(!water.satisfiedBy(splash,ItemStack.EMPTY) && !water.satisfiedBy(
                 PotionContents.createItemStack(Items.POTION,Potions.WATER),ItemStack.EMPTY),"Fake water");
             check(offers.stream().anyMatch(o->o.satisfiedBy(PotionContents.createItemStack(Items.POTION,
-                Potions.LONG_FIRE_RESISTANCE),ItemStack.EMPTY) && o.getResult().getCount()==48),"Long fire resistance");
+                Potions.LONG_FIRE_RESISTANCE),ItemStack.EMPTY) && o.getResult().getCount()==40),"Long fire resistance");
             water.increaseUses();
             v.restock();
             check(water.getUses()==0,"Restock");

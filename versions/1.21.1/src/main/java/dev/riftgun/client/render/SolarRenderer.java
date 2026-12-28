@@ -43,7 +43,7 @@ public final class SolarRenderer implements BlockEntityRenderer<SolarDevice> {
         float t=(level.getGameTime()%24000)+partial;
         pose.pushPose();
         pose.translate(.5,.5,.5);
-        if (s.is(Relics.MIRROR.get())) {
+        if (s.is(Relics.MIRROR.get()) || s.is(Relics.RESTORED.get())) {
             // Old pools have a separate water block above the mirror. New pools waterlog the frame.
             var above=be.getBlockPos().above();
             boolean separate=level.getFluidState(above).is(net.minecraft.tags.FluidTags.WATER);

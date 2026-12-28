@@ -9,6 +9,7 @@ class ChamberPlanTest {
         var seeds=new Random(4611);
         for(int i=0;i<10000;i++) {
             var p=new ChamberPlan(seeds.nextLong());
+            assertEquals(p.state,ChamberPlan.stateFor(p.seed));
             var stock=CabinetPlan.of(p);
             assertEquals(stock,CabinetPlan.of(p));
             int size=p.size.ordinal(),n=stock.ordinary().size(),v=stock.vaults().size();

@@ -56,12 +56,6 @@
           "type": "minecraft:loot_table",
           "value": "riftgun:chests/scorched/survey"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.5
-        }
       ]
     }
   ]

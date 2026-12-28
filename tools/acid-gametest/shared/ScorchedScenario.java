@@ -241,7 +241,7 @@ final class ScorchedScenario {
             var at=o.offset(x,y,z);
             level.getChunkAt(at);
             if (level.getFluidState(at).isSource()) {
-                check(y==-3 && level.getBlockState(at).is(Blocks.WATER),"Reservoir leak");
+                check(y==-3 && (level.getBlockState(at).is(Blocks.WATER) || x==0 && z==0 && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock()).getPath().equals("star_mirror")),"Reservoir leak");
                 sources++;
             }
         }

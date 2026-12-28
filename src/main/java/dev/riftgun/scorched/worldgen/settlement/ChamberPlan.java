@@ -30,6 +30,18 @@ public final class ChamberPlan {
         return details;
     }
 
+    private static State rollState(Random rng) {
+        int roll = rng.nextInt(100);
+        return roll < 70 ? State.THRIVING : roll < 90 ? State.DECLINING : roll < 97 ? State.ABANDONED : State.DEAD;
+    }
+
+    /** Preview the two layout draws without constructing plots for every map candidate. */
+    public static State stateFor(long seed) {
+        Random rng = new Random(seed);
+        rng.nextInt(100); // size
+        return rollState(rng);
+    }
+
     public ChamberPlan(long seed) { this(seed,null,null,null); }
 
     // Only the editor supplies overrides. Consume the normal random draws in either case.
@@ -38,8 +50,8 @@ public final class ChamberPlan {
         Random rng = new Random(seed);
         int roll = rng.nextInt(100);
         size = forcedSize!=null ? forcedSize : roll < 45 ? Size.SMALL : roll < 85 ? Size.MEDIUM : Size.LARGE;
-        roll = rng.nextInt(100);
-        state = forcedState!=null ? forcedState : roll < 70 ? State.THRIVING : roll < 90 ? State.DECLINING : roll < 97 ? State.ABANDONED : State.DEAD;
+        State rolled = rollState(rng);
+        state = forcedState!=null ? forcedState : rolled;
         int wings, columns;
         switch (size) {
             case SMALL -> {

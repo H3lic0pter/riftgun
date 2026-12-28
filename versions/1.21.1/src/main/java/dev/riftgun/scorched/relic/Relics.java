@@ -28,12 +28,15 @@ public final class Relics {
     public static final Supplier<Block> SUN=BLOCKS.register("artificial_sun",()->new SolarBlock(false));
     public static final Supplier<Block> LENS=BLOCKS.register("solar_concentrator",()->new SolarBlock(true));
     public static final Supplier<Block> LIGHT=BLOCKS.register("solar_light",SolarLight::new);
-    public static final Supplier<Block> MIRROR=BLOCKS.register("star_mirror",StarMirror.Active::new);
+    public static final Supplier<Block> MIRROR=BLOCKS.register("star_mirror",()->new StarMirror.Projecting(
+        BlockBehaviour.Properties.of().strength(-1,3600000).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s->7)));
+    public static final Supplier<Block> RESTORED=BLOCKS.register("restored_star_mirror",()->new StarMirror.Projecting(
+        BlockBehaviour.Properties.of().strength(1.5f,6)));
     public static final Supplier<Block> FADED=BLOCKS.register("faded_star_mirror",()->new StarMirror(BlockBehaviour.Properties.of()
         .strength(1.5f,6)));
     public static final Supplier<Item> NIGHT=ITEMS.register("last_night",LastNight::new);
     public static final Supplier<BlockEntityType<SolarDevice>> DEVICE=ENTITIES.register("solar_device",
-        ()->BlockEntityType.Builder.of(SolarDevice::new,SUN.get(),LENS.get(),MIRROR.get()).build(null));
+        ()->BlockEntityType.Builder.of(SolarDevice::new,SUN.get(),LENS.get(),MIRROR.get(),RESTORED.get()).build(null));
 
     public enum Access { ALL, OPERATORS, SCORCHED_ONLY }
     private static final ModConfigSpec.Builder SETTINGS=new ModConfigSpec.Builder();
@@ -42,6 +45,7 @@ public final class Relics {
 
     public static void register(IEventBus bus,ModContainer mod) {
         ITEMS.register("artificial_sun",()->new BlockItem(SUN.get(),new Item.Properties().stacksTo(1).fireResistant()));
+        ITEMS.register("restored_star_mirror",()->new BlockItem(RESTORED.get(),new Item.Properties()));
         ITEMS.register("faded_star_mirror",()->new BlockItem(FADED.get(),new Item.Properties()));
         var markers=DeferredRegister.<MapDecorationType>create(Registries.MAP_DECORATION_TYPE,"riftgun");
         markers.register("lighthouse",id->new MapDecorationType(id,true,0xff9925,true,false));

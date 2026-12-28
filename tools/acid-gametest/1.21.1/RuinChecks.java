@@ -110,7 +110,7 @@ public final class RuinChecks {
         }
         System.out.println("Vault trials 1000 apples="+apples+" enchanted="+enchanted+
             ", 64 water books="+books+" maps="+maps+" total ms="+millis/1000000);
-        check(apples>400 && apples<560 && enchanted>20 && enchanted<80 && maps>15 && maps<50,"Vault distribution");
+        check(apples>400 && apples<560 && enchanted>20 && enchanted<80 && maps==64,"Vault distribution");
         cabinet.clearContent();
         level.removeBlock(pos,false);
     }

@@ -8,7 +8,8 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.material.*;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.*;
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
 
@@ -45,9 +46,10 @@ class StarMirror extends Block implements SimpleWaterloggedBlock {
         return super.updateShape(s,side,neighbor,level,pos,other);
     }
 
-    static final class Active extends StarMirror implements EntityBlock {
-        Active() {
-            super(Properties.of().strength(-1,3600000).pushReaction(PushReaction.BLOCK).lightLevel(s->7));
+    // Both mirrors project stars. Only the naturally generated block is eligible for bottling.
+    static final class Projecting extends StarMirror implements EntityBlock {
+        Projecting(Properties properties) {
+            super(properties);
         }
         @Override public void animateTick(BlockState s,Level level,BlockPos p,RandomSource rng) {
             if (rng.nextInt(24)!=0) return;

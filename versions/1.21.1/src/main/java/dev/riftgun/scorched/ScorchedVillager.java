@@ -31,6 +31,21 @@ public final class ScorchedVillager extends Villager {
         LocalTrades.unlock(this,getOffers());
     }
 
+    // Vanilla resets uses both during ordinary restock and when catching up after a missed day.
+    private void retireSoldMaps() {
+        if (offers!=null) offers.removeIf(o -> o.isOutOfStock() && o.getResult().is(Items.FILLED_MAP));
+    }
+
+    @Override public boolean shouldRestock() {
+        retireSoldMaps();
+        return super.shouldRestock();
+    }
+
+    @Override public void restock() {
+        retireSoldMaps();
+        super.restock();
+    }
+
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         if (isBaby() || isSleeping() || isTrading()) return;
