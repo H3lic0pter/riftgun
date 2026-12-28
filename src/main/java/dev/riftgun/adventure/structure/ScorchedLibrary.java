@@ -22,7 +22,7 @@ public final class ScorchedLibrary {
     public static final String SHOW=PREFIX+"showcase";
     static final String LOOT="riftgun:chests/scorched/";
     public static final List<String> TABLES=List.of("outpost","household","foundry","overgrown","overgrown_cache",
-        "vault","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine");
+        "vault","vault_water","unfinished","farm","store","mason","forge","market","water","mining","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine");
     private ScorchedLibrary() {}
 
     public static List<String> names() {
@@ -102,8 +102,18 @@ public final class ScorchedLibrary {
 
     public static Variant pick(String id,String state,long seed) {
         var index=variants;
+        if (id.equals("survey_camp")) {
+            var templates=active;
+            var camp=activeCamp(seed) ? templates.getOrDefault(PREFIX+id,templates.get(PREFIX+id+"/01"))
+                : templates.get(PREFIX+id+"/02");
+            if (camp!=null) return new Variant(camp,true,true);
+        }
         var list=index.getOrDefault(id+"/"+state,index.get(id));
         return list==null ? null : list.get(Math.floorMod(seed,list.size()));
+    }
+
+    public static boolean isStandard(String id,BuildTemplate t) {
+        return builtin.get(PREFIX+id+"/01")==t;
     }
 
     static BuildTemplate sample(String name,boolean original,long seed) {
@@ -164,7 +174,7 @@ public final class ScorchedLibrary {
                 loot++;
             }
         }
-        if (CITY.contains(id) && loot>1) throw new IllegalArgumentException("每栋建筑只允许一个奖励柜标记");
+
         if (id.equals("outpost")) {
             if (loot!=1) throw new IllegalArgumentException("前哨站需要一个 scorched/outpost 补给柜");
             var occupied=new HashSet<BlockPos>();
@@ -190,13 +200,56 @@ public final class ScorchedLibrary {
                 level.setBlock(base.above(y),Blocks.CAVE_AIR.defaultBlockState(),PlatformPlan.FLAGS);
         }
         var plan=new PlatformPlan(origin,Rotation.NONE,seed,false,false);
+        var burial=r==13 ? new Burial(seed) : null;
         for(var cell:t.cells()) {
             var d=cell.offset();
             if (reservoir) {
                 if (d.getY()<0 || d.getY()>=domeHeight(d.getX(),d.getZ())) continue;
-            } else if (Math.max(Math.abs(d.getX()),Math.abs(d.getZ()-r+3))<=2) continue;
+            } else if (Math.max(Math.abs(d.getX()),Math.abs(d.getZ()-r+3))<=2
+                    && !(r==6 && d.getZ()==1 && Math.abs(d.getX())<=1 && d.getY()<=2)) continue;
             var at=origin.offset(d);
-            if(bounds.isInside(at)) plan.placeCell(level,at,cell);
+            if (!bounds.isInside(at)) continue;
+            if (burial!=null && burial.floor(level,at,d,seed)) continue;
+            if (cell.state().is(dev.riftgun.scorched.CityContent.CABINET.get())) {
+                String table=switch(r) {
+                    case 6 -> activeCamp(seed)?"camp":"deserted_camp";
+                    case 10 -> "refuge";
+                    case 13 -> "crypt_cache";
+                    case 23 -> "unfinished";
+                    default -> null;
+                };
+                if (table!=null) cell=stocked(cell,table);
+            }
+            plan.placeCell(level,at,cell);
+        }
+    }
+
+    private static BuildTemplate.Cell stocked(BuildTemplate.Cell c,String table) {
+        var data=new net.minecraft.nbt.CompoundTag();
+        data.putString("id","minecraft:barrel");
+        data.putString("LootTable",LOOT+table);
+        return new BuildTemplate.Cell(c.offset(),c.state(),data);
+    }
+
+    // Each chunk replays the same side and row draws. The removed entrance pair is excluded.
+    private static final class Burial {
+        final int left,right;
+        Burial(long seed) {
+            var rng=new Random(seed ^ 0x70bc544eeeL);
+            int sides=rng.nextInt(4);
+            left=sides==0 ? Integer.MIN_VALUE : (rng.nextInt(6)-3)*4;
+            right=sides==1 ? Integer.MIN_VALUE : (rng.nextInt(6)-3)*4;
+        }
+        boolean floor(WorldGenLevel level,BlockPos at,BlockPos d,long seed) {
+            int x=Math.abs(d.getX()),z=d.getZ();
+            if(d.getY()!=0 || (x!=3 && x!=4) || z%4!=0 || z>8 || z< -12) return false;
+            boolean chosen=z==(d.getX()<0?left:right);
+            if (chosen && x==4) {
+                var state=dev.riftgun.scorched.CityContent.CABINET.get().defaultBlockState()
+                    .setValue(BarrelBlock.FACING,net.minecraft.core.Direction.UP);
+                placeCell(level,at,Rotation.NONE,stocked(new BuildTemplate.Cell(d,state,null),"crypt"),seed);
+            } else level.setBlock(at,(chosen?Blocks.SHROOMLIGHT:Blocks.STONE_BRICKS).defaultBlockState(),PlatformPlan.FLAGS);
+            return true;
         }
     }
 

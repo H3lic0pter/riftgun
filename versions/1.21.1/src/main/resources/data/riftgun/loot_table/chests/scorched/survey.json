@@ -13,7 +13,7 @@
               "destination": "riftgun:reservoirs",
               "decoration": "riftgun:reservoir",
               "zoom": 2,
-              "search_radius": 2,
+              "search_radius": 4,
               "skip_existing_chunks": false
             },
             {

@@ -127,20 +127,26 @@ final class PoolMarket {
         if(v==1 && Math.abs(u)==1 && !side && s.depth()>2)
             city.put(x,base+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
                 .setValue(BlockStateProperties.BERRIES,true));
-        if(!side && v==s.depth()/2) {
-            city.put(x,base+1,z,u==0 ? switch(s.use()) {
-                case STORE -> CHISELED_STONE_BRICKS;
-                case FARM -> CityContent.FARM.get();
-                case MASON -> STONECUTTER;
-                case MINE -> CityContent.SORTER.get();
-                case FORGE -> BLAST_FURNACE;
+        if(v==s.depth()/2 && (!side || s.use()==CityPlan.Use.MASON)) {
+            var counter=switch(s.use()) {
+                case STORE -> AIR;
+                case FARM -> u==0 ? CityContent.FARM.get() : AIR;
+                case MASON -> u==0 ? STONECUTTER : SMOOTH_STONE_SLAB;
+                case MINE -> u==0 ? CityContent.SORTER.get() : SMOOTH_STONE_SLAB;
+                case FORGE -> u==0 ? BLAST_FURNACE : SMOOTH_STONE_SLAB;
                 default -> SMOOTH_STONE_SLAB;
-            } : SMOOTH_STONE_SLAB);
-            if(s.use()==CityPlan.Use.FARM || u!=0)
+            };
+            if (counter!=AIR) {
+                var state=counter.defaultBlockState();
+                if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+                    state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,s.dx()>0 ? Direction.WEST : s.dx()<0 ? Direction.EAST : s.dz()>0 ? Direction.NORTH : Direction.SOUTH);
+                city.put(x,base+1,z,state);
+            }
+            if(!side && (s.use()==CityPlan.Use.FARM || u!=0))
                 city.put(x,base+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
                     .setValue(BlockStateProperties.BERRIES,true));
         }
-        if(side && v==1 && s.half()>1) {
+        if(side && v==1 && s.half()>1 && !(s.use()==CityPlan.Use.MASON && s.depth()==2)) {
             city.put(x,base+1,z,city.stone);
             city.put(x,base+2,z,s.use()==CityPlan.Use.FARM ? POTTED_FERN : FLOWER_POT);
         }

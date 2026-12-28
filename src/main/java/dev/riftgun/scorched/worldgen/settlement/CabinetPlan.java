@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Random;
 import static dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.*;
 
-/** One draw per settlement. Every chunk reconstructs the same cabinet and vault owners. */
+/** One draw per settlement. Count buildings, not individual markers. */
 record CabinetPlan(List<CityPlan.Plot> ordinary,List<CityPlan.Plot> vaults) {
     static CabinetPlan of(ChamberPlan plan) {
         var city=plan.city;
@@ -15,6 +15,10 @@ record CabinetPlan(List<CityPlan.Plot> ordinary,List<CityPlan.Plot> vaults) {
         int size=plan.size.ordinal();
         int count=rng.nextInt(new int[]{2,4,7}[size],new int[]{4,7,11}[size]);
         var sites=new ArrayList<>(city.plots);
+        // The supplied standard house and shrine have no cabinet sockets.
+        //? if <1.21.11 {
+        sites.removeIf(site -> site.use()==SHRINE || site.use()==HOUSE && site.index()%3!=0);
+        //?}
         Collections.shuffle(sites,rng);
         sites.sort(Comparator.comparingInt(site->{
             if (site.use()==STORE || site.use()==WATER) return 0;

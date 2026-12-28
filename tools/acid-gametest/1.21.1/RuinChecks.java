@@ -25,6 +25,7 @@ public final class RuinChecks {
     }
 
     public static void run(ServerLevel world,Player player) {
+        PlotChecks.run(world);
         movement(player);
         ledge(world,player);
         var pos=new BlockPos(8,181,8);
@@ -64,8 +65,54 @@ public final class RuinChecks {
             cabinet.clearContent();
             world.removeBlock(pos,false);
         }
+        loot(world,pos);
         for(var state:java.util.List.of(ChamberPlan.State.DEAD,ChamberPlan.State.ABANDONED)) city(world,state);
         System.out.println("Ruin checks passed");
+    }
+
+    private static void loot(ServerLevel level,BlockPos pos) {
+        level.setBlock(pos,CityContent.COPPER_CABINET.get().defaultBlockState(),3);
+        var cabinet=(BarrelBlockEntity)level.getBlockEntity(pos);
+        var enchant=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(TwilightStrider.KEY);
+        var rng=new java.util.Random(734);
+        int apples=0,enchanted=0,books=0,maps=0;
+        long millis=0;
+        for(int i=0;i<1064;i++) {
+            boolean water=i>=1000;
+            cabinet.clearContent();
+            String name=water?"vault_water":"vault";
+            cabinet.setLootTable(ResourceKey.create(Registries.LOOT_TABLE,ResourceLocation.fromNamespaceAndPath(
+                "riftgun","chests/scorched/"+name)),rng.nextLong());
+            long start=System.nanoTime();
+            check(!cabinet.isEmpty(),"Empty "+name);
+            if(water) millis+=System.nanoTime()-start;
+            int count=0,coins=0;
+            boolean splash=false,gear=false,apple=false,rare=false;
+            for(int slot=0;slot<27;slot++) {
+                var stack=cabinet.getItem(slot);
+                if(stack.isEmpty()) continue;
+                if(stack.is(Items.ENCHANTED_BOOK) && stack.get(DataComponents.STORED_ENCHANTMENTS).getLevel(enchant)>0) count++;
+                if(stack.is(CityContent.COIN.get())) coins+=stack.getCount();
+                if(stack.is(Items.FILLED_MAP)) maps++;
+                if(stack.is(Items.SPLASH_POTION)) splash=stack.get(DataComponents.POTION_CONTENTS)
+                    .is(net.minecraft.world.item.alchemy.Potions.LONG_FIRE_RESISTANCE);
+                if(stack.isDamageableItem() && stack.isEnchanted()) gear=true;
+                apple|=stack.is(Items.GOLDEN_APPLE);
+                rare|=stack.is(Items.ENCHANTED_GOLDEN_APPLE);
+                check(!stack.is(Items.GLOW_BERRIES) && !stack.is(Items.AMETHYST_SHARD)
+                    && !stack.is(Items.DIAMOND_HORSE_ARMOR),"Obsolete vault loot");
+            }
+            check(coins>=6 && gear,"Missing guaranteed rewards "+i);
+            check(water ? splash && count>=1 && count<=2 : !splash && count==0,"Book or potion "+i);
+            books+=count;
+            if (!water && apple) apples++;
+            if (!water && rare) enchanted++;
+        }
+        System.out.println("Vault trials 1000 apples="+apples+" enchanted="+enchanted+
+            ", 64 water books="+books+" maps="+maps+" total ms="+millis/1000000);
+        check(apples>400 && apples<560 && enchanted>20 && enchanted<80 && maps>15 && maps<50,"Vault distribution");
+        cabinet.clearContent();
+        level.removeBlock(pos,false);
     }
 
     private static void movement(Player p) {
@@ -137,23 +184,30 @@ public final class RuinChecks {
             int cabinets=0,vaults=0,spawners=0;
             for(var plot:city.plots) {
                 int y=city.roadHeight(plot.z())+1;
-                int depth=plot.use()==CityPlan.Use.WATER ? 4 : 2;
-                var at=origin.offset(plot.x(1,depth),y,plot.z(1,depth));
-                world.getChunkAt(at);
-                if(world.getBlockEntity(at) instanceof BarrelBlockEntity cabinet) {
-                    check(cabinet.getLootTable()!=null,"Unstocked cabinet "+at);
-                    var marker=cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())
-                        ? Blocks.EXPOSED_CUT_COPPER : Blocks.CHISELED_STONE_BRICKS;
-                    check(world.getBlockState(origin.offset(plot.x(),y-1,plot.z())).is(marker),"Missing threshold");
-                    for(int v=-1;v<=depth;v++) {
-                        var step=origin.offset(plot.x(0,v),y,plot.z(0,v));
-                        check((world.isEmptyBlock(step) || world.getBlockState(step).is(Blocks.MOSS_CARPET)) && world.isEmptyBlock(step.above()),"Blocked cabinet path "+step);
+                int count=0,copper=0,cages=0;
+                for(int u=-2;u<=2;u++) for(int v=1;v<=5;v++) {
+                    var at=origin.offset(plot.x(u,v),y,plot.z(u,v));
+                    world.getChunkAt(at);
+                    if(world.getBlockEntity(at) instanceof BarrelBlockEntity cabinet) {
+                        check(cabinet.getLootTable()!=null,"Unstocked cabinet "+at);
+                        if(cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())) copper++;
+                        count++;
                     }
-                    if(cabinet.getBlockState().is(CityContent.COPPER_CABINET.get())) vaults++;
-                    else cabinets++;
+                    if(world.getBlockEntity(at) instanceof SpawnerBlockEntity) cages++;
                 }
-                var cage=origin.offset(plot.x(-1,3),y,plot.z(-1,3));
-                if(world.getBlockEntity(cage) instanceof SpawnerBlockEntity) spawners++;
+                check(cages==copper && copper<=1,"Mismatched vault "+plot);
+                if(count==0) continue;
+                check(count==(plot.use()==CityPlan.Use.STORE?6-cages:plot.use()==CityPlan.Use.MINE?2:1),"Partial group "+plot);
+                var marker=copper>0 ? Blocks.EXPOSED_CUT_COPPER : Blocks.CHISELED_STONE_BRICKS;
+                check(world.getBlockState(origin.offset(plot.x(),y-1,plot.z())).is(marker),"Missing threshold");
+                for(int v=-1;v<=1;v++) {
+                    var step=origin.offset(plot.x(0,v),y,plot.z(0,v));
+                    check((world.isEmptyBlock(step) || world.getBlockState(step).is(Blocks.MOSS_CARPET))
+                        && world.isEmptyBlock(step.above()),"Blocked entrance "+step);
+                }
+                if(copper>0) vaults++;
+                else cabinets++;
+                spawners+=cages;
             }
             boolean dead=state==ChamberPlan.State.DEAD;
             if(dead) {

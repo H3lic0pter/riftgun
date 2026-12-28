@@ -15,7 +15,7 @@ public class AcidTest {
         var city=piece.plan().city;
         int desks=0;
         for(var plot:city.plots) {
-            var desk=origin.offset(plot.x(0,4),city.roadHeight(plot.z())+1,plot.z(0,4));
+            var desk=origin.offset(plot.x(0,5),city.roadHeight(plot.z())+1,plot.z(0,5));
             if(level.getBlockState(desk).is(dev.riftgun.scorched.CityContent.WATER_DESK.get())) {
                 ScorchedScenario.check(plot.dx()!=0,"Office off wing");
                 desks++;

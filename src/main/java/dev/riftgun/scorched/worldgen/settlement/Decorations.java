@@ -40,7 +40,7 @@ final class Decorations {
         var variant=choose(city,id,s.x(),s.z());
         if (variant==null) return null;
         boolean abandoned=city.city.declining && home && city.city.home(s.index())!=CityPlan.Home.LIVED_IN;
-        if (abandoned && !variant.specific() && city.city.home(s.index())==CityPlan.Home.COLLAPSED) return null;
+
         var ruin=city.city.occupied || variant.specific()?null:new RuinDamage(city.p,s.x(),s.z(),w,6,false,vault);
         int height=switch (s.use()) {case FARM,MARKET,SHRINE -> 6; case HOUSE -> 4+s.index()%2; default -> 5;};
         return new Decorations(city,variant,new BlockPos(s.x(0,3),city.city.roadHeight(s.z()),s.z(0,3)),
@@ -50,10 +50,36 @@ final class Decorations {
     static void shop(StoneCity owner,CityPlan.Shop s,int base,RuinDamage damage) {
         var variant=choose(owner,s.dx()==0?"shop":"stall",s.x(),s.z());
         if (variant==null) return;
-        int height=s.half()==1 || s.use()==CityPlan.Use.MARKET || s.use()==CityPlan.Use.STORE ? 4 : 5;
-        var center=new BlockPos(s.x(0,s.depth()/2),base,s.z(0,s.depth()/2));
-        new Decorations(owner,variant,center,s.dx(),s.dz(),s.half(),s.depth(),height,
-            variant.specific()?null:damage,false).apply(null);
+        boolean end=s.dx()==0;
+        var template=variant.template();
+        boolean builtin=ScorchedLibrary.isStandard(end?"shop":"stall",template);
+        if (builtin) {
+            // Keep the generated trade and counter even on a narrow plot.
+            if (s.half()==2 && owner.city.occupied && !(s.use()==CityPlan.Use.MASON && s.depth()==2)) for (int u:new int[]{-2,2}) {
+                var pot=template.cells().stream().filter(cell->cell.offset().equals(new BlockPos(u,2,1)))
+                    .map(cell->cell.state().getBlock()).findFirst().orElse(Blocks.FLOWER_POT);
+                if (!owner.city.declining || s.use()==CityPlan.Use.MINE)
+                    owner.put(s.x(u,1),base+2,s.z(u,1),pot);
+            }
+        } else {
+            int height=s.half()==1 || s.use()==CityPlan.Use.MARKET || s.use()==CityPlan.Use.STORE ? 4 : 5;
+            var center=new BlockPos(s.x(0,s.depth()/2),base,s.z(0,s.depth()/2));
+            new Decorations(owner,variant,center,s.dx(),s.dz(),s.half(),s.depth(),height,
+                variant.specific()?null:damage,false).apply(null);
+        }
+        if (owner.p.sample(s.x(),s.z(),936)>=(end ? .35 : .20)) return;
+        var rotation=s.dx()>0 ? Rotation.CLOCKWISE_90 : s.dx()<0 ? Rotation.COUNTERCLOCKWISE_90 :
+                s.dz()>0 ? Rotation.CLOCKWISE_180 : Rotation.NONE;
+        for(var mark:template.cells()) {
+            if (!marker(mark)) continue;
+            var local=mark.offset().rotate(rotation);
+            int x=s.x(0,s.depth()/2)+local.getX(), z=s.z(0,s.depth()/2)+local.getZ();
+            int y=base+mark.offset().getY();
+            if (!owner.bounds.isInside(owner.origin.offset(x,y,z))) continue;
+            owner.put(x,y-1,z,Blocks.SMOOTH_STONE);
+            owner.put(x,y,z,mark.state().rotate(rotation));
+            Ruins.stock(owner.level,owner.origin.offset(x,y,z),(end?"shop/":"stall/")+industry(s.use()),owner.p.seed);
+        }
     }
 
     private static ScorchedLibrary.Variant choose(StoneCity city,String id,int x,int z) {
@@ -69,10 +95,11 @@ final class Decorations {
         return ruin==null || ruin.column(-x,v)<0;
     }
 
-    BlockPos apply(CityPlan.Plot site) {
+    void apply(CityPlan.Plot site) {
         var t=variant.template();
         var origin=owner.origin.offset(center);
-        BlockPos reward=null;
+        if (bare) return;
+        boolean unstaffed=site!=null && owner.city.declining && site.index()>=owner.city.homes+3;
         for (int x=-half;x<=half;x++) for(int v=0;v<=depth;v++) {
             int z=depth/2-v;
             var at=origin.offset(new BlockPos(x,0,z).rotate(rotation));
@@ -80,7 +107,7 @@ final class Decorations {
             for (int h=0;h<t.size().getY();h++) if (accepts(x,h,z))
                 owner.level.setBlock(at.above(h),Blocks.CAVE_AIR.defaultBlockState(),Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
         }
-        if (bare) return null;
+
         int people=0;
         for(var cell:t.cells()) {
             var d=cell.offset();
@@ -88,10 +115,16 @@ final class Decorations {
             var local=center.offset(d.rotate(rotation));
             var at=owner.origin.offset(local);
             var state=cell.state();
-            if (cell.data()!=null && !Nbt.getString(cell.data(),"LootTable").isEmpty()) {
-                reward=local;
-                // A placement marker does not grant an extra loot roll.
-                cell=new BuildTemplate.Cell(d,state,null);
+            if (marker(cell)) continue;
+            if (site!=null && !variant.specific()) {
+                if (unstaffed && workstation(cell)) continue;
+                //? if <1.21.11 {
+                if (state.is(CityContent.WATER_DESK.get()) && owner.p.state!=ChamberPlan.State.THRIVING) continue;
+                //?}
+                if (!owner.city.occupied && state.is(CityContent.BED.get()) && owner.p.sample(site.x(),-d.getX(),24)<.6) continue;
+                if (state.is(CityContent.PRESS.get()) && !owner.city.occupied &&
+                        !(owner.p.state==ChamberPlan.State.DEAD && owner.p.sample(site.x(),site.z(),191)<.45)) continue;
+                if (owner.p.state==ChamberPlan.State.DEAD && (state.is(Blocks.CAVE_VINES) || state.is(Blocks.CAVE_VINES_PLANT))) continue;
             }
             if (owner.bounds.isInside(at)) {
                 if (!variant.specific() && !owner.city.occupied && state.is(Blocks.OCHRE_FROGLIGHT)) continue;
@@ -108,6 +141,87 @@ final class Decorations {
                 owner.spawn(spawn.getX(),spawn.getY(),spawn.getZ(),person%7==5?3:2);
             }
         }
-        return reward;
+        if (site!=null && owner.city.occupied && (site.use()==CityPlan.Use.MINE || site.use()==CityPlan.Use.FORGE)) {
+            owner.put(site.x(0,5),center.getY(),site.z(0,5),Blocks.SMOOTH_STONE);
+            owner.put(center.getX(),center.getY(),center.getZ(),Blocks.OCHRE_FROGLIGHT);
+        }
+        if (site!=null && site.use()==CityPlan.Use.STORE && owner.city.occupied &&
+                (owner.city.declining || owner.p.size==ChamberPlan.Size.SMALL)) {
+            // Workstations in compact towns must not compete with the six cabinet markers.
+            for (int x:new int[]{-2,2}) {
+                var at=center.offset(new BlockPos(x,1,-2).rotate(rotation));
+                var block=x<0 ? Blocks.STONECUTTER : Blocks.BLAST_FURNACE;
+                owner.put(at.getX(),at.getY(),at.getZ(),block.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,net.minecraft.core.Direction.SOUTH).rotate(rotation));
+            }
+        }
     }
+
+    private static boolean marker(BuildTemplate.Cell c) {
+        return c.state().is(CityContent.CABINET.get()) || c.data()!=null && !Nbt.getString(c.data(),"LootTable").isEmpty();
+    }
+
+    static String industry(CityPlan.Use use) {
+        return switch (use) {
+            case HOUSE -> "household";
+            case MINE -> "mining";
+            default -> use.name().toLowerCase(Locale.ROOT);
+        };
+    }
+
+    private static boolean workstation(BuildTemplate.Cell c) {
+        var state=c.state();
+        //? if <1.21.11 {
+        if (state.is(CityContent.WATER_DESK.get())) return true;
+        //?}
+        return state.is(Blocks.BLAST_FURNACE) || state.is(Blocks.STONECUTTER) || state.is(CityContent.SORTER.get());
+    }
+
+    // Choose from the entire template before clipping to this chunk. Never use
+    // world reads to decide the winner, even if the other half is unloaded.
+    void rewards(CityPlan.Plot site,CabinetPlan plan,boolean vault) {
+        var cells=variant.template().cells();
+        var marks=cells.stream().filter(Decorations::marker).toList();
+        if (marks.isEmpty()) return;
+        var rng=new java.util.Random(owner.p.seed ^ site.x()*341873128712L ^ site.z()*132897987541L);
+        var primary=marks.get(rng.nextInt(marks.size()));
+        BuildTemplate.Cell cage=null;
+        if (vault) {
+            var sockets=cells.stream().filter(Decorations::workstation).toList();
+            if (site.use()==CityPlan.Use.STORE) {
+                sockets=marks.stream().filter(c->c.offset().getX()*primary.offset().getX()<0).toList();
+                if (sockets.isEmpty()) sockets=marks.stream().filter(c->c!=primary).toList();
+            }
+            if (!sockets.isEmpty()) cage=sockets.get(rng.nextInt(sockets.size()));
+            var d=cage==null ? new BlockPos(primary.offset().getX()==1 ? -1 : 1,1,0) : cage.offset();
+            var pos=center.offset(d.rotate(rotation));
+            if (owner.bounds.isInside(owner.origin.offset(pos))) {
+                owner.put(pos.getX(),pos.getY()-1,pos.getZ(),Blocks.SMOOTH_STONE);
+                owner.cage(pos.getX(),pos.getY(),pos.getZ());
+            }
+        }
+        String use=industry(site.use());
+        for (var mark:marks) {
+            if (mark==cage) continue;
+            var pos=center.offset(mark.offset().rotate(rotation));
+            var world=owner.origin.offset(pos);
+            if (!owner.bounds.isInside(world)) continue;
+            boolean copper=vault && mark==primary;
+            String table=use;
+            if (copper) table=site.use()==CityPlan.Use.WATER && site.equals(plan.vaults().getFirst()) ? "vault_water" : "vault";
+            else if (mark!=primary && (site.use()==CityPlan.Use.MINE || site.use()==CityPlan.Use.STORE)) table+="_stock";
+            else if (mark==primary && !owner.city.occupied) {
+                String overlay=owner.p.state==ChamberPlan.State.DEAD ? "foundry" :
+                    site.equals(plan.ordinary().getFirst()) ? "overgrown_cache" : "overgrown";
+                table=overlay+"/"+use;
+            }
+            var state=CityContent.cabinet(copper).defaultBlockState();
+            if (mark.state().hasProperty(BarrelBlock.FACING))
+                state=state.setValue(BarrelBlock.FACING,mark.state().getValue(BarrelBlock.FACING));
+            owner.put(pos.getX(),pos.getY()-1,pos.getZ(),Blocks.SMOOTH_STONE);
+            owner.put(pos.getX(),pos.getY(),pos.getZ(),state.rotate(rotation));
+            Ruins.stock(owner.level,world,table,owner.p.seed);
+        }
+    }
+
 }

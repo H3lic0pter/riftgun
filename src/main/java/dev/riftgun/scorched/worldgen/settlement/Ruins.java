@@ -31,6 +31,7 @@ final class Ruins {
 
     private void put(int y,Block block) { put(y,block.defaultBlockState()); }
     ScorchedPieces sample;
+    boolean templated;
     private void put(int y,BlockState state) {
         pos.setY(origin.getY()+y);
         if (sample!=null) sample.put(pos.immutable(),state);
@@ -141,7 +142,9 @@ final class Ruins {
             for(int y=1;y<h;y++) put(y,CAVE_AIR);
             put(h,STONE_BRICKS);
             if(a==radius-2 && z%5==0) for(int y=1;y<h;y++) put(y,y==h-1?CHISELED_STONE_BRICKS:POLISHED_ANDESITE);
-            if(kind==4) {
+            if(templated) {
+                if (kind==1 && activeCamp(seed) && (x==-2 || x==0) && z==-2) worker();
+            } else if(kind==4) {
                 if(a>=4 && a<=7 && z%4==0) {
                     put(1,a==7 ? CHISELED_STONE_BRICKS : STONE_BRICKS);
                     put(2,STONE_BRICK_SLAB);
@@ -177,6 +180,13 @@ final class Ruins {
 
     public static boolean activeCamp(long seed) { return Math.floorMod(seed,10)<7; }
 
+    private void worker() {
+        var worker=Residents.create(level.getLevel(),false);
+        worker.setPos(pos.getX()+.5,origin.getY()+1,pos.getZ()+.5);
+        worker.setPersistenceRequired();
+        level.addFreshEntity(worker);
+    }
+
     private void camp(int x,int z) {
         int count=2+Math.floorMod(seed>>>8,4);
         int slot=x+2;
@@ -184,12 +194,7 @@ final class Ruins {
             put(1,CityContent.BED.get().defaultBlockState().setValue(BedBlock.FACING,Direction.NORTH)
                 .setValue(BedBlock.PART,z==-4 ? BedPart.HEAD : BedPart.FOOT));
         }
-        if(sample==null && slot>=0 && slot<count && z==-2) {
-            var worker=Residents.create(level.getLevel(),false);
-            worker.setPos(pos.getX()+.5,origin.getY()+1,pos.getZ()+.5);
-            worker.setPersistenceRequired();
-            level.addFreshEntity(worker);
-        }
+        if(sample==null && slot>=0 && slot<count && z==-2) worker();
         if(x==-4 && z>=-2 && z<-2+count) put(1,CityContent.SORTER.get());
         if(x==4 && z==-2) cabinet("camp");
         if(x==3 && z>=0 && z<=2) put(0,GlowJuice.BLOCK.get());

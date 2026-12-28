@@ -33,7 +33,7 @@
 | market、water、mine、shrine | 市场、水务所、矿务所、神龛 |
 | shop、stall | 池边店铺、摊位 |
 | outpost | 原点勘探站，须保留一个补给柜及中心可遮阳落点 |
-| survey_camp、refuge、unfinished、crypt | 勘探营地、避难所、未完工遗迹、墓室，楼梯井保留 |
+| survey_camp、survey_camp/02（废弃）、refuge、unfinished、crypt | 勘探营地、避难所、未完工遗迹、墓室，楼梯井保留 |
 | sealed_reservoir | 蓄水洞穴，保留地下水及洞壳 |
 | stone_passage、settlement_mine | 直线测试样段，实际线路、坡度与接缝由生成器决定，不读取样段覆盖 |
 
@@ -47,7 +47,7 @@
 /riftgun debug export scorched/outpost
 ```
 
-在对应样板生成后再编辑和导出。生成命令可接锚点坐标、`builtin`、`preview`、`force`，固定种子用结尾的 `seed 12345`。builtin 忽略存档草稿。preview 用于检查放置和战利品，不更新编辑选区。整城预览用于检查居民、破损及奖励分配。瞄准容器使用 `/riftgun debug loot scorched/household` 或 `/riftgun debug loot scorched/outpost` 设置战利品，`/riftgun debug loot clear` 清除。城内每栋最多标记一处，不会额外增加奖励柜数量。
+在对应样板生成后再编辑和导出。生成命令可接锚点坐标、`builtin`、`preview`、`force`，固定种子用结尾的 `seed 12345`。builtin 忽略存档草稿。preview 用于检查放置和战利品，不更新编辑选区。整城预览用于检查居民、破损及奖励分配。瞄准容器使用 `/riftgun debug loot scorched/household` 或 `/riftgun debug loot scorched/outpost` 设置战利品，`/riftgun debug loot clear` 清除。1.21.1 城内样板直接放置石柜标记，同栋所有柜位一起判定并使用职业奖励。普通民居和神龛不参与抽取。宝库使用工作站和石柜的位置，详见[奖励规则](scorched/ruin-rewards.md)。
 
 默认民居文件为 `scorched/house/01.nbt`，完整建筑为 `scorched/house/building/01.nbt`。同一编号完整建筑优先。状态专用文件如 `scorched/house/dead/02.nbt` 优先于通用组。未提供模板时回退程序生成。导出成功后在当前世界立即可用，手动替换文件后执行 `/reload`。仅影响之后生成的区块，已有建筑不重建。建议在新测试世界检查自然生成，避免跨区块新旧模板混搭。
 

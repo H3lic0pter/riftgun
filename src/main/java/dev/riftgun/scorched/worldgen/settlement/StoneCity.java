@@ -53,7 +53,7 @@ final class StoneCity {
         }
         level.setBlock(cursor,state,2);
         // The other side of a railing or window can belong to a later chunk.
-        if (state.is(STONE_BRICK_WALL) || state.is(IRON_BARS))
+        if (!(level instanceof net.minecraft.server.level.ServerLevel) && (state.is(STONE_BRICK_WALL) || state.is(IRON_BARS)))
             level.getChunk(cursor).markPosForPostprocessing(cursor);
     }
 
@@ -164,10 +164,7 @@ final class StoneCity {
         for (var site : city.plots) {
             if (!bounds.intersects(origin.getX()+site.x()-7,origin.getZ()+site.z()-7,
                     origin.getX()+site.x()+7,origin.getZ()+site.z()+7)) continue;
-            building(site,cabinets.vaults().contains(site));
-            var custom=Decorations.plot(this,site,cabinets.vaults().contains(site));
-            if (custom==null) furnish(site);
-            salvage(site,cabinets,custom==null?null:custom.apply(site));
+            plot(site,cabinets);
         }
         if (city.occupied) {
             int y=city.deck;
@@ -224,7 +221,16 @@ final class StoneCity {
         level.addFreshEntity(mob);
     }
 
-    private void salvage(CityPlan.Plot site,CabinetPlan cabinets,BlockPos reward) {
+    void plot(CityPlan.Plot site,CabinetPlan cabinets) {
+        boolean vault=cabinets.vaults().contains(site);
+        building(site,vault);
+        var custom=Decorations.plot(this,site,vault);
+        if (custom==null) furnish(site);
+        else custom.apply(site);
+        salvage(site,cabinets,custom);
+    }
+
+    private void salvage(CityPlan.Plot site,CabinetPlan cabinets,Decorations custom) {
         int y=city.roadHeight(site.z())+1;
         if (!city.occupied && site.use()==CityPlan.Use.HOUSE) {
             if (p.state==ChamberPlan.State.ABANDONED) {
@@ -244,13 +250,12 @@ final class StoneCity {
         if (!vault && !cabinets.ordinary().contains(site)) return;
         if (!city.occupied)
             put(site.x(),y-1,site.z(),vault ? EXPOSED_CUT_COPPER : CHISELED_STONE_BRICKS);
+        if (custom!=null) {
+            custom.rewards(site,cabinets,vault);
+            return;
+        }
         int depth=site.use()==CityPlan.Use.WATER ? 4 : 2;
         int x=site.x(1,depth),z=site.z(1,depth);
-        if (reward!=null) {
-            x=reward.getX();
-            y=reward.getY();
-            z=reward.getZ();
-        }
         if (!city.occupied) {
             // Clear left-over rubble, including unsupported stones above the cabinet.
             for (int k=1;k<=2;k++) put(x,y+k,z,CAVE_AIR);
@@ -258,21 +263,23 @@ final class StoneCity {
         String table=city.occupied ? "household" : p.state==ChamberPlan.State.DEAD ? "foundry"
             : site.equals(cabinets.ordinary().getFirst()) ? "overgrown_cache" : "overgrown";
         if (vault) {
-            table=site.equals(cabinets.vaults().getFirst()) ? "vault_"+p.size.name().toLowerCase(java.util.Locale.ROOT) : "vault";
-            int sx=site.x(-1,3),sz=site.z(-1,3);
-            if (sx==x && sz==z) sx=site.x(1,3);
-            put(sx,city.roadHeight(site.z())+1,sz,SPAWNER);
-            if (bounds.isInside(cursor) && level.getBlockEntity(cursor.immutable()) instanceof
-                    net.minecraft.world.level.block.entity.SpawnerBlockEntity cage) {
-                double roll=p.sample(sx,sz,184);
-                cage.setEntityId(roll<.40 ? EntityType.HUSK : roll<.75 ? EntityType.SKELETON :
-                    roll<.90 ? EntityType.SPIDER : EntityType.ZOMBIE,net.minecraft.util.RandomSource.create(p.seed^cursor.asLong()));
-            }
+            table=site.use()==CityPlan.Use.WATER && site.equals(cabinets.vaults().getFirst()) ? "vault_water" : "vault";
+            cage(site.x(-1,3),y,site.z(-1,3));
         }
         var pos=origin.offset(x,y,z);
         if (!bounds.isInside(pos)) return;
-        if (reward==null) put(x,y,z,CityContent.cabinet(vault));
+        put(x,y,z,CityContent.cabinet(vault));
         Ruins.stock(level,pos,table,p.seed);
+    }
+
+    void cage(int sx,int y,int sz) {
+        put(sx,y,sz,SPAWNER);
+        if (bounds.isInside(cursor) && level.getBlockEntity(cursor.immutable()) instanceof
+                net.minecraft.world.level.block.entity.SpawnerBlockEntity cage) {
+            double roll=p.sample(sx,sz,184);
+            cage.setEntityId(roll<.40 ? EntityType.HUSK : roll<.75 ? EntityType.SKELETON :
+                roll<.90 ? EntityType.SPIDER : EntityType.ZOMBIE,net.minecraft.util.RandomSource.create(p.seed^cursor.asLong()));
+        }
     }
 
     void furnish(CityPlan.Plot s) {
