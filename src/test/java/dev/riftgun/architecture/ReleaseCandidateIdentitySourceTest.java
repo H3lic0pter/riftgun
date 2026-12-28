@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 final class ReleaseCandidateIdentitySourceTest {
@@ -15,11 +16,14 @@ final class ReleaseCandidateIdentitySourceTest {
         assertContains("versions/1.21.1/gradle.properties", "mod_version=0.2.2-r2");
         assertContains("versions/26.1.2/gradle.properties", "mod_version=0.2.2-r2");
         assertContains("build.gradle.kts", "inputs.properties(metadata)");
-        assertContains("versions/1.21.1/src/main/java/dev/riftgun/network/NeoForgeNetworkAdapter.java",
-            "event.registrar(\"3\")");
-        assertContains("versions/26.1.2/src/main/java/dev/riftgun/network/NeoForgeNetworkAdapter.java",
-            "event.registrar(\"3\")");
-        assertContains("README.md", "current development network protocol is `3`");
+        assertContains("src/main/java/dev/riftgun/core/network/RiftNetwork.java", "PROTOCOL = \"4\"");
+        for (String version : List.of("1.21.1", "26.1.2")) {
+            String root = "versions/" + version + "/src/main/java/dev/riftgun/";
+            for (String path : List.of("network/NeoForgeNetworkAdapter.java", "scorched/relic/NightSky.java")) {
+                assertContains(root + path, "event.registrar(RiftNetwork.PROTOCOL)");
+            }
+        }
+        assertContains("README.md", "current development network protocol is `4`");
     }
 
     @Test
@@ -38,7 +42,7 @@ final class ReleaseCandidateIdentitySourceTest {
             "docs/release-notes/1.21.1-v0.2.0-r1.md")));
         assertFalse(Files.exists(Path.of(
             "docs/release-notes/26.1.2-v0.2.0-r1.md")));
-        for (String version : java.util.List.of("1.21.1", "26.1.2")) {
+        for (String version : List.of("1.21.1", "26.1.2")) {
             String notes = "docs/release-notes/" + version + "-v0.2.2-r2.md";
             assertContains(notes, "riftgun-" + version + "-v0.2.2-r2.jar");
             assertContains(notes, "Network protocol: `3`");

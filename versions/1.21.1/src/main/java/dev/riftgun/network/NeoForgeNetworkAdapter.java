@@ -15,7 +15,7 @@ public final class NeoForgeNetworkAdapter implements NetworkTransport {
     public static void register(RegisterPayloadHandlersEvent event) {
         NeoForgeNetworkAdapter adapter = new NeoForgeNetworkAdapter();
         RiftNetwork.install(adapter);
-        var registrar = event.registrar("3");
+        var registrar = event.registrar(RiftNetwork.PROTOCOL);
         registrar.playToClient(BuildBoundsPayload.TYPE, BuildBoundsPayload.CODEC,
             (payload, context) -> context.enqueueWork(() -> dev.riftgun.client.render.BuildBoundsRenderer.accept(payload)));
         registrar.playToServer(SprayerModePayload.TYPE, SprayerModePayload.CODEC,

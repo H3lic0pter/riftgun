@@ -5,7 +5,7 @@ creates linked, walk-through portals for local and cross-dimensional travel,
 with saved destinations, modular gun upgrades, configurable placement, player
 privacy, three portal-fluid tiers, and per-gun appearances and sound themes.
 
-The project is preparing version 0.2.2-r2 for both supported versions. The 26.1.2 port
+The latest published version for both Minecraft versions is 0.2.2-r2. The 26.1.2 port
 is newer and has seen less testing than the 1.21.1 build. Back up worlds
 before updating and expect configuration or save-data migration requirements
 before `1.0.0`.
@@ -29,7 +29,7 @@ optional; it adds portal light to nearby blocks on both supported builds.
 
 1. Install the matching Minecraft version with a compatible NeoForge release.
 2. Put the Rift Gun JAR for that Minecraft version in the instance's `mods` directory.
-3. Install the same Rift Gun build on both the server and every connecting client. The current development network protocol is `3`; protocol-`2` and older builds are rejected. Published `0.2.1-r1` artifacts use protocol `2`; see the release notes for those builds.
+3. Install the same Rift Gun build on both the server and every connecting client. The current development network protocol is `4`. Published `0.2.2-r2` builds use protocol `3` and cannot connect to development builds. Update both ends together.
 4. Optionally install JEI and/or LambDynamicLights on the client.
 
 Back up the world before changing mod versions. Rift Gun stores destinations and privacy preferences as server-side player data, while skin, display color, portal visual, shot animation, and sound choices are stored on each gun. Detailed visual and recoil tuning remain client-local.

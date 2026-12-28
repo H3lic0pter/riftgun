@@ -6,6 +6,9 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** Once-installed common access point for the active loader transport. */
 public final class RiftNetwork {
+    /** All required NeoForge payloads participate in the same version negotiation. */
+    public static final String PROTOCOL = "4";
+
     private static volatile NetworkTransport transport;
 
     public static synchronized void install(NetworkTransport installed) {

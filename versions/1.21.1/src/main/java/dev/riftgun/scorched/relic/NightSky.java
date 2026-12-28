@@ -1,5 +1,6 @@
 package dev.riftgun.scorched.relic;
 
+import dev.riftgun.core.network.RiftNetwork;
 import dev.riftgun.scorched.ScorchedWorld;
 import dev.riftgun.scorched.sky.SolarCycle;
 import java.util.UUID;
@@ -95,7 +96,7 @@ public final class NightSky extends SavedData {
     }
     private static long clientUntil,from,transitionEnd;
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("3").playToClient(SkyChange.TYPE,SkyChange.CODEC,(msg,ctx)->ctx.enqueueWork(()->{
+        event.registrar(RiftNetwork.PROTOCOL).playToClient(SkyChange.TYPE,SkyChange.CODEC,(msg,ctx)->ctx.enqueueWork(()->{
             clientUntil=msg.end();
             from=msg.from();
             transitionEnd=msg.animate()?ctx.player().level().getGameTime()+60:0;
