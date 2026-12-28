@@ -3,28 +3,35 @@ package dev.riftgun.adventure.editor;
 import dev.riftgun.adventure.structure.BuildError;
 import dev.riftgun.adventure.structure.BuildJobs;
 
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.riftgun.RiftGun;
+import dev.riftgun.adventure.DimensionIds;
+import dev.riftgun.core.nbt.Nbt;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.util.Util;
+//? if <1.21.11 {
+import net.minecraft.Util;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+//?} else {
+/*import net.minecraft.util.Util;
+import net.minecraft.commands.arguments.IdentifierArgument;
+*///?}
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.*;
@@ -34,27 +41,41 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.StructureMode;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-@EventBusSubscriber(modid=RiftGun.MOD_ID)
 public final class BuildCommands {
     private static final String MARKER="riftgun:build_marker";
     private static final int PREVIEW=1, BUILTIN=2, FORCE=4;
 
-    @SubscribeEvent public static void tick(ServerTickEvent.Post e) { BuildJobs.tick(); }
-    @SubscribeEvent public static void stop(ServerStoppedEvent e) { BuildJobs.stop(); invalidateNames(); }
+    private static boolean canEdit(ServerPlayer player) {
+        //? if <1.21.11 {
+        return player.hasPermissions(2);
+        //?} else {
+        /*return player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+        *///?}
+    }
 
-    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) {
+    private static boolean canRun(CommandSourceStack source) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || !player.isCreative()) return false;
+        //? if <1.21.11 {
+        return source.hasPermission(2);
+        //?} else {
+        /*return net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(source.permissions());
+        *///?}
+    }
+
+    private static net.minecraft.server.level.ServerLevel level(ServerPlayer player) {
+        //? if <1.21.11 {
+        return player.serverLevel();
+        //?} else {
+        /*return player.level();
+        *///?}
+    }
+
+    static void login(ServerPlayer p) {
+        if (canEdit(p)) {
             var area=BuildSelection.previous(p);
             if (area!=null) area.sync(p);
         }
@@ -66,7 +87,7 @@ public final class BuildCommands {
 
     private static int run(CommandContext<CommandSourceStack> c,Action action) throws CommandSyntaxException {
         var p=c.getSource().getPlayerOrException();
-        if (!p.isCreative() || !p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return 0;
+        if (!p.isCreative() || !canEdit(p)) return 0;
         try {
             action.apply(p);
             return 1;
@@ -77,7 +98,11 @@ public final class BuildCommands {
     }
 
     private static String name(CommandContext<CommandSourceStack> c) {
-        var id=IdentifierArgument.getId(c,"name");
+        //? if <1.21.11 {
+        var id=ResourceLocationArgument.getId(c,"name");
+        //?} else {
+        /*var id=IdentifierArgument.getId(c,"name");
+        *///?}
         if (!id.getNamespace().equals("minecraft") && !id.getNamespace().equals(RiftGun.MOD_ID))
             throw new BuildError("command.riftgun.editor.namespace");
         return BuildJobs.name(id.getPath());
@@ -129,8 +154,8 @@ public final class BuildCommands {
         return node;
     }
 
-    @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
-        var debug=literal("debug").requires(s->net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(s.permissions()) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
+    static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        var debug=literal("debug").requires(BuildCommands::canRun);
         debug.then(dev.riftgun.adventure.AdventureCommands.tree());
         debug.then(literal("map").then(literal("dead_city").executes(c->{
             var source=c.getSource();
@@ -158,9 +183,14 @@ public final class BuildCommands {
                 .executes(c->run(c,p->BuildJobs.exportShowcase(p,here,false)))
                 .then(literal("building").executes(c->run(c,p->BuildJobs.exportShowcase(p,here,true))))));
         }
-        debug.then(literal("spawn").then(spawn(argument("name",IdentifierArgument.id())
+        //? if <1.21.11 {
+        var nameArgument=ResourceLocationArgument.id();
+        //?} else {
+        /*var nameArgument=IdentifierArgument.id();
+        *///?}
+        debug.then(literal("spawn").then(spawn(argument("name",nameArgument)
             .suggests((c,b)->names(c.getSource()).thenCompose(options->SharedSuggestionProvider.suggest(options,b))),0,false)));
-        debug.then(literal("export").then(argument("name",IdentifierArgument.id())
+        debug.then(literal("export").then(argument("name",nameArgument)
             .suggests((c,b)->names(c.getSource()).thenCompose(options->SharedSuggestionProvider.suggest(options,b)))
             .executes(c->run(c,p->{
                 var a=BuildSelection.current(p);
@@ -176,9 +206,9 @@ public final class BuildCommands {
                     var to=BlockPosArgument.getBlockPos(c,"to");
                     var prev=BuildSelection.previous(p);
                     boolean reuse=prev!=null && prev.name().equals(name(c)) &&
-                        prev.dimension().equals(p.level().dimension().identifier().toString()) &&
+                        prev.dimension().equals(DimensionIds.of(p.level().dimension()).toString()) &&
                         net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(from,to).isInside(prev.anchor());
-                    BuildJobs.export(p,BuildSelection.create(p.level(),name(c),from,to,reuse ? prev.anchor() : null));
+                    BuildJobs.export(p,BuildSelection.create(level(p),name(c),from,to,reuse ? prev.anchor() : null));
                 }))))));
         debug.then(literal("bounds").executes(c->run(c,p->{
             var a=BuildSelection.current(p);
@@ -192,7 +222,7 @@ public final class BuildCommands {
             .then(argument("amount",IntegerArgumentType.integer(1,127)).executes(c->run(c,p->{
                 BuildJobs.available(p);
                 var a=BuildSelection.current(p).expand(direction,IntegerArgumentType.getInteger(c,"amount"));
-                a.check(p.level());
+                a.check(level(p));
                 a.remember(p);
                 p.sendSystemMessage(Component.translatable("command.riftgun.editor.expanded", a.size().toShortString()));
             }))));
@@ -217,11 +247,11 @@ public final class BuildCommands {
             p.sendSystemMessage(Component.translatable("command.riftgun.editor.placement", type));
         })));
         debug.then(marker);
-        event.getDispatcher().register(literal("riftgun").then(debug));
+        dispatcher.register(literal("riftgun").then(debug));
     }
 
     private static void markLoot(ServerPlayer p, BlockPos pos, String type) {
-        var level=p.level();
+        var level=level(p);
         var state=level.getBlockState(pos);
         if (!(level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity first))
             throw new BuildError("command.riftgun.editor.target");
@@ -247,17 +277,15 @@ public final class BuildCommands {
         p.sendSystemMessage(Component.translatable(targets.size()==2 ? "command.riftgun.editor.double_chest" : "command.riftgun.editor.container", type));
     }
 
-    @SubscribeEvent public static void marker(PlayerInteractEvent.RightClickBlock event) {
-        var item=event.getItemStack();
-        if (!item.is(Blocks.STRUCTURE_BLOCK.asItem())) return;
-        String type=item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getStringOr(MARKER, "");
-        if (type.isEmpty()) return;
-        event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.SUCCESS);
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.isCreative() || !p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return;
+    static String marker(ItemStack item) {
+        if (!item.is(Blocks.STRUCTURE_BLOCK.asItem())) return "";
+        return Nbt.getString(item.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag(),MARKER);
+    }
+
+    static void mark(ServerPlayer p, String type, BlockPos clicked, Direction face) {
+        if (!p.isCreative() || !canEdit(p)) return;
         try {
-            var level=p.level();
-            var clicked=event.getPos();
+            var level=level(p);
             if (type.startsWith("loot:")) {
                 BuildJobs.table(type.substring(5));
                 if (level.getBlockEntity(clicked) instanceof RandomizableContainerBlockEntity) {
@@ -265,7 +293,6 @@ public final class BuildCommands {
                     return;
                 }
             } else if (!type.equals("sprayer") && !type.equals("tool_frame") && !type.equals("core")) return;
-            var face=event.getHitVec().getDirection();
             if (!type.startsWith("loot:") && (face.getAxis().isVertical() ||
                 !level.getBlockState(clicked).isFaceSturdy(level,clicked,face)))
                 throw new BuildError("command.riftgun.editor.wall");

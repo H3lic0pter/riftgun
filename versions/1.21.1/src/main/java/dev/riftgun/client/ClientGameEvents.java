@@ -153,6 +153,10 @@ public final class ClientGameEvents {
 
     @SubscribeEvent
     public static void itemTooltip(ItemTooltipEvent event) {
+        if (dev.riftgun.adventure.structure.ChartRequests.missingTarget(event.getItemStack())) {
+            event.getToolTip().add(Component.translatable("tooltip.riftgun.chart.no_target").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         if (DimensionTreasureTooltip.append(event.getItemStack(), event.getToolTip(), Screen.hasShiftDown())) return;
         if (event.getItemStack().getItem() instanceof CoordinateNoteItem) {
             CoordinateNoteTooltipStyle.removeItalics(event.getToolTip());

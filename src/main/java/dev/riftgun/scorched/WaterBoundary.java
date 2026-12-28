@@ -1,55 +1,45 @@
 package dev.riftgun.scorched;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.Fluids;
 
-/** Remember only blocked outlets, without retaining their chunks or polling water every tick. */
 public final class WaterBoundary {
-    private static final WeakHashMap<LevelChunk,Int2ObjectOpenHashMap<IntOpenHashSet>> OUTLETS=new WeakHashMap<>();
-
-    private static int column(BlockPos pos) {
-        return (pos.getX() & 15) | ((pos.getZ() & 15) << 4);
+    public static boolean exposed(ServerLevel level, BlockPos pos) {
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        // A waterlogged roof is itself exposed, just as in Sunlight.evaporate.
+        return chunk == null || ((Sunlight.ShadeCache) chunk).riftgun$roof(pos.getX(), pos.getZ()) <= pos.getY();
     }
 
-    public static boolean exposed(ServerLevel level,BlockPos pos) {
-        var chunk=level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
-        if (chunk==null) return true;
-        // A waterlogged roof is itself exposed, just as it is in Sunlight.evaporate.
-        if (((Sunlight.ShadeCache)chunk).riftgun$roof(pos.getX(),pos.getZ())>pos.getY()) return false;
-        OUTLETS.computeIfAbsent(chunk,k->new Int2ObjectOpenHashMap<>())
-            .computeIfAbsent(column(pos),k->new IntOpenHashSet()).add(pos.getY());
-        return true;
-    }
-
-    public static void roofAdded(ServerLevel level,BlockPos roof) {
-        if (OUTLETS.isEmpty()) return;
-        var chunk=level.getChunkSource().getChunkNow(roof.getX()>>4,roof.getZ()>>4);
-        var columns=OUTLETS.get(chunk);
-        if (columns==null) return;
-        int key=column(roof);
-        var heights=columns.get(key);
-        if (heights==null) return;
-        for (var it=heights.iterator();it.hasNext();) {
-            int y=it.nextInt();
-            if (y>=roof.getY()) continue;
-            it.remove();
-            var outlet=new BlockPos(roof.getX(),y,roof.getZ());
-            for (var side:Direction.Plane.HORIZONTAL) {
-                var source=outlet.relative(side);
-                var neighbor=level.getChunkSource().getChunkNow(source.getX()>>4,source.getZ()>>4);
-                if (neighbor==null) continue;
-                var fluid=neighbor.getFluidState(source).getType();
-                if (fluid.isSame(Fluids.WATER)) level.scheduleTick(source,fluid,fluid.getTickDelay(level));
+    // Reconstruct possible outlets from the newly shaded span. A stationary source may
+    // have no scheduled tick or remembered outlet after its chunk was reloaded.
+    static void roofAdded(ServerLevel level, LevelChunk chunk, BlockPos roof) {
+        if (!Sunlight.shades(chunk.getBlockState(roof))) return;
+        var cursor = roof.mutable();
+        //? if >=1.21.11 {
+        /*int bottom = chunk.getMinY();
+        *///?} else {
+        int bottom = chunk.getMinBuildHeight();
+        //?}
+        int x = roof.getX(), z = roof.getZ();
+        // Resolve each neighboring chunk at most once, even for very high roofs.
+        int lower = roof.getY();
+        while (lower > bottom && !Sunlight.shades(chunk.getBlockState(cursor.set(x, lower - 1, z)))) lower--;
+        if (lower >= roof.getY()) return;
+        for (var side : Direction.Plane.HORIZONTAL) {
+            cursor.set(roof).move(side);
+            int sx = cursor.getX(), sz = cursor.getZ();
+            var neighbor = (sx >> 4) == (x >> 4) && (sz >> 4) == (z >> 4)
+                ? chunk : level.getChunkSource().getChunkNow(sx >> 4, sz >> 4);
+            if (neighbor == null) continue;
+            for (int y = roof.getY() - 1; y >= lower; y--) {
+                var fluid = neighbor.getFluidState(cursor.set(sx, y, sz)).getType();
+                if (fluid.isSame(Fluids.WATER) && chunk.getFluidState(cursor.set(x, y, z)).isEmpty())
+                    level.scheduleTick(cursor.set(sx, y, sz).immutable(), fluid, fluid.getTickDelay(level));
             }
         }
-        if (heights.isEmpty()) columns.remove(key);
-        if (columns.isEmpty()) OUTLETS.remove(chunk);
     }
 
     private WaterBoundary() {}

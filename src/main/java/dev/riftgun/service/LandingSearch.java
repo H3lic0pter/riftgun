@@ -23,17 +23,17 @@ sealed interface LandingSearch {
 
     record Entrance(AdventureDimensions.Definition definition) implements LandingSearch {
         @Override public Column sample(ServerLevel level, double cx, double cz, int attempts, RiftConfig.RandomRiftConfig config) {
+            int radius = AdventureLanding.radius(definition, attempts, config.maximumAttempts());
+            int x, z;
             if (definition.sheltered() && attempts < Math.max(1,config.maximumAttempts()/2)) {
                 int range = attempts < Math.max(1,config.maximumAttempts()/4) ? 3 : 8;
-                int x=definition.centerX()+Random.RANDOM.nextInt(2*range+1)-range;
-                int z=definition.centerZ()+Random.RANDOM.nextInt(2*range+1)-range;
-                if (!level.getWorldBorder().isWithinBounds(x+.5,z+.5)) return null;
-                return new Column(x,z);
+                x = definition.centerX() + Random.RANDOM.nextInt(2 * range + 1) - range;
+                z = definition.centerZ() + Random.RANDOM.nextInt(2 * range + 1) - range;
+            } else {
+                var point = RandomRiftGeometry.sample(0, radius, Random.RANDOM::nextDouble);
+                x = (int) Math.floor(cx + point.x());
+                z = (int) Math.floor(cz + point.z());
             }
-            int radius = AdventureLanding.radius(definition, attempts, config.maximumAttempts());
-            var point = RandomRiftGeometry.sample(0, radius, Random.RANDOM::nextDouble);
-            int x = (int) Math.floor(cx + point.x());
-            int z = (int) Math.floor(cz + point.z());
             double dx = x + 0.5 - cx, dz = z + 0.5 - cz;
             if (dx * dx + dz * dz > (double) radius * radius
                     || !level.getWorldBorder().isWithinBounds(x + 0.5, z + 0.5)

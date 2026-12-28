@@ -13,6 +13,7 @@ import net.minecraft.world.item.component.CustomData;
 /** Only the server thread touches searches. Items carry their request across inventories and restarts. */
 public final class ChartRequests {
     private static final String REQUEST="riftgun:chart_target", ORIGIN="riftgun:chart_origin", DRAW="riftgun:chart_preview";
+    private static final String MISSING="riftgun:chart_missing";
     private static final int MAX_JOBS=128;
     private record Region(Target target,int x,int z) {
         static Region at(Target target,BlockPos p) {
@@ -101,8 +102,15 @@ public final class ChartRequests {
         CustomData.update(DataComponents.CUSTOM_DATA,item,t->{
             t.putString(REQUEST,target.name());
             t.putLong(ORIGIN,pos.asLong());
+            if (answer!=null) t.putBoolean(MISSING,true);
         });
         return item;
+    }
+
+    public static boolean missingTarget(ItemStack stack) {
+        if (!stack.is(Items.FILLED_MAP) || stack.has(DataComponents.MAP_ID)) return false;
+        var data=stack.get(DataComponents.CUSTOM_DATA);
+        return data!=null && data.contains(REQUEST) && data.contains(MISSING);
     }
 
     static void preview(ServerLevel level,ItemStack stack,boolean active) {
@@ -129,9 +137,15 @@ public final class ChartRequests {
             catch (IllegalArgumentException invalid) { return; }
             var origin=BlockPos.of(Nbt.getLong(tag,ORIGIN));
             var answer=of(level).request(level,origin,target,true);
-            if (answer==null || answer.marker==null) return;
+            // null means queued. Keep the last failure visible until a retry succeeds.
+            if (answer==null) return;
+            if (answer.marker==null) {
+                if (!data.contains(MISSING)) CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.putBoolean(MISSING,true));
+                return;
+            }
             var map=ScorchedMap.create(level,target,answer.marker,true);
             stack.applyComponents(map.getComponentsPatch());
+            tag.remove(MISSING);
             tag.remove(REQUEST);
             tag.remove(ORIGIN);
             if (map.has(DataComponents.CUSTOM_DATA)) tag.merge(map.get(DataComponents.CUSTOM_DATA).copyTag());

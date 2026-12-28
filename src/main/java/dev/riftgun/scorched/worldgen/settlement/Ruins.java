@@ -16,11 +16,12 @@ import static net.minecraft.world.level.block.Blocks.*;
 final class Ruins {
     private final WorldGenLevel level;
     private final BlockPos origin;
-    private final int kind,radius,surface;
+    private final DigKind kind;
+    private final int radius,surface;
     private final long seed;
     private final BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
 
-    Ruins(WorldGenLevel level,BlockPos origin,int kind,long seed,int radius,int surface) {
+    Ruins(WorldGenLevel level,BlockPos origin,DigKind kind,long seed,int radius,int surface) {
         this.level=level;
         this.origin=origin;
         this.kind=kind;
@@ -138,19 +139,19 @@ final class Ruins {
     void column(int x,int z) {
         pos.set(origin.getX()+x,origin.getY(),origin.getZ()+z);
         var rng=new Random(seed ^ x*341873128712L ^ z*132897987541L);
-        if(kind==0) { reservoir(x,z,rng); return; }
+        if(kind==DigKind.RESERVOIR) { reservoir(x,z,rng); return; }
         int a=Math.abs(x), b=Math.abs(z), r=Math.max(a,b);
         if(r>radius) return;
-        int h=kind==3 ? 11 : kind==4 ? 7 : 5;
-        boolean wall=r==radius || kind==3 && x>radius/2+rng.nextInt(4);
+        int h=kind.height-1;
+        boolean wall=r==radius || kind==DigKind.UNFINISHED && x>radius/2+rng.nextInt(4);
         if(!wall) {
-            put(0,kind==3 ? STONE : rng.nextInt(4)==0 ? CRACKED_STONE_BRICKS : STONE_BRICKS);
+            put(0,kind==DigKind.UNFINISHED ? STONE : rng.nextInt(4)==0 ? CRACKED_STONE_BRICKS : STONE_BRICKS);
             for(int y=1;y<h;y++) put(y,CAVE_AIR);
             put(h,STONE_BRICKS);
             if(a==radius-2 && z%5==0) for(int y=1;y<h;y++) put(y,y==h-1?CHISELED_STONE_BRICKS:POLISHED_ANDESITE);
             if(templated) {
-                if (kind==1 && activeCamp(seed) && (x==-2 || x==0) && z==-2) worker();
-            } else if(kind==4) {
+                if (kind==DigKind.CAMP && activeCamp(seed) && (x==-2 || x==0) && z==-2) worker();
+            } else if(kind==DigKind.CRYPT) {
                 if(a>=4 && a<=7 && z%4==0) {
                     put(1,a==7 ? CHISELED_STONE_BRICKS : STONE_BRICKS);
                     put(2,STONE_BRICK_SLAB);
@@ -159,12 +160,12 @@ final class Ruins {
                     int index=(x<0 ? 0 : 1)+(z<0 ? 0 : 2);
                     if(index<2+Math.floorMod(seed,3)) cabinet(index==0 ? "crypt_cache" : "crypt");
                 }
-            } else if(kind==1 && activeCamp(seed)) {
+            } else if(kind==DigKind.CAMP && activeCamp(seed)) {
                 camp(x,z);
-            } else if(kind<=2) {
+            } else if(kind==DigKind.CAMP || kind==DigKind.REFUGE) {
                 if(x==-3 && (z==-2 || z==-1)) put(1,CityContent.BED.get().defaultBlockState()
                     .setValue(BedBlock.FACING,Direction.NORTH).setValue(BedBlock.PART,z==-2?BedPart.HEAD:BedPart.FOOT));
-                if(x==3 && z==-2) cabinet(kind==1 ? "deserted_camp" : "refuge");
+                if(x==3 && z==-2) cabinet(kind==DigKind.CAMP ? "deserted_camp" : "refuge");
                 if(a==2 && z==0) vine(h-1,true,true);
             } else unfinished(x,z,rng);
         }
@@ -175,7 +176,7 @@ final class Ruins {
         int t=dz==2 ? 2-x : x==-2 ? 6-dz : dz==-2 ? 10+x : 14+dz;
         for(int y=1;y<=top+1;y++) {
             if(a<2 && Math.abs(dz)<2) put(y,STONE_BRICKS);
-            else if(kind!=1 && y>top-3) put(y,SANDSTONE);
+            else if(kind!=DigKind.CAMP && y>top-3) put(y,SANDSTONE);
             else if((y-t)%16==0) {
                 Direction up=dz==2 ? Direction.WEST : x==-2 ? Direction.NORTH : dz==-2 ? Direction.EAST : Direction.SOUTH;
                 put(y,STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,up));
@@ -237,41 +238,42 @@ final class Ruins {
         int along=alongX ? x : z;
         int start=alongX ? q[0] : q[1], end=alongX ? q[2] : q[3];
         int distance=Math.abs(along-start);
-        int width=kind>=10 ? 1 : 2;
+        boolean narrow=kind==DigKind.MINE_BRANCH || kind==DigKind.MINE_STAIRS;
+        int width=narrow ? 1 : 2;
         if(cross>width || along<Math.min(start,end) || along>Math.max(start,end)) return;
-        int h=kind>=10 ? 3:4;
+        int h=narrow ? 3:4;
         boolean slopeX=Math.abs(q[7]-q[5])<270;
         int delta=slopeX ? q[6]-q[4] : q[7]-q[5];
         int run=slopeX ? x-q[4] : z-q[5];
         double fraction=delta==0 ? 0 : Math.clamp((Math.abs(run)-110.0)/(Math.abs(delta)-220),0,1);
         int floor=q[8]+(int)Math.round((q[9]-q[8])*fraction);
-        if(kind==11) floor-=Math.min(8,Math.max(0,distance-3));
+        if(kind==DigKind.MINE_STAIRS) floor-=Math.min(8,Math.max(0,distance-3));
         pos.set(x,floor,z);
         int y=floor-origin.getY();
         var rng=new Random(seed ^ x*341873128712L ^ z*132897987541L);
-        boolean link=kind>=5 && kind<=8;
+        boolean link=kind.passage();
         // Only the two outer ends touch a city. The inside ends meet at a bend.
         boolean gate=link && alongX && ((along==start && q[1]==q[5] && Math.abs(start-q[4])<100)
             || (along==end && q[3]==q[7] && Math.abs(end-q[6])<100));
-        boolean frame=gate || distance%7==3 && (kind==5 || kind==9 || rng.nextInt(5)!=0);
+        boolean frame=gate || distance%7==3 && (kind==DigKind.PASSAGE || kind==DigKind.MINE || rng.nextInt(5)!=0);
         Block floorBlock=rng.nextInt(5)==0 ? GRAVEL : STONE;
         // Paint the bend as a landing so either segment can be generated last.
         boolean landing=distance<=width || Math.abs(along-end)<=width;
         put(y,link && (cross==0 || landing) ? YELLOW_TERRACOTTA : floorBlock);
-        if(kind==11 && distance>=3 && distance<11)
+        if(kind==DigKind.MINE_STAIRS && distance>=3 && distance<11)
             put(y,STONE_BRICK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH));
         for(int j=1;j<=h;j++) {
             if(gate && cross==width) put(y+j,j==2 ? OCHRE_FROGLIGHT : CHISELED_STONE_BRICKS);
             else if(frame && (j==h || cross==width)) put(y+j,j==h?STONE_BRICKS:POLISHED_ANDESITE);
             else put(y+j,CAVE_AIR);
         }
-        if(link && kind<=6 && cross==1 && !landing && distance%14==10)
+        if((kind==DigKind.PASSAGE || kind==DigKind.WORN_PASSAGE) && cross==1 && !landing && distance%14==10)
             put(y,OCHRE_FROGLIGHT);
-        if(frame && cross==0 && kind!=8 && distance%(kind==6 ? 35 : 14)==3) vine(y+h-1,true,true);
-        if(kind==7 && distance%79<3 || kind==8 && distance%13<5)
+        if(frame && cross==0 && kind!=DigKind.BLOCKED_PASSAGE && distance%(kind==DigKind.WORN_PASSAGE ? 35 : 14)==3) vine(y+h-1,true,true);
+        if(kind==DigKind.DAMAGED_PASSAGE && distance%79<3 || kind==DigKind.BLOCKED_PASSAGE && distance%13<5)
             for(int j=1;j<=1+rng.nextInt(h);j++) put(y+j,rng.nextBoolean()?COBBLESTONE:GRAVEL);
-        if(kind==8 && rng.nextInt(8)==0) put(y+2,COBWEB);
-        if(kind==9 && along==end && z==q[1]+width) {
+        if(kind==DigKind.BLOCKED_PASSAGE && rng.nextInt(8)==0) put(y+2,COBWEB);
+        if(kind==DigKind.MINE && along==end && z==q[1]+width) {
             put(y+1,CityContent.CABINET.get());
             if(sample!=null) sample.loot(pos.immutable(),"mine");
             else stock(level,pos.immutable(),"mine",seed);

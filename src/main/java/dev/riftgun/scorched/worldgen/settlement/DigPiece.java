@@ -13,13 +13,18 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 public final class DigPiece extends StructurePiece {
-    private final int kind, surface, radius;
+    private final DigKind kind;
+    private final int surface, radius;
     private final long seed;
     private final int[] route;
 
-    DigPiece(BlockPos center,int radius,int kind,int surface,long seed) {
+    DigPiece(BlockPos center,DigKind kind,int surface,long seed) {
+        this(center,kind.radius,kind,surface,seed);
+    }
+
+    private DigPiece(BlockPos center,int radius,DigKind kind,int surface,long seed) {
         super(Excavation.PIECE,0,new BoundingBox(center.getX()-radius-7,center.getY()-12,center.getZ()-radius-7,
-            center.getX()+radius+7,kind==0 ? center.getY()+27 : surface+5,center.getZ()+radius+7));
+            center.getX()+radius+7,kind==DigKind.RESERVOIR ? center.getY()+27 : surface+5,center.getZ()+radius+7));
         this.kind=kind;
         this.radius=radius;
         this.surface=surface;
@@ -38,7 +43,7 @@ public final class DigPiece extends StructurePiece {
 
     private DigPiece(BoundingBox bounds,Network.Route r,int start,int end) {
         super(Excavation.PIECE,0,bounds);
-        kind=5+r.condition();
+        kind=DigKind.route(r.condition());
         radius=0;
         surface=0;
         seed=r.id();
@@ -48,13 +53,13 @@ public final class DigPiece extends StructurePiece {
     DigPiece(CompoundTag t) {
         super(Excavation.PIECE,t);
         //? if >=1.21.11 {
-        /*kind=t.getIntOr("Kind",0);
+        /*kind=DigKind.saved(t.getIntOr("Kind",0));
         surface=t.getIntOr("Surface",0);
         radius=t.getIntOr("Radius",0);
         seed=t.getLongOr("Seed",0);
         route=t.getIntArray("Route").orElseThrow();
         *///?} else {
-        kind=t.getInt("Kind");
+        kind=DigKind.saved(t.getInt("Kind"));
         surface=t.getInt("Surface");
         radius=t.getInt("Radius");
         seed=t.getLong("Seed");
@@ -63,21 +68,21 @@ public final class DigPiece extends StructurePiece {
     }
 
     @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx,CompoundTag t) {
-        t.putInt("Kind",kind);
+        t.putInt("Kind",kind.savedId);
         t.putInt("Surface",surface);
         t.putInt("Radius",radius);
         t.putLong("Seed",seed);
         t.putIntArray("Route",route);
     }
 
-    public boolean hasMapLoot() { return kind>=1 && kind<=4; }
+    public boolean hasMapLoot() { return !kind.tunnel() && kind!=DigKind.RESERVOIR; }
 
     public BlockPos origin() { return new BlockPos(boundingBox.minX()+radius+7,boundingBox.minY()+12,boundingBox.minZ()+radius+7); }
     public boolean protects(BlockPos pos) {
         var d=pos.subtract(origin());
-        if(kind==1 && Ruins.activeCamp(seed)) return Math.max(Math.abs(d.getX()),Math.abs(d.getZ()))<radius
+        if(kind==DigKind.CAMP && Ruins.activeCamp(seed)) return Math.max(Math.abs(d.getX()),Math.abs(d.getZ()))<radius
             && d.getY()>0 && d.getY()<5;
-        if(kind!=0) return false;
+        if(kind!=DigKind.RESERVOIR) return false;
         return d.getY()>=-4 && d.getY()<Ruins.ceiling(d.getX(),d.getZ());
     }
 
@@ -85,14 +90,14 @@ public final class DigPiece extends StructurePiece {
             RandomSource random,BoundingBox bounds,ChunkPos chunk,BlockPos reference) {
         if (!level.getLevel().dimension().equals(ScorchedWorld.KEY)) return;
         var ruins=new Ruins(level,origin(),kind,seed,radius,surface);
-        var custom=kind>=0 && kind<=4 ? dev.riftgun.adventure.structure.ScorchedLibrary.pick(
-            ScorchedPieces.DIG.get(kind),"default",seed) : null;
+        var custom=!kind.tunnel() ? dev.riftgun.adventure.structure.ScorchedLibrary.pick(
+            kind.template,"default",seed) : null;
         ruins.templated=custom!=null;
         for(int x=Math.max(bounds.minX(),boundingBox.minX());x<=Math.min(bounds.maxX(),boundingBox.maxX());x++)
             for(int z=Math.max(bounds.minZ(),boundingBox.minZ());z<=Math.min(bounds.maxZ(),boundingBox.maxZ());z++)
-                if(kind>=5) ruins.tunnel(x,z,route);
+                if(kind.tunnel()) ruins.tunnel(x,z,route);
                 else ruins.column(x-origin().getX(),z-origin().getZ());
         if (custom!=null) dev.riftgun.adventure.structure.ScorchedLibrary.applyDig(
-            level,origin(),bounds,custom.template(),seed,radius);
+            level,origin(),bounds,custom.template(),seed,kind,radius);
     }
 }

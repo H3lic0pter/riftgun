@@ -8,6 +8,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 
 final class AcidScenario {
@@ -20,6 +22,25 @@ final class AcidScenario {
         var world = helper.getLevel();
         dev.riftgun.service.SeaScenario.run(helper, surface, substrate);
         StressChecks.run(helper, spawn);
+        var capped = spawn.apply(EntityType.COW);
+        var health = capped.getAttribute(Attributes.MAX_HEALTH);
+        health.setBaseValue(1000);
+        var extra = new AttributeModifier(dev.riftgun.adventure.DimensionIds.parse("riftgun:test_bonus"),
+            200, AttributeModifier.Operation.ADD_VALUE);
+        health.addTransientModifier(extra);
+        double cap = capped.getMaxHealth();
+        for (int stage = 1; stage <= 10; stage++) {
+            capped.forceAddEffect(new MobEffectInstance(AcidContent.CORROSION, 1200, stage - 1), null);
+            if (capped.getMaxHealth() != CorrosionRules.limit(cap, stage))
+                throw new AssertionError("Over-cap corrosion " + stage + ": " + capped.getMaxHealth());
+            health.removeModifier(extra.id());
+            if (capped.getMaxHealth() != CorrosionRules.limit(1000, stage))
+                throw new AssertionError("Equipment change during corrosion " + stage);
+            health.addTransientModifier(extra);
+        }
+        capped.removeEffect(AcidContent.CORROSION);
+        if (capped.getMaxHealth() != cap) throw new AssertionError("Capped health not restored");
+        capped.discard();
         for (var type : List.of(EntityType.COW, EntityType.WITHER, EntityType.ENDER_DRAGON)) {
             var entity = spawn.apply(type);
             float normal = entity.getMaxHealth();

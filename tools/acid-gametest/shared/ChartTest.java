@@ -15,6 +15,20 @@ public final class ChartTest {
 
     public static void charts(GameTestHelper helper) {
         var level=helper.getLevel().getServer().getLevel(ScorchedWorld.KEY);
+        var border=level.getWorldBorder();
+        double width=border.getSize();
+        try {
+            border.setSize(32);
+            var pos=new BlockPos(2700000,70,2700000);
+            var failed=ChartRequests.loot(level,pos,ScorchedMap.Target.RESERVOIR);
+            helper.assertTrue(!ChartRequests.missingTarget(failed),"Queued map marked as failed");
+            finish(level,failed);
+            helper.assertTrue(ChartRequests.missingTarget(failed),"Missing failure hint");
+            helper.assertTrue(ChartRequests.missingTarget(ChartRequests.loot(level,pos,ScorchedMap.Target.RESERVOIR)),
+                "Cached miss omitted failure hint");
+        } finally {
+            border.setSize(width);
+        }
         var chunks=level.getChunkSource();
         int before=chunks.getLoadedChunksCount();
         var far=new BlockPos(881120,64,174450);

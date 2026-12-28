@@ -49,8 +49,16 @@ public final class Excavation extends Structure {
             return pieces.isEmpty() ? Optional.empty() : Optional.of(new GenerationStub(
                 new BlockPos(x,0,z),builder->pieces.forEach(builder::addPiece)));
         }
-        int style=kind==2 ? 2+c.random().nextInt(3) : kind;
-        int radius=switch(style) { case 0->21; case 1->6; case 2->10; case 3->23; default->13; };
+        var style=switch (kind) {
+            case 0 -> DigKind.RESERVOIR;
+            case 1 -> DigKind.CAMP;
+            default -> switch (c.random().nextInt(3)) {
+                case 0 -> DigKind.REFUGE;
+                case 1 -> DigKind.UNFINISHED;
+                default -> DigKind.CRYPT;
+            };
+        };
+        int radius=style.radius;
         var point=new Network.Point(x,z);
         if(kind!=0 && !network.clear(point,radius+3,kind==1)) return Optional.empty();
         if(kind!=0 && Math.abs(x)<=radius+18 && Math.abs(z)<=radius+18) return Optional.empty();
@@ -61,6 +69,6 @@ public final class Excavation extends Structure {
         if(floor< -39) return Optional.empty();
         var center=new BlockPos(x,floor,z);
         long seed=c.random().nextLong();
-        return Optional.of(new GenerationStub(center,b->b.addPiece(new DigPiece(center,radius,style,surface,seed))));
+        return Optional.of(new GenerationStub(center,b->b.addPiece(new DigPiece(center,style,surface,seed))));
     }
 }

@@ -12,9 +12,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public final class ScorchedPieces {
     public static final List<String> CITY=List.of("house","narrow_house","farm","store","mason","forge",
         "market","water","mine","shrine","shop","stall");
-    public static final List<String> DIG=List.of("sealed_reservoir","survey_camp","refuge","unfinished","crypt",
-        "stone_passage","settlement_mine");
-    private static final int[] RADII={21,6,10,23,13};
+    public static final List<String> DIG=DigKind.TEMPLATES;
     public static final String PREFIX="scorched/";
     private final Map<BlockPos,BuildTemplate.Cell> blocks=new LinkedHashMap<>();
 
@@ -39,19 +37,14 @@ public final class ScorchedPieces {
         if (id.equals("outpost")) return new BlockPos(19,8,19);
         if (id.equals("shop") || id.equals("stall")) return new BlockPos(5,8,5);
         if (CITY.contains(id)) return new BlockPos(id.equals("narrow_house")?5:7,9,7);
-        int k=DIG.indexOf(id);
-        if (k<0) throw new BuildError("command.riftgun.editor.building", id);
-        if (k>4) return new BlockPos(33,9,7);
-        int w=RADII[k]*2+1;
-        return new BlockPos(w,k==0?38:k==3?12:k==4?8:6,w);
+        var kind=DigKind.named(id);
+        if (kind==null) throw new BuildError("command.riftgun.editor.building", id);
+        return kind.size();
     }
 
     public static BlockPos anchor(String id, BlockPos size) {
-        int y = switch (id) {
-            case "sealed_reservoir" -> 11;
-            case "stone_passage", "settlement_mine" -> 2;
-            default -> 0;
-        };
+        var kind=DigKind.named(id);
+        int y=kind==null ? 0 : kind.anchorY;
         return new BlockPos(size.getX()/2, y, size.getZ()/2);
     }
 
@@ -59,15 +52,15 @@ public final class ScorchedPieces {
         if (id.equals("lighthouse")) return dev.riftgun.adventure.structure.LighthousePlan.base();
         var result=new ScorchedPieces();
         var size=size(id);
-        int k=DIG.indexOf(id);
+        var kind=DigKind.named(id);
         var anchor=anchor(id,size);
-        if (k>=0) {
-            var dig=new Ruins(null,BlockPos.ZERO,k==6?9:k,seed,k>4?0:RADII[k],size.getY()-2);
+        if (kind!=null) {
+            var dig=new Ruins(null,BlockPos.ZERO,kind,seed,kind.radius,size.getY()-2);
             dig.sample=result;
             int[] line={-16,0,16,0,-16,0,16,0,0,0};
             for(int x=-anchor.getX();x<=anchor.getX();x++)
                 for(int z=-anchor.getZ();z<=anchor.getZ();z++)
-                    if (k>4) dig.tunnel(x,z,line); else dig.column(x,z);
+                    if (kind.tunnel()) dig.tunnel(x,z,line); else dig.column(x,z);
         } else {
             var plan=new ChamberPlan(seed,ChamberPlan.Size.LARGE,ChamberPlan.State.THRIVING,CityPlan.Layout.RING);
             boolean shop=id.equals("shop") || id.equals("stall");

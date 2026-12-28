@@ -26,6 +26,16 @@ public final class SeaScenario {
     public static void run(GameTestHelper helper, net.minecraft.world.level.block.Block surface, net.minecraft.world.level.block.Block substrate) {
         var server = helper.getLevel().getServer();
         var sea = java.util.Objects.requireNonNull(server.getLevel(CorrosiveSea.KEY));
+        var id = dev.riftgun.adventure.DimensionIds.parse("riftgun:scorched_world");
+        var entrance = new LandingSearch.Entrance(new dev.riftgun.adventure.AdventureDimensions.Definition(
+            id, id, 1, 0, 0, 1, 1, true));
+        var config = dev.riftgun.core.config.RiftConfigs.server().randomRift();
+        for (int i = 0; i < 512; i++) {
+            var candidate = entrance.sample(server.getLevel(dev.riftgun.scorched.ScorchedWorld.KEY),
+                0, 0, i % config.maximumAttempts(), config);
+            if (candidate != null && Math.hypot(candidate.x() + .5, candidate.z() + .5) > 1)
+                throw new AssertionError("Sheltered entrance outside configured radius");
+        }
         sea.getChunk(0,0);
         sea.updateSkyBrightness();
         var openSky = new BlockPos(0,225,0);

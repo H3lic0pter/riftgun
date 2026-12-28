@@ -9,6 +9,8 @@
 3. 如果需要不同的落点算法，在 `LandingSearch` 中实现采样与检查。区块票据、超时取消和最终开门留给 `RandomRiftManager`。
 4. 天然建筑在 `adventure.structure`，生物在 `adventure.entity`，探索进度在 `adventure.progression`，编辑命令和选区在 `adventure.editor`。跨版本玩法优先放在共享源码，注册和序列化按实际 API 差异适配。
 
+编辑指令树、权限检查、选区操作和双箱标记由共享的 `BuildCommands` 处理。两版 `EditorEvents` 负责 NeoForge 事件接入。灼境遗迹和通道的存档编号由 `DigKind.savedId` 固定，调整模板半径、锚点或列表顺序时不要改动编号。已生成的结构分片继续使用存档里的半径。
+
 ## 数据与缓存
 
 | 数据 | 所有者 | 刷新条件 |
@@ -19,6 +21,7 @@
 | 置顶和选中状态 | PortalPlayerData | 存档只写入口置顶 ID 和通用选中 ID，读档时先恢复入口再校验引用 |
 | 搜索中的玩家数据 | 单次 Search | PortalDataStore 保存时替换根标签，搜索检查引用变化，开门前重新读取 |
 | 结构房间 | BuildTemplate | 按 ResourceManager 缓存内置模板，编辑草稿直接读文件 |
+| 灼境勘探图 | ChartRequests | 确认无目标时在地图上显示提示，失败结果缓存 1,200 tick。持有地图可自动重试，找到目标后撤销提示 |
 | 材料虚影与搜索词 | AnalyzerScreen | 切换配方时清空虚影，资源重载时清空双语索引 |
 
 修改玩家数据要通过 `PortalDataStore.save`，避免原地修改原有根标签。客户端快照包含完整入口，服务端从解锁记录重新生成入口，不使用客户端提供的入口坐标。

@@ -51,6 +51,10 @@ final class ScorchedScenario {
         var level = Objects.requireNonNull(helper.getLevel().getServer().getLevel(ScorchedWorld.KEY));
         checkPreview(level);
         dev.riftgun.adventure.structure.EditorChecks.run();
+        var root = level.getServer().getCommands().getDispatcher().getRoot().getChild("riftgun");
+        var debug = root.getChild("debug");
+        for (String action : java.util.List.of("spawn", "export", "bounds", "expand", "loot", "marker"))
+            check(debug.getChild(action) != null, "Missing editor command " + action);
         var landing = new BlockPos(0,81,0);
         level.getChunk(0,0);
         // Sample both sides of chunk boundaries across the graded dunes.
@@ -133,7 +137,7 @@ final class ScorchedScenario {
             player.baseTick();
             check(!player.hasEffect(SUNBURN), "Total eclipse must clear sunburn");
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
-            Sunlight.flush(level);
+            Sunlight.flush(level, Long.MAX_VALUE);
             check(level.isEmptyBlock(pos), "Water survived eclipse");
             AcidTest.setSolarTime(level, 4 * 24000L + 22330);
             player.baseTick();
@@ -152,20 +156,27 @@ final class ScorchedScenario {
 
         level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
         level.setBlockAndUpdate(pos.above(), Blocks.WATER.defaultBlockState());
-        Sunlight.flush(level);
+        Sunlight.flush(level, Long.MAX_VALUE);
         check(level.getFluidState(pos).isSource(), "Sheltered water lost");
+        // Match a reloaded, stationary source with no remembered outlet or scheduled tick.
+        level.getFluidTicks().clearArea(net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(pos,pos.above()));
+        level.setBlockAndUpdate(roof.east(), Blocks.STONE.defaultBlockState());
+        Sunlight.flush(level, Long.MAX_VALUE);
+        check(level.getFluidTicks().hasScheduledTick(pos, net.minecraft.world.level.material.Fluids.WATER),
+            "New shade failed to wake a stationary water source");
+        level.setBlockAndUpdate(roof.east(), Blocks.AIR.defaultBlockState());
         dev.riftgun.scorched.relic.RelicChecks.ignition(level,pos,AcidTest.zombie(level),false);
         level.setBlockAndUpdate(roof, Blocks.GLASS.defaultBlockState());
-        Sunlight.flush(level);
+        Sunlight.flush(level, Long.MAX_VALUE);
         check(level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()), "Exposed water");
         level.setBlockAndUpdate(pos, Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
-        Sunlight.flush(level);
+        Sunlight.flush(level, Long.MAX_VALUE);
         check(level.getBlockState(pos).is(Blocks.OAK_SLAB) && level.getFluidState(pos).isEmpty(), "Waterlogging");
         level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState().setValue(BlockStateProperties.LEVEL, 3));
-        Sunlight.flush(level);
+        Sunlight.flush(level, Long.MAX_VALUE);
         check(level.isEmptyBlock(pos), "Flowing water");
         level.setBlockAndUpdate(pos, GlowJuice.BLOCK.get().defaultBlockState());
-        Sunlight.flush(level);
+        Sunlight.flush(level, Long.MAX_VALUE);
         check(level.getFluidState(pos).isSource() && level.getFluidState(pos).is(GlowJuice.SOURCE.get())
             && GlowJuice.SOURCE.get().getBucket() == GlowJuice.BUCKET.get(), "Juice source or bucket");
         dev.riftgun.scorched.relic.RelicChecks.ignition(level,pos,AcidTest.zombie(level),true);

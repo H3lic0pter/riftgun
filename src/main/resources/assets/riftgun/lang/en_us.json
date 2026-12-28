@@ -747,6 +747,7 @@
   "item.riftgun.reservoir_map": "Reservoir Explorer Map",
   "block.riftgun.stone_press": "Stone Press",
   "block.riftgun.water_desk": "Water Desk",
+  "tooltip.riftgun.chart.no_target": "No target found nearby. Keep this map in your inventory to retry automatically.",
   "item.riftgun.dead_city_map": "Dead City Explorer Map",
   "item.riftgun.concentrated_glow_juice": "Concentrated Sugar-Free Glow Berry Juice",
   "item.riftgun.eclipse_coin": "Eclipse Coin",

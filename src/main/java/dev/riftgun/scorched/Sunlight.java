@@ -19,7 +19,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 
 public final class Sunlight {
-    // Only changed columns are queued. Never keep a chunk loaded just to evaporate water.
+    // Column jobs use a Y outside the build range. Roof jobs retain the exact changed position.
+    private static final int EVAPORATE = -2048;
     private static final Map<ServerLevel, LongLinkedOpenHashSet> PENDING = new WeakHashMap<>();
 
     public interface ShadeCache {
@@ -54,10 +55,26 @@ public final class Sunlight {
     }
 
     public static void changed(ServerLevel level, BlockPos pos, BlockState old, BlockState state) {
-        if (shades(state) && !shades(old)) WaterBoundary.roofAdded(level,pos);
-        if (water(state) || (shades(old) && !shades(state))) {
-            PENDING.computeIfAbsent(level, ignored -> new LongLinkedOpenHashSet())
-                .add(BlockPos.asLong(pos.getX(), 0, pos.getZ()));
+        boolean covered = shades(state), wasCovered = shades(old);
+        if (covered && !wasCovered) queue(level).add(pos.asLong());
+        if (water(state) || (wasCovered && !covered))
+            queue(level).add(BlockPos.asLong(pos.getX(), EVAPORATE, pos.getZ()));
+    }
+
+    private static LongLinkedOpenHashSet queue(ServerLevel level) {
+        return PENDING.computeIfAbsent(level, ignored -> new LongLinkedOpenHashSet());
+    }
+
+    // Saving or unloading may interrupt evaporation. Only recheck existing wet chunks,
+    // never acquire chunk tickets or scan blocks inside the chunk-load callback.
+    public static void loaded(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        for (var section : chunk.getSections()) {
+            if (section.hasOnlyAir() || !section.maybeHas(Sunlight::water)) continue;
+            var columns = queue(level);
+            int x = chunk.getPos().getMinBlockX(), z = chunk.getPos().getMinBlockZ();
+            for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++)
+                columns.add(BlockPos.asLong(x + dx, EVAPORATE, z + dz));
+            return;
         }
     }
 
@@ -76,8 +93,13 @@ public final class Sunlight {
             var pos=BlockPos.of(columns.removeFirstLong());
             int x=pos.getX()>>4,z=pos.getZ()>>4;
             var chunk=level.getChunkSource().getChunkNow(x,z);
+            if (chunk == null) continue;
+            if (pos.getY() != EVAPORATE) {
+                WaterBoundary.roofAdded(level, chunk, pos);
+                continue;
+            }
             long region=BlockPos.asLong(x,0,z);
-            if (chunk!=null && evaporate(level,chunk,pos.getX(),pos.getZ(),effects>0 && !regions.contains(region))) {
+            if (evaporate(level,chunk,pos.getX(),pos.getZ(),effects>0 && !regions.contains(region))) {
                 effects--;
                 regions.add(region);
             }

@@ -46,6 +46,8 @@ public final class AdventureEvents {
     @SubscribeEvent public static void warm(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
                 || level.dimension()!=dev.riftgun.scorched.ScorchedWorld.KEY) return;
+        if (!event.isNewChunk() && level.getServer().isSameThread())
+            dev.riftgun.scorched.Sunlight.loaded(level, event.getChunk());
         dev.riftgun.adventure.structure.ChartRequests.loaded(level,event.getChunk());
     }
 

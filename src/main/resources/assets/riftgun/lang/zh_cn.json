@@ -747,6 +747,7 @@
   "item.riftgun.reservoir_map": "蓄水洞穴勘探地图",
   "block.riftgun.stone_press": "石制压榨桶",
   "block.riftgun.water_desk": "水务台",
+  "tooltip.riftgun.chart.no_target": "附近未找到目标。留在物品栏中可自动重试。",
   "item.riftgun.dead_city_map": "死城探索地图",
   "item.riftgun.concentrated_glow_juice": "浓缩无糖荧光果汁",
   "item.riftgun.eclipse_coin": "日蚀币",

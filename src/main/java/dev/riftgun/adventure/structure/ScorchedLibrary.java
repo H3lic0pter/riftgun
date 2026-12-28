@@ -5,6 +5,7 @@ import static dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.*;
 import com.mojang.logging.LogUtils;
 import dev.riftgun.core.nbt.Nbt;
 import dev.riftgun.scorched.Sunlight;
+import dev.riftgun.scorched.worldgen.settlement.DigKind;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
@@ -220,8 +221,8 @@ public final class ScorchedLibrary {
 
     /** Only replace the room. The stair column must keep its terrain-dependent height. */
     public static void applyDig(WorldGenLevel level,BlockPos origin,net.minecraft.world.level.levelgen.structure.BoundingBox bounds,
-                                BuildTemplate t,long seed,int r) {
-        boolean reservoir=t.anchor().getY()==11;
+                                BuildTemplate t,long seed,DigKind kind,int r) {
+        boolean reservoir=kind==DigKind.RESERVOIR;
         for(int x=1-r;x<r;x++) for(int z=1-r;z<r;z++) {
             var base=origin.offset(x,0,z);
             if (!bounds.isInside(base) || (!reservoir && Math.max(Math.abs(x),Math.abs(z-r+3))<=2)) continue;
@@ -230,9 +231,9 @@ public final class ScorchedLibrary {
                 level.setBlock(base.above(y),Blocks.CAVE_AIR.defaultBlockState(),PlatformPlan.FLAGS);
         }
         var plan=new PlatformPlan(origin,Rotation.NONE,seed,false,false);
-        var burial=r==13 ? new Burial(seed) : null;
+        var burial=kind==DigKind.CRYPT ? new Burial(seed) : null;
         // Maps roll once per building, even when several rooms have marked cabinets.
-        var firstCabinet=(r==6 || r==23) ? t.cells().stream()
+        var firstCabinet=(kind==DigKind.CAMP || kind==DigKind.UNFINISHED) ? t.cells().stream()
             .filter(c->c.state().is(dev.riftgun.scorched.CityContent.CABINET.get()))
             .map(BuildTemplate.Cell::offset).findFirst().orElse(null) : null;
         for(var cell:t.cells()) {
@@ -240,16 +241,16 @@ public final class ScorchedLibrary {
             if (reservoir) {
                 if (d.getY()<0 || d.getY()>=domeHeight(d.getX(),d.getZ())) continue;
             } else if (Math.max(Math.abs(d.getX()),Math.abs(d.getZ()-r+3))<=2
-                    && !(r==6 && d.getZ()==1 && Math.abs(d.getX())<=1 && d.getY()<=2)) continue;
+                    && !(kind==DigKind.CAMP && d.getZ()==1 && Math.abs(d.getX())<=1 && d.getY()<=2)) continue;
             var at=origin.offset(d);
             if (!bounds.isInside(at)) continue;
             if (burial!=null && burial.floor(level,at,d,seed)) continue;
             if (cell.state().is(dev.riftgun.scorched.CityContent.CABINET.get())) {
-                String table=switch(r) {
-                    case 6 -> activeCamp(seed)?"camp":"deserted_camp";
-                    case 10 -> "refuge";
-                    case 13 -> "crypt_cache";
-                    case 23 -> "unfinished";
+                String table=switch(kind) {
+                    case CAMP -> activeCamp(seed)?"camp":"deserted_camp";
+                    case REFUGE -> "refuge";
+                    case CRYPT -> "crypt_cache";
+                    case UNFINISHED -> "unfinished";
                     default -> null;
                 };
                 if (firstCabinet!=null && !d.equals(firstCabinet)) table+="_supplies";

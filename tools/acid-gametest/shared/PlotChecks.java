@@ -54,10 +54,16 @@ public final class PlotChecks {
     }
 
     public static void tomb(ServerLevel level, BlockPos center, long seed) {
+        for (var kind : DigKind.values()) {
+            if (DigKind.saved(kind.savedId) != kind) throw new AssertionError("Duplicate dig ID " + kind);
+        }
+        for (int state=0; state<7; state++) {
+            if (DigKind.route(state).savedId != 5+state) throw new AssertionError("Changed tunnel ID " + state);
+        }
         var t=ScorchedLibrary.pick("crypt","default",seed).template();
         for(int side:new int[]{-1,1}) {
             var clip=BoundingBox.fromCorners(center.offset(side<0?-13:0,0,-13),center.offset(side<0?-1:13,7,13));
-            ScorchedLibrary.applyDig(level,center,clip,t,seed,13);
+            ScorchedLibrary.applyDig(level,center,clip,t,seed,DigKind.CRYPT,13);
         }
         int total=0;
         for (int side:new int[]{-1,1}) {
