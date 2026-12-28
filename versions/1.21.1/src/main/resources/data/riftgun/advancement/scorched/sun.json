@@ -1,0 +1,33 @@
+{
+  "parent": "riftgun:scorched/tower",
+  "display": {
+    "icon": {
+      "id": "riftgun:artificial_sun"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.sun"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.sun.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "riftgun:artificial_sun"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

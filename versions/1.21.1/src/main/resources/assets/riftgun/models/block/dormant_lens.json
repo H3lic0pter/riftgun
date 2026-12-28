@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "riftgun:block/lens_cap",
+    "bottom": "riftgun:block/lens_cap",
+    "side": "riftgun:block/dormant_lens"
+  }
+}

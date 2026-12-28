@@ -21,12 +21,19 @@ public final class ScorchedLibrary {
     private static final int LIMIT=512;
     public static final String SHOW=PREFIX+"showcase";
     static final String LOOT="riftgun:chests/scorched/";
-    public static final List<String> TABLES=List.of("outpost","household","foundry","overgrown","overgrown_cache",
+    public static final List<String> TABLES=List.of(
+        //? if <1.21.11 {
+        "keeper","maintenance","lantern","pool",
+        //?}
+        "outpost","household","foundry","overgrown","overgrown_cache",
         "vault","vault_water","unfinished","farm","store","mason","forge","market","water","mining","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine");
     private ScorchedLibrary() {}
 
     public static List<String> names() {
         var list=new ArrayList<>(List.of(SHOW,ScorchedOutpost.NAME,PREFIX+"city"));
+        //? if <1.21.11 {
+        list.add(PREFIX+"lighthouse");
+        //?}
         CITY.forEach(id->list.add(PREFIX+id));
         DIG.forEach(id->list.add(PREFIX+id));
         return list;
@@ -159,6 +166,9 @@ public final class ScorchedLibrary {
                 || !size.equals(t.size()) || !t.anchor().equals(new BlockPos(size.getX()/2,id.equals("sealed_reservoir")?11:
                     id.equals("stone_passage")||id.equals("settlement_mine")?2:0,size.getZ()/2)))
             throw new IllegalArgumentException("检查模板名称、中心锚点及尺寸 "+size.toShortString());
+        //? if <1.21.11 {
+        if (id.equals("lighthouse")) LighthousePlan.prepare(t,false);
+        //?}
         var solid=new HashSet<BlockPos>();
         int loot=0;
         for (var c:t.cells()) {
@@ -201,6 +211,12 @@ public final class ScorchedLibrary {
         }
         var plan=new PlatformPlan(origin,Rotation.NONE,seed,false,false);
         var burial=r==13 ? new Burial(seed) : null;
+        //? if <1.21.11 {
+        // Maps roll once per building, even when several rooms have marked cabinets.
+        var firstCabinet=(r==6 || r==23) ? t.cells().stream()
+            .filter(c->c.state().is(dev.riftgun.scorched.CityContent.CABINET.get()))
+            .map(BuildTemplate.Cell::offset).findFirst().orElse(null) : null;
+        //?}
         for(var cell:t.cells()) {
             var d=cell.offset();
             if (reservoir) {
@@ -218,6 +234,9 @@ public final class ScorchedLibrary {
                     case 23 -> "unfinished";
                     default -> null;
                 };
+                //? if <1.21.11 {
+                if (firstCabinet!=null && !d.equals(firstCabinet)) table+="_supplies";
+                //?}
                 if (table!=null) cell=stocked(cell,table);
             }
             plan.placeCell(level,at,cell);

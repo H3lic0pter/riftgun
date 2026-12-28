@@ -6,7 +6,9 @@
     "WetBottleMixin",
     "RuinHuskMixin",
     "CabinetNameMixin",
-    "LocalBreedingMixin"
+    "LocalBreedingMixin",
+    "SolarCropMixin",
+    "MirrorBottleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

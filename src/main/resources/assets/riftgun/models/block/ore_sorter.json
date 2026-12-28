@@ -3,6 +3,6 @@
   "textures": {
     "side": "riftgun:block/ore_sorter",
     "bottom": "minecraft:block/stone_bricks",
-    "top": "minecraft:block/chiseled_stone_bricks"
+    "top": "riftgun:block/ore_sorter_top"
   }
 }

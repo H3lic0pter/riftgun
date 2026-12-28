@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:scorched/eclipse",
+  "display": {
+    "icon": {
+      "id": "riftgun:artificial_sun"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.align"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.align.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 250
+  }
+}

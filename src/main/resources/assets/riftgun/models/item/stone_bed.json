@@ -1,3 +1,79 @@
 {
-  "parent": "riftgun:block/stone_bed_head"
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/stone",
+    "stone": "minecraft:block/polished_andesite",
+    "mat": "minecraft:block/sandstone_top",
+    "pillow": "minecraft:block/white_wool"
+  },
+  "elements": [
+    {
+      "from": [0, 0, -8],
+      "to": [16, 5, 24],
+      "faces": {
+        "up": {"texture": "#stone", "uv": [0, 0, 16, 16]},
+        "down": {"texture": "#stone", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#stone", "uv": [0, 11, 16, 16]},
+        "south": {"texture": "#stone", "uv": [0, 11, 16, 16]},
+        "east": {"texture": "#stone", "uv": [0, 11, 16, 16]},
+        "west": {"texture": "#stone", "uv": [0, 11, 16, 16]}
+      }
+    },
+    {
+      "from": [0, 5, -8],
+      "to": [16, 9, 24],
+      "faces": {
+        "up": {"texture": "#mat", "uv": [0, 0, 16, 16]},
+        "down": {"texture": "#mat", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#mat", "uv": [0, 12, 16, 16]},
+        "south": {"texture": "#mat", "uv": [0, 12, 16, 16]},
+        "east": {"texture": "#mat", "uv": [0, 12, 16, 16]},
+        "west": {"texture": "#mat", "uv": [0, 12, 16, 16]}
+      }
+    },
+    {
+      "from": [1, 9, -7],
+      "to": [15, 11, -1],
+      "faces": {
+        "up": {"texture": "#pillow", "uv": [0, 0, 16, 16]},
+        "down": {"texture": "#pillow", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#pillow", "uv": [0, 14, 16, 16]},
+        "south": {"texture": "#pillow", "uv": [0, 14, 16, 16]},
+        "east": {"texture": "#pillow", "uv": [0, 14, 16, 16]},
+        "west": {"texture": "#pillow", "uv": [0, 14, 16, 16]}
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [34, -22, 0],
+      "translation": [0, 1, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.25, 0.25, 0.25]
+    },
+    "fixed": {
+      "rotation": [0, 90, 0],
+      "translation": [0, 1, 0],
+      "scale": [0.46, 0.46, 0.46]
+    },
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.27, 0.27, 0.27]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "translation": [0, 1, 0],
+      "scale": [0.28, 0.28, 0.28]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 225, 0],
+      "translation": [0, 1, 0],
+      "scale": [0.28, 0.28, 0.28]
+    }
+  }
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "riftgun:block/dormant_lens"
+    },
+    "lit=true": {
+      "model": "riftgun:block/solar_concentrator"
+    }
+  }
+}

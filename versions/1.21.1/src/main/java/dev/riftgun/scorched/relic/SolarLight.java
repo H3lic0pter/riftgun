@@ -1,0 +1,59 @@
+package dev.riftgun.scorched.relic;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/** Four-block grid clipped to Manhattan radius 12, including the source itself. */
+final class SolarLight extends Block {
+    private static final List<BlockPos> OFFSETS=new ArrayList<>();
+    static {
+        for(int x=-12;x<=12;x+=4) for(int z=-12;z<=12;z+=4)
+            if ((x!=0||z!=0) && Math.abs(x)+Math.abs(z)<=12) OFFSETS.add(new BlockPos(x,0,z));
+    }
+    SolarLight() {
+        super(Properties.of().noCollission().noOcclusion().replaceable().instabreak().noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).lightLevel(s->15));
+    }
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,BlockGetter world,
+            BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context) {
+        return net.minecraft.world.phys.shapes.Shapes.empty();
+    }
+    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
+    @Override protected boolean propagatesSkylightDown(BlockState s,BlockGetter level,BlockPos p) { return true; }
+    @Override protected void onPlace(BlockState s,Level level,BlockPos at,BlockState old,boolean moved) {
+        if (!level.isClientSide) level.scheduleTick(at,this,100);
+    }
+    @Override protected void tick(BlockState s,ServerLevel level,BlockPos p,RandomSource rng) {
+        if (needed(level,p,null)) level.scheduleTick(p,this,100);
+        else level.removeBlock(p,false);
+    }
+    private static boolean needed(ServerLevel level,BlockPos p,BlockPos exclude) {
+        for(var delta:OFFSETS) {
+            var at=p.offset(delta);
+            if (at.equals(exclude) || !level.hasChunkAt(at)) continue;
+            var s=level.getBlockState(at);
+            if (s.is(Relics.SUN.get()) && s.getValue(SolarBlock.LIT) && s.getValue(SolarBlock.LOCK)==0
+                    && SolarField.clear(level,Vec3.atCenterOf(at),Vec3.atCenterOf(p))) return true;
+        }
+        return false;
+    }
+    static void project(ServerLevel level,BlockPos at,boolean lit) {
+        var source=Vec3.atCenterOf(at);
+        for(var delta:OFFSETS) {
+            var p=at.offset(delta);
+            if (!level.hasChunkAt(p)) continue;
+            var s=level.getBlockState(p);
+            boolean ours=s.is(Relics.LIGHT.get());
+            if (!ours && (!lit || !s.isAir() || s.hasBlockEntity())) continue;
+            if (lit && SolarField.clear(level,source,Vec3.atCenterOf(p))) {
+                if (!ours) level.setBlock(p,Relics.LIGHT.get().defaultBlockState(),Block.UPDATE_CLIENTS);
+            } else if (ours && !needed(level,p,at)) level.removeBlock(p,false);
+        }
+    }
+}

@@ -1,0 +1,36 @@
+{
+  "parent": "riftgun:scorched/pool",
+  "display": {
+    "icon": {
+      "id": "riftgun:last_night"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.bottle"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.bottle.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "riftgun:last_night",
+            "components": {
+              "riftgun:empty_night": false
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -1,8 +1,6 @@
 from PIL import Image, ImageDraw
 from pathlib import Path
-from random import Random
 
-rng = Random(912)
 root = Path("src/main/resources/assets/riftgun/textures")
 
 
@@ -20,13 +18,6 @@ def save(name):
 
 def rect(x, y, r, b, color):
     pen.rectangle((x, y, r, b), "#" + color)
-
-
-def tile(base, spread):
-    for x in range(im.width):
-        for y in range(im.height):
-            shift = rng.randint(-spread, spread)
-            im.putpixel((x, y), tuple(max(0, min(255, i+shift)) for i in base))
 
 
 def sprite(x, y, rows, colors):
@@ -61,39 +52,7 @@ start(18)
 sprite(4, 3, drop, blue)
 save("mob_effect/wet")
 
-for desk in (False, True):
-    start()
-    tile((94, 89, 89), 12)
-    for y in (0, 7, 14):
-        rect(0, y, 15, y, "b3aba0")
-        rect(0, y+1, 15, y+1, "42383b")
-    for x in (1, 13):
-        rect(x, 0, x+1, 15, "573733")
-        rect(x, 1, x, 14, "c0794e")
-        for y in (2, 12):
-            rect(x, y, x, y, "ffd585")
-    if desk:
-        rect(3, 1, 12, 14, "163244")
-        sprite(3, 2, drop, blue)
-    else:
-        rect(5, 6, 10, 9, "422e2b")
-        rect(6, 7, 9, 8, "da864b")
-        rect(7, 7, 8, 7, "ffe08c")
-    save("block/water_desk" if desk else "block/stone_press")
-
-start()
-tile((245, 171, 34), 14)
-for _ in range(12):
-    x, y = rng.randrange(16), rng.randrange(16)
-    rect(x, y, x+2, y, "ffe071")
-save("block/pressed_juice")
-start()
-tile((104, 65, 26), 18)
-for _ in range(33):
-    x, y = rng.randrange(15), rng.randrange(15)
-    sprite(x, y, "21 10", ["be5515", "f2931a", "ffe058"])
-save("block/crushed_berries")
-
+# Workstation textures are authored in scorched-workstations.mjs.
 # VillagerModel UV sheets. All designs below are clothing overlays on the
 # game's base skin. Dots expose the skin, including the face and folded hands.
 # 0..5 main cloth, a..f secondary material, A..E leather, g..j brass.
@@ -290,24 +249,6 @@ outfit('armorer', 'hide', 'iron', '''
     BCChhCCB ABAggABA 2BCDCCB2 2BCCDCB2 2BCBCCB2
     2BCCDCB2 2BCCCBB2 2ABBBBA2 12211221 01111110''')
 
-
-# Copper corner plates and an eclipse lock on the vault doors.
-start()
-tile((73, 69, 70), 8)
-for x in (0, 14):
-    rect(x, 0, x+1, 15, "422a2c")
-    rect(x, 1, x, 14, "ad5936")
-for y in (1, 12):
-    rect(0, y, 15, y+2, "643528")
-    rect(0, y, 15, y, "e7955c")
-    rect(1, y+1, 14, y+1, "b66540")
-    for x in (1, 13):
-        rect(x, y, x+1, y+2, "914831")
-        rect(x, y, x, y, "ffc88b")
-rect(0, 6, 15, 6, "2f2426")
-sprite(5, 4, ".0000. 012210 023320 023320 012210 .0110. ..00..",
-       ["63351c", "c37b22", "ffce51", "2c242b"])
-save("block/copper_cabinet")
 
 start()
 sprite(3, 2, drop, ["ffd052", "165992", "249dbf", "92ecff"])

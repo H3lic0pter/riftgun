@@ -17,7 +17,7 @@ public final class ScorchedWorld {
         //? if >=1.21.11 {
         /*return level.getDefaultClockTime();
         *///?} else {
-        return level.getDayTime();
+        return dev.riftgun.scorched.relic.NightSky.time(level);
         //?}
     }
 

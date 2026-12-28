@@ -3,6 +3,6 @@
   "textures": {
     "side": "riftgun:block/copper_cabinet",
     "bottom": "minecraft:block/stone_bricks",
-    "top": "minecraft:block/smooth_stone"
+    "top": "riftgun:block/copper_cabinet_top"
   }
 }

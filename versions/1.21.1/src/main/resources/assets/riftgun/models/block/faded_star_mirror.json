@@ -1,0 +1,6 @@
+{
+  "parent": "riftgun:block/star_mirror",
+  "textures": {
+    "top": "riftgun:block/faded_star_mirror"
+  }
+}

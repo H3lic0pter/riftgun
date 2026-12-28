@@ -1,0 +1,29 @@
+{
+  "parent": "riftgun:scorched/bottle",
+  "display": {
+    "icon": {
+      "id": "riftgun:last_night",
+      "components": {
+        "minecraft:custom_model_data": 1
+      }
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.capture"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.capture.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

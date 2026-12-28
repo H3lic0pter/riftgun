@@ -1,0 +1,26 @@
+{
+  "parent": "riftgun:scorched/sun",
+  "display": {
+    "icon": {
+      "id": "minecraft:sunflower"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.dawn"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.dawn.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

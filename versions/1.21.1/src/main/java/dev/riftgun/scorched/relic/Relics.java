@@ -1,0 +1,55 @@
+package dev.riftgun.scorched.relic;
+
+import com.mojang.serialization.Codec;
+import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.saveddata.maps.MapDecorationType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class Relics {
+    private static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(Registries.BLOCK,"riftgun");
+    private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(Registries.ITEM,"riftgun");
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,"riftgun");
+    private static final DeferredRegister.DataComponents DATA=DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE,"riftgun");
+    public static final Supplier<DataComponentType<Boolean>> EMPTY=DATA.registerComponentType("empty_night",b->
+        b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    public static final Supplier<Block> SUN=BLOCKS.register("artificial_sun",()->new SolarBlock(false));
+    public static final Supplier<Block> LENS=BLOCKS.register("solar_concentrator",()->new SolarBlock(true));
+    public static final Supplier<Block> LIGHT=BLOCKS.register("solar_light",SolarLight::new);
+    public static final Supplier<Block> MIRROR=BLOCKS.register("star_mirror",StarMirror.Active::new);
+    public static final Supplier<Block> FADED=BLOCKS.register("faded_star_mirror",()->new StarMirror(BlockBehaviour.Properties.of()
+        .strength(1.5f,6)));
+    public static final Supplier<Item> NIGHT=ITEMS.register("last_night",LastNight::new);
+    public static final Supplier<BlockEntityType<SolarDevice>> DEVICE=ENTITIES.register("solar_device",
+        ()->BlockEntityType.Builder.of(SolarDevice::new,SUN.get(),LENS.get(),MIRROR.get()).build(null));
+
+    public enum Access { ALL, OPERATORS, SCORCHED_ONLY }
+    private static final ModConfigSpec.Builder SETTINGS=new ModConfigSpec.Builder();
+    public static final ModConfigSpec.EnumValue<Access> ACCESS=SETTINGS.comment("Who can change Overworld time with The Last Night")
+        .defineEnum("overworldTime",Access.ALL);
+
+    public static void register(IEventBus bus,ModContainer mod) {
+        ITEMS.register("artificial_sun",()->new BlockItem(SUN.get(),new Item.Properties().stacksTo(1).fireResistant()));
+        ITEMS.register("faded_star_mirror",()->new BlockItem(FADED.get(),new Item.Properties()));
+        var markers=DeferredRegister.<MapDecorationType>create(Registries.MAP_DECORATION_TYPE,"riftgun");
+        markers.register("lighthouse",id->new MapDecorationType(id,true,0xff9925,true,false));
+        markers.register(bus);
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        DATA.register(bus);
+        ENTITIES.register(bus);
+        mod.registerConfig(ModConfig.Type.SERVER,SETTINGS.build(),"riftgun-relics-server.toml");
+    }
+
+    private Relics() {}
+}

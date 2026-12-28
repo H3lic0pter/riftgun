@@ -149,6 +149,8 @@ public final class RiftGun {
         dev.riftgun.adventure.Analyzer.register(modBus);
         dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
         dev.riftgun.scorched.CityContent.register(modBus);
+        dev.riftgun.scorched.relic.Relics.register(modBus,container);
+        modBus.addListener(dev.riftgun.scorched.relic.NightSky::register);
         var biomes = DeferredRegister.create(Registries.BIOME_SOURCE, MOD_ID);
         biomes.register("scorched_origin", () -> dev.riftgun.scorched.OriginBiomes.CODEC);
         biomes.register(modBus);
@@ -158,6 +160,8 @@ public final class RiftGun {
         pieces.register("scorched_chamber", () -> SettlementStructure.PIECE);
         types.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.TYPE);
         pieces.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.PIECE);
+        types.register("lighthouse", () -> dev.riftgun.adventure.structure.Lighthouse.TYPE);
+        pieces.register("lighthouse", () -> dev.riftgun.adventure.structure.Lighthouse.PIECE);
         types.register(modBus);
         pieces.register(modBus);
         EFFECTS.register(modBus);
@@ -201,6 +205,9 @@ public final class RiftGun {
         event.accept(PortalFluids.DIMENSIONAL_BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
         event.accept(dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.SUN.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.NIGHT.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.FADED.get());
         event.accept(dev.riftgun.scorched.CityContent.BED.get());
         event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
         event.accept(dev.riftgun.scorched.CityContent.COPPER_CABINET.get());

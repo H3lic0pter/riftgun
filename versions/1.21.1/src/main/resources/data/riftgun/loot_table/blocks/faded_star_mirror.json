@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "riftgun:faded_star_mirror",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

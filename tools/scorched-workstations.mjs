@@ -1,0 +1,265 @@
+// Hand-pixelled 16x16 stonework. Seven stone values, dark iron, copper, water and moss.
+import { png } from './pixel-png.mjs'
+const shared='src/main/resources/assets/riftgun/textures/block/'
+const local='versions/1.21.1/'+shared
+const palette={}
+function ramp(keys,colors){
+ const values=colors.split(' ')
+ if(values.length!==keys.length) throw Error(keys)
+ for(let i=0;i<keys.length;i++){
+  if(Object.hasOwn(palette,keys[i])) throw Error('Duplicate color '+keys[i])
+  palette[keys[i]]=parseInt(values[i],16)
+ }
+}
+ramp('01234567','252127 37343b 4a474c 605c5b 78736c 918981 ada599 cbc1ac')
+// Copper uses the water ramp's blue-green "e" for patina.
+ramp('abcdf','452a25 703c2c 9c5335 c87648 ffce8c')
+ramp('ABCDE','161a23 282e39 3c4651 596672 8996a1')
+ramp('qwertyu','10293a 14405a 17627c 22899b 49b6ba 80ded2 d1f6db')
+ramp('ghijkl','293124 374b28 50662f 748638 a5af51 d8d974')
+ramp('mnop','a66b12 eca51b ffd447 fff18a')
+function tile(name,rows,root=shared){
+ const pixels=rows.trim().split(/\s+/)
+ if(pixels.length!==16) throw Error(name+' height '+pixels.length)
+ pixels.forEach((r,i)=>{if(r.length!==16||[...r].some(c=>palette[c]==null))throw Error(name+' '+i+' '+r)})
+ png(root+name+'.png',16,16,(x,y)=>palette[pixels[y][x]])
+}
+tile('water_desk',`
+6555666556655655
+5444544454444544
+2223222222322232
+45acdefedddcca54
+34acbbaaaabbba43
+34abqwquytrqaa53
+45abqwqyrerqba43
+34abqeqteweqba43
+34abqwquytrqba44
+43abqeqtrweqba53
+34abqwqtrweqba43
+34acqqaaccqqba43
+45acccdeffedca54
+222211abbcba1122
+565554abbaaa6554
+3433333222233343`,local)
+tile('water_desk_top',`
+4555654bcc465554
+5666554dee455665
+565ccccdecccc455
+54cdbaabbbaabc54
+54cbqwwwweewab54
+65caweertteewb45
+55cawetyrreteb45
+bdcawerwqwertbcd
+becawetyqwretbce
+45caweetertrwb45
+65cbqwreettewb54
+54cbwweeeewwac54
+54bccbbbbbbbcd54
+65445ccdedcc4465
+5566554ceb455655
+4554554bca455454`,local)
+tile('ore_sorter',`
+DEEDEEDDDDEEDEED
+CDDCDBCCCCBDDCDC
+BAAAABAAAABAAAAB
+5C765666566657C5
+4C4BBBBBBBBBB4C4
+3C3ADACADACAA3C3
+4C3ACABACABAA3C4
+3D3ABAAABAAAA3D3
+4C455555555554C4
+3C2DDCCCCCCDD2C3
+4C2CAAdeedAAC2C4
+3C2BAAbccbAAB2C3
+4C2BBBBBBBBBB2C4
+1B122222222221B1
+5445655445546544
+3334333333343333`)
+tile('ore_sorter_top',`
+CCDDCDDDDDCDDDCC
+CECCCCCCDCCCCCEC
+DCBAAAAAABBAAACC
+DCACBCBCBDdeBACD
+CCACACACABdcBACD
+DCBCCCBCCBCBBACD
+DCACACACAAAAAACC
+DCACBCAAAAAAAACD
+CCACCBAA7fcACBCD
+DCACACAB6edACACD
+DCBC5EBAABAABBCD
+DCAD76CACACACACC
+CCAC5DBCCBCCBACD
+DCBAAAAAAAAABBCD
+CECCCCDCCCCCDCEC
+CCDDDDDCDDCDDDCC`)
+tile('berry_table',`
+55jihikjikkijj55
+44hjhiijijhihi44
+32ghgghigghghg23
+65igh54h455igj56
+54hjg323334jhih4
+43ijh344543hkgj4
+44hikg44443hhgh3
+54ghgj45543ia344
+43opgi34333noa34
+44nmggh3443om344
+34agopg4443ag344
+4343nma344334434
+5444aa4555544545
+2222322222222322
+5655566555656555
+3433334333343333`)
+tile('berry_table_top',`
+5665656555655655
+6ijhjiihijjjiih5
+5ikljihghjkjijk5
+5hjjhgamnghhijk6
+6iihgopmahijihh5
+5ijhbanmghljhgi5
+5hjhghhgghkjhij5
+6gijiijhhghghjk5
+5hikljhigammghj6
+5gijjhghaopnagh5
+5hihgamnhnmaghj5
+6hjghpoaghghjlk5
+5ijhhnmghjiihkj6
+5hjiiighijkjihh5
+5hjiijjhhijhgii5
+5656555565656555`)
+tile('stone_press',`
+5665566656655655
+4454444554454454
+eddddedddeddddde
+cfcbbcccbccbbcfc
+ababaaaaaaaaabaa
+5434543444345434
+4434433443444434
+453443bccb354344
+44343bdeedb44344
+34343ceaaec44343
+44343bcddcb44344
+443443a11a344344
+deedddbccbdddeed
+cbcbccbaabcccbcc
+aaaaaa2112aaaaaa
+3434434443443443`,local)
+tile('stone_press_rim',`
+ed655666555665de
+dc444344344344cd
+6422222222222246
+5423443433433245
+6424334344344245
+5324322222234246
+5423324444233245
+5424324334234246
+6424324334234245
+5423324444233245
+6424322222234235
+5424334434334246
+5423433443443245
+6422222222222245
+dc444344344344cd
+ed655666555665de`,local)
+tile('stone_press_inner',`
+4444544454444454
+3333333333333333
+3433344333443334
+3323333233332333
+3233333233233333
+3232333223233332
+2223232222233222
+2232222233222222
+2232223222222232
+2222222222222222
+2222222222212222
+2221222212212222
+1221222112111221
+1111111111111111
+1111111111111111
+1111111111111111`,local)
+tile('crushed_berries',`
+bbmnomabchhnobbm
+amnpombahijmomnb
+bahnmmnbghmnbnop
+nhhimmponbmmamno
+oijhbanonmmnbbam
+mhhmnmbmmnomnhha
+nbnoonhbbmonmijm
+ambonihhnbmnghno
+onbmhhampomnmbmo
+nmmnabmnoonbnomm
+mboponmmbmghbnon
+ahnonmnbmijhmbmm
+nimmmbnophhbmnon
+ohhbnmmnomnmmpoo
+nmmonbmmbmonbmnn
+bamnhijhammnbbmb`)
+// Recessed drawers and a matching stone lid. Vault hardware uses hammered copper.
+tile('stone_cabinet',`
+6556566556655655
+5445444444445444
+2222222222222222
+6411111111111146
+5365566666556535
+53444CDDDDC44435
+53443BAAAAB34435
+5344443334444335
+5322222222222235
+5365655556656535
+53444CDDDDC44435
+53443BAAAAB34435
+5344443334444335
+4311111111111134
+6555655655655556
+3334333333333433`)
+tile('stone_cabinet_top',`
+6556556655565656
+5444444444444445
+5422222222222245
+5425656555565246
+6425444444444245
+5425443444544245
+5425444444444246
+6424444443444245
+5425444444444245
+6425444544444245
+5425444444444246
+5425444445444245
+6424444444443245
+5422222222222246
+5444444444444445
+5655566555655655`)
+tile('copper_cabinet',`
+dddc65566556cddd
+cfdc54444445cdfc
+dbbbbbbbbbbbbbbd
+ca655565655655ac
+ca54444bb44445ac
+ca4444bddb4444ac
+bb333bdffdb333bb
+dcccbdfAAfdbcccd
+cbbbcdcAAcdcbbbc
+ba111bcddcb111ab
+ca6555bccb5565ac
+ca44444bb44444ac
+ca343444444434ac
+dbbbbbbbbbbbbbbd
+cfdc55565555cdfc
+cccb33343333bccc`,local)
+tile('copper_cabinet_top',`
+dddc65566556cddd
+cfdc54444445cdfc
+ddcbbbbbbbbbbcdd
+ccbd55565655dbcc
+65b54444444445b6
+54b54444444445b5
+54b5444cc44445b5
+64b544cddc4445b6
+54b544cddc4445b5
+54b5444cc44445b5
+54b54444444445b6
+64b54444444445b5
+ccbd55565655dbcc
+ddcbbbbbbbbbbcdd
+cfdc54444445cdfc
+dddc65566556cddd`,local)

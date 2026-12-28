@@ -1,0 +1,22 @@
+{
+  "parent": "riftgun:block/faded_star_mirror",
+  "display": {
+    "gui": {
+      "rotation": [
+        55,
+        20,
+        0
+      ],
+      "translation": [
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}

@@ -3,6 +3,6 @@
   "textures": {
     "side": "riftgun:block/berry_table",
     "bottom": "minecraft:block/stone_bricks",
-    "top": "minecraft:block/moss_block"
+    "top": "riftgun:block/berry_table_top"
   }
 }

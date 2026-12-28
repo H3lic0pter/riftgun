@@ -39,7 +39,7 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerSeaEffects(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
         event.register(ResourceLocation.parse(dev.riftgun.acid.CorrosiveSea.ID), new CorrosiveSeaEffects());
-        event.register(ResourceLocation.parse(dev.riftgun.scorched.ScorchedWorld.ID), new CorrosiveSeaEffects());
+        event.register(ResourceLocation.parse(dev.riftgun.scorched.ScorchedWorld.ID), new ScorchedEffects());
     }
 
     private static final ModelResourceLocation PORTAL_GUN_MODEL = ModelResourceLocation.inventory(
@@ -218,10 +218,18 @@ public final class ClientModEvents {
                 com.mojang.blaze3d.systems.RenderSystem.setShaderFogEnd(Math.min(range, far));
             }
         }, dev.riftgun.acid.AcidContent.TYPE.get());
-        event.registerFluidType(fluidStyle(0xFFB52E), dev.riftgun.scorched.fluid.GlowJuice.TYPE.get());
+        event.registerFluidType(GLOW_JUICE_STYLE, dev.riftgun.scorched.fluid.GlowJuice.TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.UNSTABLE_RGB), PortalFluids.UNSTABLE_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.PORTAL_RGB), PortalFluids.PORTAL_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.DIMENSIONAL_RGB), PortalFluids.DIMENSIONAL_TYPE.get());
+    }
+
+    private static final IClientFluidTypeExtensions GLOW_JUICE_STYLE = fluidStyle(0xFFB52E);
+
+    @SubscribeEvent
+    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> GLOW_JUICE_STYLE.getTintColor(),
+            dev.riftgun.scorched.CityContent.PRESS.get());
     }
 
     @SubscribeEvent

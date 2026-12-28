@@ -2,7 +2,7 @@
 
 [地下世界交接](handoff-1.21.1.md)之后的 P9～P14。本文记录验收目标。面向 NeoForge 1.21.1 的新世界，不做旧存档迁移。完整地图交易和长期平衡另行处理。
 
-后续构想见[维度之宝备选](dimension-treasures.md)。
+后续构想见[灼境维度之宝](dimension-treasures.md)。
 
 ## P9 潮湿
 

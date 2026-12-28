@@ -34,6 +34,9 @@ public final class ScorchedPieces {
     public static int domeHeight(int x,int z) { return Ruins.ceiling(x,z); }
 
     public static BlockPos size(String id) {
+        //? if <1.21.11 {
+        if (id.equals("lighthouse")) return dev.riftgun.adventure.structure.LighthousePlan.SIZE;
+        //?}
         if (id.equals("outpost")) return new BlockPos(19,8,19);
         if (id.equals("shop") || id.equals("stall")) return new BlockPos(5,8,5);
         if (CITY.contains(id)) return new BlockPos(id.equals("narrow_house")?5:7,9,7);
@@ -45,6 +48,9 @@ public final class ScorchedPieces {
     }
 
     public static BuildTemplate create(String id,long seed) {
+        //? if <1.21.11 {
+        if (id.equals("lighthouse")) return dev.riftgun.adventure.structure.LighthousePlan.base();
+        //?}
         var result=new ScorchedPieces();
         var size=size(id);
         int k=DIG.indexOf(id);

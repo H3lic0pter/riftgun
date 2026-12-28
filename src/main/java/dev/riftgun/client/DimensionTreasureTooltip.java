@@ -26,6 +26,16 @@ final class DimensionTreasureTooltip {
                 detail(lines, "tooltip.riftgun.acid_core.health");
                 detail(lines, "tooltip.riftgun.acid_core.swimming");
             }
+        //? if <1.21.11 {
+        } else if (stack.is(dev.riftgun.scorched.relic.Relics.SUN.get().asItem()) || stack.is(dev.riftgun.scorched.relic.Relics.NIGHT.get())) {
+            String key="tooltip.riftgun."+ (stack.is(dev.riftgun.scorched.relic.Relics.SUN.get().asItem())?"artificial_sun":
+                dev.riftgun.scorched.relic.LastNight.empty(stack)?"empty_night":"last_night");
+            lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            if (expanded) {
+                detail(lines,key+".use");
+                detail(lines,key+".extra");
+            }
+        //?}
         } else {
             return false;
         }

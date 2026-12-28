@@ -1,0 +1,10 @@
+{
+  "type": "riftgun:lighthouse",
+  "biomes": [
+    "riftgun:dry_ocean",
+    "riftgun:dry_deep_ocean"
+  ],
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

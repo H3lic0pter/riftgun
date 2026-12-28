@@ -1,0 +1,23 @@
+{
+  "parent": "riftgun:adventure/root",
+  "display": {
+    "icon": {
+      "id": "riftgun:glow_berry_juice_bucket"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.world"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.world.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "all": "riftgun:block/water_desk"
+    "side": "riftgun:block/water_desk",
+    "bottom": "minecraft:block/stone_bricks",
+    "top": "riftgun:block/water_desk_top"
   }
 }

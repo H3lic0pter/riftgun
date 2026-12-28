@@ -27,7 +27,9 @@ public record BuildSelection(String name, String dimension, BlockPos min, BlockP
         BlockPos max=new BlockPos(box.maxX(),box.maxY(),box.maxZ());
         if (anchor==null) {
             anchor=BuildJobs.PLATFORM.equals(name) ? min.offset(BuildJobs.DECK) :
-                min.offset(box.getXSpan()/2,0,box.getZSpan()/2);
+                min.offset(box.getXSpan()/2,
+                    name.equals("scorched/sealed_reservoir") && box.getYSpan()==38 ? 11 : 0,
+                    box.getZSpan()/2);
         }
         return new BuildSelection(name,level.dimension().location().toString(),min,max,anchor,true);
     }

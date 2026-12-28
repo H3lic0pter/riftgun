@@ -152,6 +152,17 @@ final class PlatformPlan {
         }
         //? if <1.21.11 {
         be.loadWithComponents(copy,level.registryAccess());
+        // WorldGenRegion materializes the device but leaves a DUMMY tag in the protochunk.
+        // Keep only the wired entity so mining a freshly generated lens cannot revive the placeholder.
+        if (be instanceof dev.riftgun.scorched.relic.SolarDevice
+                && level instanceof net.minecraft.server.level.WorldGenRegion
+                && level.getChunk(p) instanceof net.minecraft.world.level.chunk.ProtoChunk chunk) {
+            var pending=chunk.getBlockEntityNbt(p);
+            if (pending!=null && "DUMMY".equals(pending.getString("id"))) {
+                chunk.removeBlockEntity(p);
+                chunk.setBlockEntity(be);
+            }
+        }
         //?} else {
         /*be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(
             net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), copy));

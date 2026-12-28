@@ -1,0 +1,37 @@
+{
+  "parent": "riftgun:scorched/world",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.pool"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.pool.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "structures": "riftgun:sealed_reservoir",
+              "dimension": "riftgun:scorched_world"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "parent": "riftgun:scorched/world",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.tower"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.tower.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "structures": "riftgun:lighthouse",
+              "dimension": "riftgun:scorched_world"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

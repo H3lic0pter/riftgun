@@ -16,6 +16,6 @@ abstract class ScorchedLightMixin {
     @Inject(method = "updateSkyBrightness", at = @At("TAIL"))
     private void riftgun$light(CallbackInfo ci) {
         Level level = (Level) (Object) this;
-        if (level.dimension().equals(ScorchedWorld.KEY)) skyDarken = 15 - SolarCycle.light(level.getDayTime());
+        if (level.dimension().equals(ScorchedWorld.KEY)) skyDarken = 15 - SolarCycle.light(ScorchedWorld.time(level));
     }
 }
