@@ -34,6 +34,12 @@
 
 桶体模型按填充量编号。[0](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_0.json)、[1](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_1.json)、[2](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_2.json)、[3](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_3.json)、[4](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_4.json)、[5](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_5.json)、[6](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_6.json)、[7](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_7.json)、[8](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_8.json)、[9](../../versions/1.21.1/src/main/resources/assets/riftgun/models/block/stone_press_9.json)。0 为空桶，1 到 8 为果浆，9 为果汁。
 
+## 天空和日蚀币
+
+- [日蚀币](../../versions/1.21.1/src/main/resources/assets/riftgun/textures/item/eclipse_coin.png) 使用 16×16 透明画布，由 [eclipse-coin.mjs](../../tools/eclipse-coin.mjs) 生成。
+- 1.21.1 的次日由 [SecondSunRenderer.java](../../versions/1.21.1/src/main/java/dev/riftgun/client/render/SecondSunRenderer.java) 在运行时直接引用 `minecraft:textures/environment/sun.png`。亮面按相位裁切，暗红面直接叠在天空上。资源包替换原版太阳时，建议保留中心占整张纹理四分之一边长的比例。
+- [ScorchedSunSprites.java](../../tools/ScorchedSunSprites.java) 只生成 26.1.2 的八相资源。
+
 ## 手改须知
 
 普通构建直接打包 PNG。单独执行 [scorched-relics.mjs](../../tools/scorched-relics.mjs) 或 [scorched-workstations.mjs](../../tools/scorched-workstations.mjs) 会分别重新生成维度之宝或工作方块贴图，覆盖同名文件。手改后请保留自己的 PNG，或将改动同步回对应脚本。

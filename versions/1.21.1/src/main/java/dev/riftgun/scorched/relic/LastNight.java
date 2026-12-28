@@ -18,6 +18,13 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.phys.Vec3;
 
 public final class LastNight extends Item {
+    public static final int COOLDOWN_TICKS=15*20;
+
+    // Daytime changes when the bottle is used. Game time keeps ticking across dimensions.
+    public static int remaining(ItemStack stack,Level level) {
+        return Math.clamp(stack.getOrDefault(Relics.NIGHT_READY_AT.get(),0L)-level.getGameTime(),0,COOLDOWN_TICKS);
+    }
+
     LastNight() { super(new Properties().stacksTo(1).fireResistant().component(Relics.EMPTY.get(),false)); }
 
     public static boolean empty(ItemStack stack) { return stack.getOrDefault(Relics.EMPTY.get(),false); }
@@ -59,6 +66,7 @@ public final class LastNight extends Item {
         return null;
     }
     private static boolean valid(ServerPlayer p,ItemStack stack) {
+        if (remaining(stack,p.level())>0) return false;
         String reason=invalid(p,empty(stack));
         if (reason==null) return true;
         p.displayClientMessage(Component.translatable(reason),true);
@@ -66,7 +74,7 @@ public final class LastNight extends Item {
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level,Player p,InteractionHand hand) {
         ItemStack stack=p.getItemInHand(hand);
-        if (p instanceof ServerPlayer server && !valid(server,stack)) return InteractionResultHolder.fail(stack);
+        if (remaining(stack,level)>0 || p instanceof ServerPlayer server && !valid(server,stack)) return InteractionResultHolder.fail(stack);
         p.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
     }
@@ -103,6 +111,7 @@ public final class LastNight extends Item {
             message="message.riftgun.night.night";
         }
         setEmpty(stack,!capture);
+        stack.set(Relics.NIGHT_READY_AT.get(),level.getGameTime()+COOLDOWN_TICKS);
         if (capture) RelicEvents.award(p,"bottle");
         level.playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_RESONATE,SoundSource.PLAYERS,1,1);
         level.sendParticles(ParticleTypes.END_ROD,p.getX(),p.getEyeY(),p.getZ(),42,.35,.4,.35,.14);

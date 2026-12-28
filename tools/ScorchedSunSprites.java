@@ -4,7 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
-/** Run from the repository root with java tools/ScorchedSunSprites.java. */
+/** 26.1.2 only. Run from the repository root with java tools/ScorchedSunSprites.java. */
 public final class ScorchedSunSprites {
     private static final int SIZE = 64;
     private static final int EDGE = 20;
@@ -39,18 +39,15 @@ public final class ScorchedSunSprites {
     }
 
     public static void main(String[] args) throws IOException {
-        var atlas = new BufferedImage(SIZE * 4, SIZE * 2, BufferedImage.TYPE_INT_ARGB);
         for (int phase = 0; phase < 8; phase++) {
             var tile = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
             for (int y = 0; y < SIZE; y++) {
                 for (int x = 0; x < SIZE; x++) {
                     int color = pixel(x, y, phase);
                     tile.setRGB(x, y, color);
-                    atlas.setRGB(phase % 4 * SIZE + x, phase / 4 * SIZE + y, color);
                 }
             }
             save(tile, "26.1.2", "celestial/second_sun/" + phase + ".png");
         }
-        save(atlas, "1.21.1", "second_sun.png");
     }
 }

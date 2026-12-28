@@ -23,6 +23,8 @@ public final class Relics {
     private static final DeferredRegister.DataComponents DATA=DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE,"riftgun");
     public static final Supplier<DataComponentType<Boolean>> EMPTY=DATA.registerComponentType("empty_night",b->
         b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    public static final Supplier<DataComponentType<Long>> NIGHT_READY_AT=DATA.registerComponentType("night_ready_at",b->
+        b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     public static final Supplier<Block> SUN=BLOCKS.register("artificial_sun",()->new SolarBlock(false));
     public static final Supplier<Block> LENS=BLOCKS.register("solar_concentrator",()->new SolarBlock(true));
     public static final Supplier<Block> LIGHT=BLOCKS.register("solar_light",SolarLight::new);

@@ -73,8 +73,9 @@ public final class CityContent {
     public static final Supplier<VillagerProfession> KEEPER = job("water_keeper", WATER_DESK);
 
     private static Supplier<Block> block(String name, Function<BlockBehaviour.Properties,Block> create) {
-        var block = BLOCKS.register(name, id -> create.apply(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)
-            ));
+        var block = BLOCKS.register(name, id -> create.apply(name.equals("stone_bed")
+            ? BlockBehaviour.Properties.of().mapColor(Blocks.STONE_BRICKS.defaultMapColor()).strength(.8f,6)
+            : BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)));
         ITEMS.register(name, id -> {
             var props = new Item.Properties();
             return name.equals("stone_bed") ? new BedItem(block.get(),props.stacksTo(1)) : new BlockItem(block.get(),props);

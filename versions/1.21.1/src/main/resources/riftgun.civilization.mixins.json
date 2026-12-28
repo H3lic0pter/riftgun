@@ -8,6 +8,7 @@
     "CabinetNameMixin",
     "LocalBreedingMixin",
     "SolarCropMixin",
+    "ScorchedWaterMixin",
     "MirrorBottleMixin"
   ],
   "injectors": {

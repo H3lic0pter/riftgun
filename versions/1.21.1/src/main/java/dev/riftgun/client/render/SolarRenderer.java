@@ -90,10 +90,10 @@ public final class SolarRenderer implements BlockEntityRenderer<SolarDevice> {
             if (on) {
                 pose.mulPose(net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
                 var flare=buffers.getBuffer(RenderType.entityTranslucentEmissive(CORONA));
-                for (int i=0;i<2;i++) {
+                for (int i=0;i<8;i++) {
                     pose.pushPose();
-                    pose.mulPose(Axis.ZP.rotationDegrees(i*180));
-                    pose.translate(-.405,.385+.025*Math.sin(t*.09+i*3),.18);
+                    pose.mulPose(Axis.ZP.rotationDegrees(i*45));
+                    pose.translate(-.405,.385+.025*Math.sin(t*.09+i*Math.PI/4),.18);
                     face(pose,flare,.215f,0,-1,LightTexture.FULL_BRIGHT);
                     pose.popPose();
                 }

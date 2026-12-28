@@ -1,6 +1,11 @@
 package dev.riftgun.client;
 
 import dev.riftgun.core.registry.RiftContent;
+import dev.riftgun.scorched.relic.LastNight;
+import dev.riftgun.scorched.relic.Relics;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.riftgun.RiftGun;
@@ -222,6 +227,21 @@ public final class ClientModEvents {
         event.registerFluidType(fluidStyle(PortalFuelProfiles.UNSTABLE_RGB), PortalFluids.UNSTABLE_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.PORTAL_RGB), PortalFluids.PORTAL_TYPE.get());
         event.registerFluidType(fluidStyle(PortalFuelProfiles.DIMENSIONAL_RGB), PortalFluids.DIMENSIONAL_TYPE.get());
+    }
+
+    @SubscribeEvent
+    public static void registerBottleCooldown(RegisterItemDecorationsEvent event) {
+        event.register(Relics.NIGHT.get(),(gui,font,stack,x,y)-> {
+            var client=Minecraft.getInstance();
+            if (client.level==null) return false;
+            int remaining=LastNight.remaining(stack,client.level);
+            if (remaining>0) {
+                float ticks=remaining-client.getTimer().getGameTimeDeltaPartialTick(true);
+                int height=(int)Math.ceil(16*ticks/LastNight.COOLDOWN_TICKS);
+                gui.fill(RenderType.guiOverlay(),x,y+16-height,x+16,y+16,Integer.MAX_VALUE);
+            }
+            return false;
+        });
     }
 
     private static final IClientFluidTypeExtensions GLOW_JUICE_STYLE = fluidStyle(0xFFB52E);
