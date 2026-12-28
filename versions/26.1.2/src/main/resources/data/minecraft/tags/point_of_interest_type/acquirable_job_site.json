@@ -1,1 +1,7 @@
-{ "values": ["riftgun:berry_grower", "riftgun:juicer", "riftgun:miner"] }
+{
+  "values": [
+    "riftgun:berry_grower",
+    "riftgun:water_keeper",
+    "riftgun:miner"
+  ]
+}

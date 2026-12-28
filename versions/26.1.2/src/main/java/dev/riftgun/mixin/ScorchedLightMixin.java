@@ -11,15 +11,19 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(EnvironmentAttributeSystem.Builder.class)
 abstract class ScorchedLightMixin {
+    @org.spongepowered.asm.mixin.Unique private static final net.minecraft.world.level.MoonPhase[] RIFTGUN_PHASES=net.minecraft.world.level.MoonPhase.values();
+
     @ModifyReturnValue(method = "addDefaultLayers", at = @At("RETURN"))
     private EnvironmentAttributeSystem.Builder riftgun$light(EnvironmentAttributeSystem.Builder builder, Level level) {
         if (!level.dimension().equals(ScorchedWorld.KEY)) return builder;
-        return builder.addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_LEVEL,
-                (base, tick) -> (float) SolarCycle.light(level.getDefaultClockTime()))
+        return builder.addTimeBasedLayer(EnvironmentAttributes.MOON_PHASE,
+                (base,tick) -> RIFTGUN_PHASES[SolarCycle.phase(ScorchedWorld.time(level))])
+            .addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_LEVEL,
+                (base, tick) -> (float) SolarCycle.light(ScorchedWorld.time(level)))
             .addTimeBasedLayer(EnvironmentAttributes.STAR_BRIGHTNESS, (base, tick) -> 0f)
             .addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR,
-                (base, tick) -> SolarCycle.color(level.getDefaultClockTime()))
+                (base, tick) -> SolarCycle.color(ScorchedWorld.time(level)))
             .addTimeBasedLayer(EnvironmentAttributes.SKY_LIGHT_FACTOR,
-                (base, tick) -> SolarCycle.factor(level.getDefaultClockTime()));
+                (base, tick) -> SolarCycle.factor(ScorchedWorld.time(level)));
     }
 }

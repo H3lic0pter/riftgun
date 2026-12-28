@@ -188,10 +188,8 @@ public final class BuildJobs {
 
         private void prepare() {
             template=read.join();
-            //? if <1.21.11 {
             if (name.equals("scorched/lighthouse") || name.startsWith("scorched/lighthouse/"))
                 template=LighthousePlan.prepare(template,preview);
-            //?}
             LabyrinthPlan.validate(name,template);
             boolean platform=name.equals(BuildTemplate.PLATFORM);
             BlockPos start=position;

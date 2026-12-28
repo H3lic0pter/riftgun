@@ -131,6 +131,22 @@ public final class BuildCommands {
     @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
         var debug=literal("debug").requires(s->net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(s.permissions()) && s.getEntity() instanceof ServerPlayer p && p.isCreative());
         debug.then(dev.riftgun.adventure.AdventureCommands.tree());
+        debug.then(literal("map").then(literal("dead_city").executes(c->{
+            var source=c.getSource();
+            var player=source.getPlayerOrException();
+            if (player.getInventory().getFreeSlot()<0) {
+                source.sendFailure(Component.literal("请先腾出一个物品栏位置"));
+                return 0;
+            }
+            var map=dev.riftgun.scorched.TradeMaps.deadCity(player);
+            if (map.isEmpty()) {
+                source.sendFailure(Component.literal("未在灼境搜索范围内找到死城"));
+                return 0;
+            }
+            player.addItem(map);
+            source.sendSuccess(()->Component.literal("已给予死城探索地图"),false);
+            return 1;
+        })));
         debug.then(literal("spawn").then(dev.riftgun.adventure.structure.CityPreview.command()));
         debug.then(literal("status").executes(c->run(c,p->BuildJobs.control(p,false))));
         debug.then(literal("cancel").executes(c->run(c,p->BuildJobs.control(p,true))));

@@ -1,0 +1,44 @@
+package dev.riftgun.scorched.relic;
+
+import dev.riftgun.scorched.TwilightStrider;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** Loader-facing hooks only. World and item rules live in shared sources. */
+@EventBusSubscriber(modid="riftgun")
+public final class ScorchedHooks {
+    private ScorchedHooks() {}
+
+    public static boolean canFarm(ServerLevel level, LivingEntity actor) {
+        return net.neoforged.neoforge.event.EventHooks.canEntityGrief(level,actor);
+    }
+
+    public static boolean inWater(LivingEntity mob) {
+        return mob.isInWater();
+    }
+
+    @SubscribeEvent public static void operate(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (e.getLevel() instanceof ServerLevel world && world.getBlockState(e.getPos()).isSignalSource())
+            RelicEvents.remember(world,e.getPos(),e.getEntity());
+    }
+    @SubscribeEvent public static void disconnect(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof ServerLevel world && e.getState().isSignalSource())
+            RelicEvents.remember(world,e.getPos(),e.getPlayer());
+    }
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) { enter(e); }
+    @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent e) { enter(e); }
+    @SubscribeEvent public static void travel(PlayerEvent.PlayerChangedDimensionEvent e) { enter(e); }
+    private static void enter(PlayerEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) RelicEvents.enter(player);
+    }
+    @SubscribeEvent public static void burn(EntityTickEvent.Post event) { RelicEvents.burn(event.getEntity()); }
+    @SubscribeEvent public static void stride(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) TwilightStrider.tick(player);
+    }
+}

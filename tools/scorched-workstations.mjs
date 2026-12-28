@@ -1,7 +1,6 @@
 // Hand-pixelled 16x16 stonework. Seven stone values, dark iron, copper, water and moss.
 import { png } from './pixel-png.mjs'
 const shared='src/main/resources/assets/riftgun/textures/block/'
-const local='versions/1.21.1/'+shared
 const palette={}
 function ramp(keys,colors){
  const values=colors.split(' ')
@@ -18,11 +17,11 @@ ramp('ABCDE','161a23 282e39 3c4651 596672 8996a1')
 ramp('qwertyu','10293a 14405a 17627c 22899b 49b6ba 80ded2 d1f6db')
 ramp('ghijkl','293124 374b28 50662f 748638 a5af51 d8d974')
 ramp('mnop','a66b12 eca51b ffd447 fff18a')
-function tile(name,rows,root=shared){
+function tile(name,rows){
  const pixels=rows.trim().split(/\s+/)
  if(pixels.length!==16) throw Error(name+' height '+pixels.length)
  pixels.forEach((r,i)=>{if(r.length!==16||[...r].some(c=>palette[c]==null))throw Error(name+' '+i+' '+r)})
- png(root+name+'.png',16,16,(x,y)=>palette[pixels[y][x]])
+ png(shared+name+'.png',16,16,(x,y)=>palette[pixels[y][x]])
 }
 tile('water_desk',`
 6555666556655655
@@ -40,7 +39,7 @@ tile('water_desk',`
 45acccdeffedca54
 222211abbcba1122
 565554abbaaa6554
-3433333222233343`,local)
+3433333222233343`)
 tile('water_desk_top',`
 4555654bcc465554
 5666554dee455665
@@ -57,7 +56,7 @@ becawetyqwretbce
 54bccbbbbbbbcd54
 65445ccdedcc4465
 5566554ceb455655
-4554554bca455454`,local)
+4554554bca455454`)
 tile('ore_sorter',`
 DEEDEEDDDDEEDEED
 CDDCDBCCCCBDDCDC
@@ -142,7 +141,7 @@ ababaaaaaaaaabaa
 deedddbccbdddeed
 cbcbccbaabcccbcc
 aaaaaa2112aaaaaa
-3434434443443443`,local)
+3434434443443443`)
 tile('stone_press_rim',`
 ed655666555665de
 dc444344344344cd
@@ -159,7 +158,7 @@ dc444344344344cd
 5423433443443245
 6422222222222245
 dc444344344344cd
-ed655666555665de`,local)
+ed655666555665de`)
 tile('stone_press_inner',`
 4444544454444454
 3333333333333333
@@ -176,7 +175,7 @@ tile('stone_press_inner',`
 1221222112111221
 1111111111111111
 1111111111111111
-1111111111111111`,local)
+1111111111111111`)
 tile('crushed_berries',`
 bbmnomabchhnobbm
 amnpombahijmomnb
@@ -245,7 +244,7 @@ ca44444bb44444ac
 ca343444444434ac
 dbbbbbbbbbbbbbbd
 cfdc55565555cdfc
-cccb33343333bccc`,local)
+cccb33343333bccc`)
 tile('copper_cabinet_top',`
 dddc65566556cddd
 cfdc54444445cdfc
@@ -262,4 +261,4 @@ ccbd55565655dbcc
 ccbd55565655dbcc
 ddcbbbbbbbbbbcdd
 cfdc54444445cdfc
-dddc65566556cddd`,local)
+dddc65566556cddd`)

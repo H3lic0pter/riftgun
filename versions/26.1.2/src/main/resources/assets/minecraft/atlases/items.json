@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": [
+        "minecraft:item/honey_bottle"
+      ],
+      "palette_key": "riftgun:palette/honey_liquid",
+      "permutations": {
+        "riftgun_glow_juice": "riftgun:palette/golden_red_juice"
+      }
+    }
+  ]
+}

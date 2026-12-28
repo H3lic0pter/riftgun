@@ -233,5 +233,5 @@ outfit('armorer', 'hide', 'iron', '''
 
 
 start()
-sprite(3, 2, drop, ["ffd052", "165992", "249dbf", "92ecff"])
+sprite(3, 2, drop, ["000000", "123553", "196382", "5398ac"])
 save("map/decorations/reservoir")

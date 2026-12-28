@@ -33,10 +33,6 @@
     {
       "id": "riftgun:copper_cabinet",
       "required": false
-    },
-    {
-      "id": "riftgun:juice_press",
-      "required": false
     }
   ]
 }

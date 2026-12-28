@@ -6,6 +6,14 @@
   "mixins": [
     "AcidMovementMixin",
     "ChartInventoryMixin",
+    "WetBottleMixin",
+    "WetDurationMixin",
+    "RuinHuskMixin",
+    "CabinetNameMixin",
+    "LocalBreedingMixin",
+    "SolarCropMixin",
+    "ScorchedWaterMixin",
+    "MirrorBottleMixin",
     "ClimateParametersAccessor",
     "CorrosionAttributeMixin",
     "CorrosionLivingMixin",
@@ -27,6 +35,7 @@
     "SunburnMixin"
   ],
   "client": [
+    "WetClientMixin",
     "CorrosiveSkyMixin",
     "EntityMixin",
     "IrisDimensionMixin",

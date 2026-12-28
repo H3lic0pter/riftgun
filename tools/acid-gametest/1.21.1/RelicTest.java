@@ -302,7 +302,7 @@ public final class RelicTest {
         for (var who:java.util.List.of(visitor,otherUser)) {
             var input=who==visitor?source.west():unrelated;
             var hit=new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(input),Direction.UP,input,false);
-            RelicEvents.operate(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
+            ScorchedHooks.operate(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(
                 who,InteractionHand.MAIN_HAND,input,hit));
         }
         h.assertTrue(visitor.getUUID().equals(RelicEvents.operator(main,source.west())),"Second switch stole operator");

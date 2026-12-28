@@ -118,9 +118,7 @@ final class Decorations {
             if (marker(cell)) continue;
             if (site!=null && !variant.specific()) {
                 if (unstaffed && workstation(cell)) continue;
-                //? if <1.21.11 {
                 if (state.is(CityContent.WATER_DESK.get()) && owner.p.state!=ChamberPlan.State.THRIVING) continue;
-                //?}
                 if (!owner.city.occupied && state.is(CityContent.BED.get()) && owner.p.sample(site.x(),-d.getX(),24)<.6) continue;
                 if (state.is(CityContent.PRESS.get()) && !owner.city.occupied &&
                         !(owner.p.state==ChamberPlan.State.DEAD && owner.p.sample(site.x(),site.z(),191)<.45)) continue;
@@ -171,9 +169,7 @@ final class Decorations {
 
     private static boolean workstation(BuildTemplate.Cell c) {
         var state=c.state();
-        //? if <1.21.11 {
         if (state.is(CityContent.WATER_DESK.get())) return true;
-        //?}
         return state.is(Blocks.BLAST_FURNACE) || state.is(Blocks.STONECUTTER) || state.is(CityContent.SORTER.get());
     }
 

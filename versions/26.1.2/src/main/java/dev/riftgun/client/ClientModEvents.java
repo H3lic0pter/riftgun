@@ -89,6 +89,7 @@ public final class ClientModEvents {
         dev.riftgun.flora.Flora.spores = CorrosiveSeaAmbient::spore;
         EntityRenderers.register(dev.riftgun.acid.AcidContent.MIST.get(),
             net.minecraft.client.renderer.entity.NoopRenderer::new);
+        EntityRenderers.register(dev.riftgun.scorched.CityContent.RESIDENT.get(), ScorchedVillagerRenderer::new);
         EntityRenderers.register(RiftContent.PORTAL.get(), PortalRenderer::new);
         EntityRenderers.register(RiftContent.ENTITY_RELOCATION_PORTAL.get(), EntityRelocationPortalRenderer::new);
         PortalNetworking.setClientContextWriter(request -> {
@@ -231,4 +232,24 @@ public final class ClientModEvents {
     }
 
     private ClientModEvents() {}
+
+    @SubscribeEvent
+    public static void pressTint(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(java.util.List.of(net.minecraft.client.color.block.BlockTintSources.constant(0xffffb52e)),
+            dev.riftgun.scorched.CityContent.PRESS.get());
+    }
+
+    @SubscribeEvent
+    public static void nightCooldown(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event) {
+        event.register(dev.riftgun.scorched.relic.Relics.NIGHT.get(), (gui,font,stack,x,y) -> {
+            var level=net.minecraft.client.Minecraft.getInstance().level;
+            if (level==null) return false;
+            int remaining=dev.riftgun.scorched.relic.LastNight.remaining(stack,level);
+            if (remaining>0) {
+                int height=(int)Math.ceil(16.0*remaining/dev.riftgun.scorched.relic.LastNight.COOLDOWN_TICKS);
+                gui.fill(x,y+16-height,x+16,y+16,0x7fffffff);
+            }
+            return false;
+        });
+    }
 }

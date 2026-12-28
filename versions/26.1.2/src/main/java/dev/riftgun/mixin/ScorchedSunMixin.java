@@ -73,6 +73,18 @@ abstract class ScorchedSunMixin {
         return riftgun$phases;
     }
 
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void riftgun$night(net.minecraft.client.multiplayer.ClientLevel level, float partial,
+            net.minecraft.client.Camera camera, net.minecraft.client.renderer.state.level.SkyRenderState state, CallbackInfo ci) {
+        if (level.dimension()!=ScorchedWorld.KEY && level.dimension()!=net.minecraft.world.level.Level.OVERWORLD) return;
+        float turn=(float)(2*Math.PI);
+        float angle=dev.riftgun.scorched.relic.NightSky.skyAngle(level,state.sunAngle/turn)*turn;
+        float delta=angle-state.sunAngle;
+        state.sunAngle=angle;
+        state.moonAngle+=delta;
+        state.starAngle+=delta;
+    }
+
     @Inject(method = "close", at = @At("HEAD"))
     private void riftgun$close(CallbackInfo ci) {
         if (riftgun$phases != null) riftgun$phases.close();

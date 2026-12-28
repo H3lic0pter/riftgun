@@ -57,6 +57,8 @@ public final class RiftGun {
     public static final String MOD_ID = "riftgun";
 
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MOD_ID);
+    public static final net.minecraft.core.Holder<MobEffect> WET =
+        EFFECTS.register("wet", () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x54bcff) {});
     public static final net.minecraft.core.Holder<MobEffect> SUNBURN =
         EFFECTS.register("sunburn", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xff962f) {});
 
@@ -155,6 +157,8 @@ public final class RiftGun {
         dev.riftgun.adventure.Analyzer.register(modBus);
         dev.riftgun.scorched.fluid.GlowJuice.register(modBus);
         dev.riftgun.scorched.CityContent.register(modBus);
+        dev.riftgun.scorched.relic.Relics.register(modBus,container);
+        modBus.addListener(dev.riftgun.scorched.relic.NightSky::register);
         var biomes = DeferredRegister.create(Registries.BIOME_SOURCE, MOD_ID);
         biomes.register("scorched_origin", () -> dev.riftgun.scorched.OriginBiomes.CODEC);
         biomes.register(modBus);
@@ -164,6 +168,8 @@ public final class RiftGun {
         pieces.register("scorched_chamber", () -> SettlementStructure.PIECE);
         types.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.TYPE);
         pieces.register("excavation", () -> dev.riftgun.scorched.worldgen.settlement.Excavation.PIECE);
+        types.register("lighthouse", () -> dev.riftgun.adventure.structure.Lighthouse.TYPE);
+        pieces.register("lighthouse", () -> dev.riftgun.adventure.structure.Lighthouse.PIECE);
         types.register(modBus);
         pieces.register(modBus);
         EFFECTS.register(modBus);
@@ -207,10 +213,19 @@ public final class RiftGun {
         event.accept(PortalFluids.DIMENSIONAL_BUCKET.get());
         event.accept(dev.riftgun.acid.AcidContent.BUCKET.get());
         event.accept(dev.riftgun.scorched.fluid.GlowJuice.BUCKET.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.SUN.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.NIGHT.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.FADED.get());
+        event.accept(dev.riftgun.scorched.relic.Relics.RESTORED.get());
         event.accept(dev.riftgun.scorched.CityContent.BED.get());
         event.accept(dev.riftgun.scorched.CityContent.CABINET.get());
+        event.accept(dev.riftgun.scorched.CityContent.COPPER_CABINET.get());
         event.accept(dev.riftgun.scorched.CityContent.FARM.get());
         event.accept(dev.riftgun.scorched.CityContent.PRESS.get());
+        event.accept(dev.riftgun.scorched.CityContent.WATER_DESK.get());
+        event.accept(dev.riftgun.scorched.CityContent.COIN.get());
+        event.accept(dev.riftgun.scorched.CityContent.CONCENTRATE.get());
+        event.accept(dev.riftgun.scorched.CityContent.EGG.get());
         event.accept(dev.riftgun.scorched.CityContent.SORTER.get());
         event.accept(dev.riftgun.acid.AcidContent.SPRAYER.get());
         event.accept(dev.riftgun.acid.AcidContent.CORE.get());

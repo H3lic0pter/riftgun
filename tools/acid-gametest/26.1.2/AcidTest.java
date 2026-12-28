@@ -15,10 +15,19 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 @EventBusSubscriber(modid = "riftgun")
 public class AcidTest {
-    static final boolean CROP_IS_JOB = true;
+    static final boolean CROP_IS_JOB = false;
     static void checkOffices(net.minecraft.server.level.ServerLevel level,
             dev.riftgun.scorched.worldgen.settlement.ChamberPiece piece, net.minecraft.core.BlockPos origin) {
-        // Water clerks only exist on 1.21.1.
+        var city=piece.plan().city;
+        int desks=0;
+        for(var plot:city.plots) {
+            var desk=origin.offset(plot.x(0,5),city.roadHeight(plot.z())+1,plot.z(0,5));
+            if(level.getBlockState(desk).is(dev.riftgun.scorched.CityContent.WATER_DESK.get())) {
+                ScorchedScenario.check(plot.dx()!=0,"Office off wing");
+                desks++;
+            }
+        }
+        ScorchedScenario.check(desks==(city.declining ? 0 : piece.plan().size.ordinal()==2 ? 2 : 1),"Desk count "+desks);
     }
     static void setSolarTime(net.minecraft.server.level.ServerLevel level, long ticks) {
         level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), ticks);
@@ -43,6 +52,8 @@ public class AcidTest {
             CoreChecks.run(helper.getLevel());
             helper.succeed();
         });
+        test(event, "charts", dev.riftgun.adventure.structure.ChartTest::charts);
+        test(event, "relics", dev.riftgun.scorched.relic.RelicTest::relics);
         test(event, "acid_test", AcidTest::run);
     }
 
@@ -58,6 +69,16 @@ public class AcidTest {
     }
     private static void run(GameTestHelper helper) {
         ScorchedScenario.run(helper, level -> net.minecraft.world.entity.EntityType.COW.create(level, EntitySpawnReason.COMMAND));
+        var scorched=helper.getLevel().getServer().getLevel(dev.riftgun.scorched.ScorchedWorld.KEY);
+        dev.riftgun.scorched.RuinChecks.run(scorched,survivalPlayer(scorched));
+        scorched.setChunkForced(0,0,true);
+        helper.runAfterDelay(5,()->{
+            try {
+                dev.riftgun.scorched.CivilizationChecks.run(scorched);
+            } finally {
+                scorched.setChunkForced(0,0,false);
+            }
+        });
         var refill = new SprayerRefillRecipe();
         AcidScenario.refill(refill, refill::assemble, helper.getLevel());
         dev.riftgun.flora.FloraChecks.run(helper.getLevel());

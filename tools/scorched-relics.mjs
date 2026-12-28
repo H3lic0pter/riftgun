@@ -1,6 +1,6 @@
 // Original 16 px art, 24 frames of the same star field in the pool and bottle.
 import { png } from './pixel-png.mjs'
-const base='versions/1.21.1/src/main/resources/assets/riftgun/textures/'
+const base='src/main/resources/assets/riftgun/textures/'
 const draw=(key,fn,n=1)=>png(base+key+'.png',16,16*n,(x,y)=>fn(x,y%16,Math.floor(y/16)))
 function grid(key,palette,rows,fx,n=1){
   draw(key,(x,y,t)=>{
@@ -119,11 +119,14 @@ function mirror(x,y,t,faded){
 }
 for(const faded of [true,false])png(base+'block/'+(faded?'faded_star_mirror':'star_mirror')+'.png',32,32*(faded?1:24),
  (x,y)=>mirror(x,y%32,Math.floor(y/32),faded))
-grid('map/decorations/lighthouse',palette,[
- '................','.......dd.......','......aaaa......','.....acccca.....',
- '....feeeeeef....','.....edddde.....','.....ffffff.....','......iiii......',
- '......bbbb......','......bbbb......','.....giiiig.....','.....giiiig.....',
- '.....abbbba.....','....ghhhhhhg....','...ffffffffff...','................'])
+grid('map/decorations/lighthouse',{
+  k:0x000000,r:0x953b29,s:0x60291f,g:0xd69a39,o:0x9d5723,
+  w:0xb8ad94,h:0x817968,b:0x48434a
+},[
+ '................','.......kk.......','......krsk......','.....krrrsk.....',
+ '....kkkkkkkk....','....kggggook....','....kkbbbbkk....','.....kwwhhk.....',
+ '.....krrssk.....','.....krrssk.....','....kwwwhhhk....','....kwwwhhhk....',
+ '....krrrsssk....','...kbbbbbbbbk...','...kkkkkkkkkk...','................'])
 
 png(base+'block/reflection.png',32,32,(x,y)=>{
   const u=Math.min(x,31-x),v=Math.min(y,31-y)

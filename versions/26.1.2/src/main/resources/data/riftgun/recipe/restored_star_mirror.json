@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " A ",
+    "AMA",
+    " A "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "M": "riftgun:faded_star_mirror"
+  },
+  "result": {
+    "id": "riftgun:restored_star_mirror"
+  }
+}

@@ -20,4 +20,4 @@ const rows=[
   '.....aaaaaa.....'
 ]
 if(rows.length!==16 || rows.some(row=>row.length!==16)) throw Error('Coin must be 16x16')
-png('versions/1.21.1/src/main/resources/assets/riftgun/textures/item/eclipse_coin.png',16,16,(x,y)=>colors[rows[y][x]])
+png('src/main/resources/assets/riftgun/textures/item/eclipse_coin.png',16,16,(x,y)=>colors[rows[y][x]])

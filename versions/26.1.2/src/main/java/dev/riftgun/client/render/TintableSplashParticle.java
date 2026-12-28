@@ -33,4 +33,14 @@ public final class TintableSplashParticle extends SplashParticle {
                 level, x, y, z, xSpeed, ySpeed, zSpeed, sprites.get(random));
         }
     }
+    public static void pressSplash(net.minecraft.core.BlockPos pos,net.minecraft.util.RandomSource rng) {
+        var particles=net.minecraft.client.Minecraft.getInstance().particleEngine;
+        for(int i=0;i<10;i++) {
+            double x=(rng.nextDouble()-.5)*.6,z=(rng.nextDouble()-.5)*.6;
+            var drop=particles.createParticle(dev.riftgun.core.registry.RiftContent.PORTAL_SPLASH.get(),
+                pos.getX()+.5+x,pos.getY()+1,pos.getZ()+.5+z,x*.3,rng.nextDouble()*.25,z*.3);
+            if (drop instanceof TintableSplashParticle splash) splash.setColor(1f,.74f,.18f);
+        }
+    }
+
 }

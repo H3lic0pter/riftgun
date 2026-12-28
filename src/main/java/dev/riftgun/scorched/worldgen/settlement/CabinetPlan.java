@@ -16,9 +16,7 @@ record CabinetPlan(List<CityPlan.Plot> ordinary,List<CityPlan.Plot> vaults) {
         int count=rng.nextInt(new int[]{2,4,7}[size],new int[]{4,7,11}[size]);
         var sites=new ArrayList<>(city.plots);
         // The supplied standard house and shrine have no cabinet sockets.
-        //? if <1.21.11 {
         sites.removeIf(site -> site.use()==SHRINE || site.use()==HOUSE && site.index()%3!=0);
-        //?}
         Collections.shuffle(sites,rng);
         sites.sort(Comparator.comparingInt(site->{
             if (site.use()==STORE || site.use()==WATER) return 0;

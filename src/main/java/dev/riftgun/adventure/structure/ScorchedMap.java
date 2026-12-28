@@ -175,7 +175,11 @@ public record ScorchedMap(Target target) implements LootItemFunction {
         if (target==Target.LIGHTHOUSE || target==Target.RESERVOIR)
             marker=level.registryAccess().registryOrThrow(Registries.MAP_DECORATION_TYPE).getHolderOrThrow(
                 ResourceKey.create(Registries.MAP_DECORATION_TYPE,ResourceLocation.parse("riftgun:"+target.name().toLowerCase(Locale.ROOT))));
-        //?}
+        //?} else {
+        /*if (target==Target.LIGHTHOUSE || target==Target.RESERVOIR)
+            marker=level.registryAccess().lookupOrThrow(Registries.MAP_DECORATION_TYPE).getOrThrow(
+                ResourceKey.create(Registries.MAP_DECORATION_TYPE,Identifier.parse("riftgun:"+target.name().toLowerCase(Locale.ROOT))));
+        */        //?}
         var map=MapItem.create(level,result.getX(),result.getZ(),(byte)2,true,true);
         MapItemSavedData.addTargetDecoration(map,result,"+",marker);
         if (target==Target.DEAD || target==Target.LIGHTHOUSE)

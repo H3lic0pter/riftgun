@@ -29,28 +29,17 @@ abstract class BerryFoodMixin {
         if (stack.is(Items.GLOW_BERRIES) && Residents.local(v)) result.setReturnValue(v.getInventory().canAddItem(stack));
     }
 
-    @Inject(method="getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)Lnet/minecraft/world/entity/npc/villager/Villager;",
-        at=@At("RETURN"))
-    private void riftgun$child(ServerLevel level, AgeableMob other, CallbackInfoReturnable<Villager> result) {
-        if (result.getReturnValue()!=null && Residents.local((Villager)(Object)this) && other instanceof Villager v && Residents.local(v))
-            Residents.adapt(result.getReturnValue());
+    @ModifyArg(method="lambda$static$0",at=@At(value="INVOKE",
+        target="Lnet/minecraft/world/entity/ai/behavior/VillagerGoalPackages;getCorePackage(Lnet/minecraft/core/Holder;F)Lcom/google/common/collect/ImmutableList;"),index=0)
+    private static net.minecraft.core.Holder<net.minecraft.world.entity.npc.villager.VillagerProfession> riftgun$sites(
+            net.minecraft.core.Holder<net.minecraft.world.entity.npc.villager.VillagerProfession> job,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly=true) Villager villager) {
+        return Residents.jobs(villager, job);
     }
 
-    @Inject(method="customServerAiStep",at=@At("TAIL"))
-    private void riftgun$harvest(CallbackInfo ci) {
-        var v=(Villager)(Object)this;
-        if ((v.tickCount+v.getId())%40!=0 || v.isSleeping() || !Residents.local(v)
-                || v.getVillagerData().profession().value()!=CityContent.GROWER.get()) return;
-        var site=v.getBrain().getMemory(MemoryModuleType.JOB_SITE).orElse(null);
-        if (site==null || !site.dimension().equals(v.level().dimension()) || !v.blockPosition().closerThan(site.pos(),3)) return;
-        var level=(ServerLevel)v.level();
-        if (!level.getBlockState(site.pos()).is(CityContent.FARM.get())
-                || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level,v)) return;
-        var pos=site.pos().above();
-        var state=level.getBlockState(pos);
-        var crop=new ItemStack(Items.GLOW_BERRIES);
-        if (CaveVines.hasGlowBerries(state) && v.getInventory().canAddItem(crop)
-                && level.setBlock(pos,state.setValue(BlockStateProperties.BERRIES,false),3))
-            v.getInventory().addItem(crop);
+    @Inject(method="getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)Lnet/minecraft/world/entity/npc/villager/Villager;",
+        at=@At("HEAD"),cancellable=true)
+    private void riftgun$child(ServerLevel level,AgeableMob other,CallbackInfoReturnable<Villager> result) {
+        if (other instanceof dev.riftgun.scorched.ScorchedVillager) result.setReturnValue(null);
     }
 }

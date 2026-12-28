@@ -22,26 +22,18 @@ public final class ScorchedLibrary {
     public static final String SHOW=PREFIX+"showcase";
     static final String LOOT="riftgun:chests/scorched/";
     public static String cabinetTable(String name) {
-        //? if <1.21.11 {
         return LOOT+name;
-        //?} else {
-        /*return "minecraft:chests/village/village_mason";
-        *///?}
     }
     public static final List<String> TABLES=List.of(
-        //? if <1.21.11 {
         "keeper","maintenance","lantern","pool",
         "household","foundry","overgrown","overgrown_cache",
         "vault","vault_water","unfinished","farm","store","mason","forge","market","water","mining","vault_small","vault_medium","vault_large","camp","crypt","crypt_cache","deserted_camp","refuge","mine",
-        //?}
         "outpost");
     private ScorchedLibrary() {}
 
     public static List<String> names() {
         var list=new ArrayList<>(List.of(SHOW,ScorchedOutpost.NAME,PREFIX+"city"));
-        //? if <1.21.11 {
         list.add(PREFIX+"lighthouse");
-        //?}
         CITY.forEach(id->list.add(PREFIX+id));
         DIG.forEach(id->list.add(PREFIX+id));
         return list;
@@ -178,9 +170,7 @@ public final class ScorchedLibrary {
             case "mason" -> Blocks.STONECUTTER;
             case "farm" -> dev.riftgun.scorched.CityContent.PRESS.get();
             case "mine" -> dev.riftgun.scorched.CityContent.SORTER.get();
-            //? if <1.21.11 {
             case "water" -> dev.riftgun.scorched.CityContent.WATER_DESK.get();
-            //?}
             default -> null;
         };
         if (expected!=null && t.cells().stream().noneMatch(c->c.state().is(expected)))
@@ -198,9 +188,7 @@ public final class ScorchedLibrary {
                 || !size.equals(t.size()) || !t.anchor().equals(new BlockPos(size.getX()/2,id.equals("sealed_reservoir")?11:
                     id.equals("stone_passage")||id.equals("settlement_mine")?2:0,size.getZ()/2)))
             throw new IllegalArgumentException("检查模板名称、中心锚点及尺寸 "+size.toShortString());
-        //? if <1.21.11 {
         if (id.equals("lighthouse")) LighthousePlan.prepare(t,false);
-        //?}
         var solid=new HashSet<BlockPos>();
         int loot=0;
         for (var c:t.cells()) {
@@ -210,9 +198,6 @@ public final class ScorchedLibrary {
             String table=Nbt.getString(c.data(),"LootTable");
             if (!table.isEmpty()) {
                 boolean known=table.startsWith(LOOT) && TABLES.contains(table.substring(LOOT.length()));
-                //? if >=1.21.11 {
-                /*known|=table.equals(cabinetTable("camp"));
-                *///?}
                 if (!known
                         || !(c.state().getBlock() instanceof BarrelBlock || c.state().getBlock() instanceof ChestBlock)
                         || id.equals("outpost")!=table.equals(LOOT+"outpost"))
@@ -247,12 +232,10 @@ public final class ScorchedLibrary {
         }
         var plan=new PlatformPlan(origin,Rotation.NONE,seed,false,false);
         var burial=r==13 ? new Burial(seed) : null;
-        //? if <1.21.11 {
         // Maps roll once per building, even when several rooms have marked cabinets.
         var firstCabinet=(r==6 || r==23) ? t.cells().stream()
             .filter(c->c.state().is(dev.riftgun.scorched.CityContent.CABINET.get()))
             .map(BuildTemplate.Cell::offset).findFirst().orElse(null) : null;
-        //?}
         for(var cell:t.cells()) {
             var d=cell.offset();
             if (reservoir) {
@@ -270,9 +253,7 @@ public final class ScorchedLibrary {
                     case 23 -> "unfinished";
                     default -> null;
                 };
-                //? if <1.21.11 {
                 if (firstCabinet!=null && !d.equals(firstCabinet)) table+="_supplies";
-                //?}
                 if (table!=null) cell=stocked(cell,table);
             }
             plan.placeCell(level,at,cell);

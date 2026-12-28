@@ -6,12 +6,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.junit.jupiter.api.Assertions.*;
 
-@EnabledIfSystemProperty(named="riftgun.node",matches="1[.]21[.]1")
 class ScorchedRelicLootTest {
-    private static final Path ROOT=Path.of("versions/1.21.1/src/main/resources/data/riftgun/loot_table/chests/scorched");
+    private static final Path ROOT=Path.of("src/main/resources/data/riftgun/loot_table/chests/scorched");
     private static JsonObject table(String name) throws IOException {
         return JsonParser.parseString(Files.readString(ROOT.resolve(name+".json"))).getAsJsonObject();
     }

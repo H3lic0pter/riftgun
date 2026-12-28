@@ -23,6 +23,11 @@ public class AcidTest {
         }
         ScorchedScenario.check(desks==(city.declining ? 0 : piece.plan().size.ordinal()==2 ? 2 : 1),"Desk count "+desks);
     }
+    @GameTest(template = "bastion/mobs/empty",timeoutTicks=500)
+    public static void charts(GameTestHelper helper) {
+        dev.riftgun.adventure.structure.ChartTest.charts(helper);
+    }
+
     @GameTest(template = "bastion/mobs/empty")
     public static void acidCore(GameTestHelper helper) {
         CoreChecks.run(helper.getLevel());

@@ -63,7 +63,6 @@ public final class ChartRequests {
         if (!level.getServer().isSameThread()) return;
         var pos=chunk.getPos().getMiddleBlockPosition(0);
         if (pos.getX()==8 && pos.getZ()==8) warm(level,BlockPos.ZERO,Target.CITY);
-        //? if <1.21.11 {
         for (var start:chunk.getAllStarts().values()) {
             if (!start.isValid()) continue;
             if (start.getStructure() instanceof dev.riftgun.scorched.worldgen.settlement.SettlementStructure)
@@ -74,7 +73,6 @@ public final class ChartRequests {
                 warm(level,pos,Target.RESERVOIR);
             }
         }
-        //?}
     }
 
     private static void warm(ServerLevel world,BlockPos pos,Target target) {

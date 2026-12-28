@@ -306,10 +306,8 @@ final class StoneCity {
                 if (city.occupied) put(s.x(u,5),y+2,s.z(u,5),OCHRE_FROGLIGHT);
             }
             put(s.x(-1,4),y,s.z(-1,4),CAULDRON);
-            //? if <1.21.11 {
             if (p.state==ChamberPlan.State.THRIVING)
                 put(s.x(0,4),y,s.z(0,4),CityContent.WATER_DESK.get());
-            //?}
             return;
         }
         if (s.use()==CityPlan.Use.STORE && city.occupied && (city.declining || p.size==ChamberPlan.Size.SMALL)) {

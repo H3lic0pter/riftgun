@@ -65,8 +65,7 @@ final class Ruins {
     static void stock(WorldGenLevel level,BlockPos at,String name,long seed) {
         if (level.getBlockEntity(at) instanceof net.minecraft.world.RandomizableContainer cabinet) {
             //? if >=1.21.11 {
-            /*// The civilization loot pools depend on 1.21.1-only items.
-            var id=net.minecraft.resources.Identifier.parse(dev.riftgun.adventure.structure.ScorchedLibrary.cabinetTable(name));
+            /*var id=net.minecraft.resources.Identifier.parse(dev.riftgun.adventure.structure.ScorchedLibrary.cabinetTable(name));
             *///?} else {
             var id=net.minecraft.resources.ResourceLocation.parse(dev.riftgun.adventure.structure.ScorchedLibrary.cabinetTable(name));
             //?}
@@ -90,10 +89,8 @@ final class Ruins {
             else if (d<7 && y>=-4 && y<=0) {
                 int bottom=d<4.5 ? -3 : d<5.6 ? -2 : -1;
                 if (y>bottom) put(y,CAVE_AIR);
-                //? if <1.21.11 {
                 else if (y==-3 && x==0 && z==0) put(y,dev.riftgun.scorched.relic.Relics.MIRROR.get()
                     .defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true));
-                //?}
                 else if (y==-3 && remnant(x,z,seed)) put(y,WATER);
                 else if (y==-3 && Math.abs(x)==3 && Math.abs(z)==3) put(y,SHROOMLIGHT);
                 else put(y,y==bottom && rng.nextInt(4)==0 ? CRACKED_STONE_BRICKS : STONE_BRICKS);
@@ -108,13 +105,11 @@ final class Ruins {
             }
         }
         if(roof<=0) return;
-        //? if <1.21.11 {
         if(x==-5 && z==0) {
             put(-1,CityContent.CABINET.get());
             if (sample!=null) sample.loot(pos.immutable(),"pool");
             else stock(level,pos.immutable(),"pool",seed);
         }
-        //?}
         if(d>=8.2 && d<10 && rng.nextInt(3)==0) {
             if(rng.nextBoolean()) put(1,BIG_DRIPLEAF);
             else {

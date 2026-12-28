@@ -54,9 +54,7 @@ public final class Sunlight {
     }
 
     public static void changed(ServerLevel level, BlockPos pos, BlockState old, BlockState state) {
-        //? if <1.21.11 {
         if (shades(state) && !shades(old)) WaterBoundary.roofAdded(level,pos);
-        //?}
         if (water(state) || (shades(old) && !shades(state))) {
             PENDING.computeIfAbsent(level, ignored -> new LongLinkedOpenHashSet())
                 .add(BlockPos.asLong(pos.getX(), 0, pos.getZ()));

@@ -22,9 +22,7 @@ public final class AdventureCharts extends SavedData {
         var desert=server.getLevel(ScorchedWorld.KEY);
         if (desert!=null) {
             BackgroundBudget.run(SEARCH_NANOS,0,until->ChartRequests.tick(desert,until));
-            //? if <1.21.11 {
             BackgroundBudget.run(SEARCH_NANOS,0,until->dev.riftgun.scorched.TradeMaps.tick(desert,until));
-            //?}
         }
         boolean swap=(server.getTickCount()&1)!=0;
         paint(swap?sea:desert);
@@ -38,9 +36,7 @@ public final class AdventureCharts extends SavedData {
     public static void stop() {
         LabyrinthMap.stop();
         ScorchedMap.stop();
-        //? if <1.21.11 {
         dev.riftgun.scorched.TradeMaps.stop();
-        //?}
     }
 
     //? if <1.21.11 {
