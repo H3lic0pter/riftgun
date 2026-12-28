@@ -97,6 +97,7 @@ public final class ChartRequests {
         var answer=of(level).request(level,pos,target,false);
         if (answer!=null && answer.marker!=null) return ScorchedMap.create(level,target,answer.marker,false);
         var item=new ItemStack(Items.FILLED_MAP);
+        item.set(DataComponents.RARITY,target.rarity());
         CustomData.update(DataComponents.CUSTOM_DATA,item,t->{
             t.putString(REQUEST,target.name());
             t.putLong(ORIGIN,pos.asLong());

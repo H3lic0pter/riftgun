@@ -60,7 +60,7 @@ public final class CityContent {
         return new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id));
     }
     public static final Supplier<Item> CONCENTRATE = ITEMS.register("concentrated_glow_juice", id ->
-        new Item(props(id).stacksTo(16).usingConvertsTo(Items.GLASS_BOTTLE)
+        new Item(props(id).rarity(net.minecraft.world.item.Rarity.UNCOMMON).stacksTo(16).usingConvertsTo(Items.GLASS_BOTTLE)
             .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationModifier(.6f).alwaysEdible().build(),
                 net.minecraft.world.item.component.Consumables.defaultDrink().onConsume(
                     new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(

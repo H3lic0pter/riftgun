@@ -96,7 +96,7 @@ final class PlatformPlan {
                 return ScorchedLibrary.LOOT+"household";
         }
         if (type.equals("corridor")) return "riftgun:chests/acid_labyrinth_corridor";
-        if (!TABLES.contains(type)) throw new IllegalArgumentException("未知战利品表 "+type);
+        if (!TABLES.contains(type)) throw new BuildError("command.riftgun.editor.table", type);
         return type.equals("labyrinth")?"riftgun:chests/acid_labyrinth":"riftgun:chests/acid_platform/"+type;
     }
 

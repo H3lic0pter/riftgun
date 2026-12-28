@@ -98,7 +98,7 @@ final class Showcase {
             part.check(level);
             if (here || fingerprint(level,part)!=Nbt.getLong(data,id)) result.add(part);
         }
-        if (result.isEmpty()) throw new IllegalArgumentException(here?"请站在展示区的建筑里":"未找到改动，请确认当前维度与展示区");
+        if (result.isEmpty()) throw new BuildError(here ? "command.riftgun.editor.stand" : "command.riftgun.editor.unchanged");
         return result;
     }
 

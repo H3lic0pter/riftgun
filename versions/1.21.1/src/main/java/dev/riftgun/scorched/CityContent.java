@@ -57,7 +57,7 @@ public final class CityContent {
     public static final Supplier<Block> PRESS = block("stone_press", p -> new StonePress(p.noOcclusion()));
     public static final Supplier<Block> WATER_DESK = block("water_desk", Block::new);
     public static final Supplier<Item> CONCENTRATE = ITEMS.register("concentrated_glow_juice", () ->
-        new Item(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder()
+        new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder()
             .nutrition(6).saturationModifier(.6f).alwaysEdible().usingConvertsTo(Items.GLASS_BOTTLE)
             .effect(() -> new net.minecraft.world.effect.MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.DIG_SPEED, 8 * 60 * 20), 1f).build())) {

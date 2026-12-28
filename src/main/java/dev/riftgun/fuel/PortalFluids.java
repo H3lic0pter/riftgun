@@ -144,15 +144,21 @@ public final class PortalFluids {
 
     //? if >=1.21.11 {
     /*private static BucketItem bucket(Fluid fluid, Identifier id) {
-        return new BucketItem(fluid, new Item.Properties()
+        return new BucketItem(fluid, bucketProperties(fluid)
             .craftRemainder(Items.BUCKET).stacksTo(1)
             .setId(ResourceKey.create(Registries.ITEM, id)));
     }
     *///?} else {
     private static BucketItem bucket(Fluid fluid) {
-        return new BucketItem(fluid, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
+        return new BucketItem(fluid, bucketProperties(fluid).craftRemainder(Items.BUCKET).stacksTo(1));
     }
     //?}
+
+    private static Item.Properties bucketProperties(Fluid fluid) {
+        var properties = new Item.Properties();
+        if (fluid == DIMENSIONAL.get()) properties.rarity(net.minecraft.world.item.Rarity.UNCOMMON);
+        return properties;
+    }
 
     private PortalFluids() {}
 }

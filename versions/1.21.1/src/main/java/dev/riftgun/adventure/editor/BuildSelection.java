@@ -1,5 +1,6 @@
 package dev.riftgun.adventure.editor;
 
+import dev.riftgun.adventure.structure.BuildError;
 import dev.riftgun.adventure.structure.BuildJobs;
 
 import dev.riftgun.network.BuildBoundsPayload;
@@ -18,7 +19,7 @@ public record BuildSelection(String name, String dimension, BlockPos min, BlockP
 
     public BuildSelection {
         BuildJobs.validateSize(max.subtract(min).offset(1,1,1));
-        if (!BoundingBox.fromCorners(min,max).isInside(anchor)) throw new IllegalArgumentException("锚点必须在选区内");
+        if (!BoundingBox.fromCorners(min,max).isInside(anchor)) throw new BuildError("command.riftgun.editor.anchor");
     }
 
     public static BuildSelection create(ServerLevel level,String name,BlockPos a,BlockPos b,BlockPos anchor) {
@@ -43,11 +44,11 @@ public record BuildSelection(String name, String dimension, BlockPos min, BlockP
     }
 
     public void check(ServerLevel level) {
-        if (!dimension.equals(level.dimension().location().toString())) throw new IllegalArgumentException("请先返回 "+dimension);
+        if (!dimension.equals(level.dimension().location().toString())) throw new BuildError("command.riftgun.editor.dimension", dimension);
         if (level.isOutsideBuildHeight(min) || level.isOutsideBuildHeight(max) ||
                 !level.getWorldBorder().isWithinBounds(min) || !level.getWorldBorder().isWithinBounds(max))
-            throw new IllegalArgumentException("选区越过世界高度或边界");
-        if (!level.hasChunksAt(min,max)) throw new IllegalArgumentException("有区块尚未加载，请靠近选区中心");
+            throw new BuildError("command.riftgun.editor.bounds");
+        if (!level.hasChunksAt(min,max)) throw new BuildError("command.riftgun.editor.unloaded");
     }
 
     public void remember(ServerPlayer p) {
@@ -73,7 +74,7 @@ public record BuildSelection(String name, String dimension, BlockPos min, BlockP
 
     public static BuildSelection current(ServerPlayer p) {
         BuildSelection region=previous(p);
-        if (region==null) throw new IllegalArgumentException("没有编辑选区，请先 spawn 或指定两个角导出");
+        if (region==null) throw new BuildError("command.riftgun.editor.no_selection");
         return region;
     }
 

@@ -1,5 +1,6 @@
 package dev.riftgun.adventure.editor;
 
+import dev.riftgun.adventure.structure.BuildError;
 import dev.riftgun.adventure.structure.BuildJobs;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -70,7 +71,7 @@ public final class BuildCommands {
             action.apply(p);
             return 1;
         } catch (IllegalArgumentException ex) {
-            c.getSource().sendFailure(Component.literal(ex.getMessage()));
+            c.getSource().sendFailure(BuildError.describe(ex));
             return 0;
         }
     }
@@ -78,7 +79,7 @@ public final class BuildCommands {
     private static String name(CommandContext<CommandSourceStack> c) {
         var id=ResourceLocationArgument.getId(c,"name");
         if (!id.getNamespace().equals("minecraft") && !id.getNamespace().equals(RiftGun.MOD_ID))
-            throw new IllegalArgumentException("请使用 riftgun 命名空间或省略前缀");
+            throw new BuildError("command.riftgun.editor.namespace");
         return BuildJobs.name(id.getPath());
     }
 
@@ -135,16 +136,16 @@ public final class BuildCommands {
             var source=c.getSource();
             var player=source.getPlayerOrException();
             if (player.getInventory().getFreeSlot()<0) {
-                source.sendFailure(Component.literal("请先腾出一个物品栏位置"));
+                source.sendFailure(Component.translatable("command.riftgun.editor.inventory"));
                 return 0;
             }
             var map=dev.riftgun.scorched.TradeMaps.deadCity(player);
             if (map.isEmpty()) {
-                source.sendFailure(Component.literal("未在灼境搜索范围内找到死城"));
+                source.sendFailure(Component.translatable("command.riftgun.editor.missing_city"));
                 return 0;
             }
             player.addItem(map);
-            source.sendSuccess(()->Component.literal("已给予死城探索地图"),false);
+            source.sendSuccess(()->Component.translatable("command.riftgun.editor.map_given"),false);
             return 1;
         })));
         debug.then(literal("spawn").then(dev.riftgun.adventure.structure.CityPreview.command()));
@@ -183,8 +184,8 @@ public final class BuildCommands {
             var a=BuildSelection.current(p);
             var b=new BuildSelection(a.name(),a.dimension(),a.min(),a.max(),a.anchor(),!a.visible());
             b.remember(p);
-            p.sendSystemMessage(Component.literal((b.visible()?"显示":"隐藏")+"边界 · "+b.name()+" · "+b.dimension()+
-                " · "+b.min().toShortString()+" 至 "+b.max().toShortString()));
+            p.sendSystemMessage(Component.translatable(b.visible() ? "command.riftgun.editor.show" : "command.riftgun.editor.hide",
+                b.name(), b.dimension(), b.min().toShortString(), b.max().toShortString()));
         })));
         var expand=literal("expand");
         for (Direction direction:Direction.values()) expand.then(literal(direction.getName())
@@ -193,7 +194,7 @@ public final class BuildCommands {
                 var a=BuildSelection.current(p).expand(direction,IntegerArgumentType.getInteger(c,"amount"));
                 a.check(p.serverLevel());
                 a.remember(p);
-                p.sendSystemMessage(Component.literal("选区已扩大 · "+a.size().toShortString()));
+                p.sendSystemMessage(Component.translatable("command.riftgun.editor.expanded", a.size().toShortString()));
             }))));
         debug.then(expand);
         var loot=literal("loot");
@@ -207,7 +208,7 @@ public final class BuildCommands {
             if (!type.equals("clear") && !type.startsWith("scorched/")) markers.add("loot:"+type);
             loot.then(literal(type).executes(c->run(c,p->{
                 if (!(p.pick(8,1,false) instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK)
-                    throw new IllegalArgumentException("请瞄准 8 格内的箱子或木桶");
+                    throw new BuildError("command.riftgun.editor.aim");
                 markLoot(p,hit.getBlockPos(),type);
             })));
         }
@@ -217,8 +218,8 @@ public final class BuildCommands {
             var stack=new ItemStack(Blocks.STRUCTURE_BLOCK);
             CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.putString(MARKER,type));
             stack.set(DataComponents.CUSTOM_NAME,Component.literal("DATA · "+type));
-            if (!p.addItem(stack)) throw new IllegalArgumentException("请先腾出一个物品栏位置");
-            p.sendSystemMessage(Component.literal(type+" · 右击墙壁放置，战利品标记也可以直接点容器"));
+            if (!p.addItem(stack)) throw new BuildError("command.riftgun.editor.inventory");
+            p.sendSystemMessage(Component.translatable("command.riftgun.editor.placement", type));
         })));
         debug.then(marker);
         event.getDispatcher().register(literal("riftgun").then(debug));
@@ -228,18 +229,18 @@ public final class BuildCommands {
         var level=p.serverLevel();
         var state=level.getBlockState(pos);
         if (!(level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity first))
-            throw new IllegalArgumentException("目标不是可设置战利品的容器");
+            throw new BuildError("command.riftgun.editor.target");
         var targets=new ArrayList<>(List.of(first));
         if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE)!=ChestType.SINGLE) {
             var other=pos.relative(ChestBlock.getConnectedDirection(state));
             if (!(level.getBlockEntity(other) instanceof RandomizableContainerBlockEntity second))
-                throw new IllegalArgumentException("双箱另一半未就绪");
+                throw new BuildError("command.riftgun.editor.double_missing");
             targets.add(state.getValue(ChestBlock.TYPE)==ChestType.RIGHT ? 0 : 1,second);
         }
         // Editor tags cannot roll when someone opens an empty design-time chest.
         for (var container:targets) {
             if (!type.equals("clear") && container.getLootTable()==null && !container.isEmpty())
-                throw new IllegalArgumentException("请先清空容器，避免覆盖手工放入的物品");
+                throw new BuildError("command.riftgun.editor.clear_items");
         }
         for (var container:targets) {
             container.setLootTable(null);
@@ -248,7 +249,7 @@ public final class BuildCommands {
                 container.getPersistentData().putString(BuildJobs.LOOT_TAG,BuildJobs.table(type));
             container.setChanged();
         }
-        p.sendSystemMessage(Component.literal((targets.size()==2?"双箱":"容器")+" · "+type));
+        p.sendSystemMessage(Component.translatable(targets.size()==2 ? "command.riftgun.editor.double_chest" : "command.riftgun.editor.container", type));
     }
 
     @SubscribeEvent public static void marker(PlayerInteractEvent.RightClickBlock event) {
@@ -272,10 +273,10 @@ public final class BuildCommands {
             var face=event.getHitVec().getDirection();
             if (!type.startsWith("loot:") && (face.getAxis().isVertical() ||
                 !level.getBlockState(clicked).isFaceSturdy(level,clicked,face)))
-                throw new IllegalArgumentException("请点选实体墙壁的侧面");
+                throw new BuildError("command.riftgun.editor.wall");
             var pos=clicked.relative(face);
             if (!level.mayInteract(p,pos) || level.isOutsideBuildHeight(pos) || !level.isEmptyBlock(pos))
-                throw new IllegalArgumentException("该位置无法放置标记");
+                throw new BuildError("command.riftgun.editor.marker");
             var state=Blocks.STRUCTURE_BLOCK.defaultBlockState().setValue(StructureBlock.MODE,StructureMode.DATA);
             level.setBlock(pos,state,Block.UPDATE_ALL);
             if (level.getBlockEntity(pos) instanceof StructureBlockEntity be) {
@@ -283,7 +284,7 @@ public final class BuildCommands {
                 be.setChanged();
                 level.sendBlockUpdated(pos,state,state,Block.UPDATE_CLIENTS);
             }
-        } catch (IllegalArgumentException e) { p.sendSystemMessage(Component.literal(e.getMessage())); }
+        } catch (IllegalArgumentException e) { p.sendSystemMessage(BuildError.describe(e)); }
     }
 
     private BuildCommands() {}

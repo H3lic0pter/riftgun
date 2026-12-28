@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.Rarity;
 
 public final class ChartTest {
     public static void finish(net.minecraft.server.level.ServerLevel world,net.minecraft.world.item.ItemStack item) {
@@ -22,6 +23,8 @@ public final class ChartTest {
         var moved=deferred.copy();
         finish(level,moved);
         helper.assertTrue(moved.has(DataComponents.MAP_ID) && moved.has(DataComponents.MAP_DECORATIONS),"Lost request after moving");
+        helper.assertTrue(deferred.getRarity()==Rarity.UNCOMMON && moved.getRarity()==Rarity.UNCOMMON,
+            "Pending map changed rarity after resolving");
         var duplicate=ChartRequests.loot(level,far,ScorchedMap.Target.CITY);
         helper.assertTrue(duplicate.has(DataComponents.MAP_ID) && !duplicate.get(DataComponents.MAP_ID).equals(moved.get(DataComponents.MAP_ID)),
             "Region cache did not allocate independent IDs");
@@ -54,6 +57,11 @@ public final class ChartTest {
                     var map=search.create();
                     long micros=(System.nanoTime()-start)/1000;
                     helper.assertTrue(map.has(DataComponents.MAP_ID) && map.has(DataComponents.MAP_DECORATIONS),"No "+target);
+                    Rarity expected=switch(target) {
+                        case CITY, DEAD -> Rarity.UNCOMMON;
+                        case RESERVOIR, LIGHTHOUSE -> Rarity.RARE;
+                    };
+                    helper.assertTrue(map.getRarity()==expected,"Wrong map rarity for "+target);
                     var data=MapItem.getSavedData(map,level);
                     helper.assertTrue(data.colors[0]==0,"Preview generated synchronously");
                     System.out.println("Chart lookup "+target+" "+i+" "+repeat+" "+micros+" us in "+batches+" batches peak "+peak/1000+" us");

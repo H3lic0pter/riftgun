@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 //?}
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -22,13 +23,13 @@ public final class PortalModules {
         "basic_module", id -> new Item(new Item.Properties().stacksTo(64)
             .setId(ResourceKey.create(Registries.ITEM, id))));
     public static final DeferredHolder<Item, Item> ADVANCED_BASIC_MODULE = ITEMS.register(
-        "advanced_basic_module", id -> new Item(new Item.Properties().stacksTo(64)
+        "advanced_basic_module", id -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(64)
             .setId(ResourceKey.create(Registries.ITEM, id))));
     *///?} else {
     public static final DeferredHolder<Item, Item> BASIC_MODULE = ITEMS.register(
         "basic_module", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final DeferredHolder<Item, Item> ADVANCED_BASIC_MODULE = ITEMS.register(
-        "advanced_basic_module", () -> new Item(new Item.Properties().stacksTo(64)));
+        "advanced_basic_module", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(64)));
     //?}
 
     public static final ModuleEntry COORDINATE_OVERRIDE = register(
@@ -96,12 +97,16 @@ public final class PortalModules {
     private static ModuleEntry register(String name, PortalModuleKind kind,
                                         ToIntFunction<PortalModuleRules> maximumCount, int accentRgb,
                                         int itemStackSize) {
+        Rarity rarity = switch (kind) {
+            case DIMENSIONAL_TRAVERSAL, BOSS_TRANSIT, DURATION_ETERNAL, ZERO_POINT_FUEL, CREATIVE -> Rarity.UNCOMMON;
+            default -> Rarity.RARE;
+        };
         //? if >=1.21.11 {
         /*DeferredHolder<Item, Item> item = ITEMS.register(name, id -> new Item(
-            new Item.Properties().stacksTo(itemStackSize).setId(ResourceKey.create(Registries.ITEM, id))));
+            new Item.Properties().rarity(rarity).stacksTo(itemStackSize).setId(ResourceKey.create(Registries.ITEM, id))));
         *///?} else {
         DeferredHolder<Item, Item> item = ITEMS.register(
-            name, () -> new Item(new Item.Properties().stacksTo(itemStackSize)));
+            name, () -> new Item(new Item.Properties().rarity(rarity).stacksTo(itemStackSize)));
         //?}
         PortalModuleDefinition definition = PortalModuleRegistry.register(new PortalModuleDefinition(
 //? if >=1.21.11 {

@@ -36,17 +36,17 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
     static int volume(BlockPos size) {
         if (size.getX()<1 || size.getY()<1 || size.getZ()<1 ||
             size.getX()>MAX_AXIS || size.getY()>MAX_AXIS || size.getZ()>MAX_AXIS)
-            throw new IllegalArgumentException("选区各边须为 1～128 格");
+            throw new BuildError("command.riftgun.editor.size");
         return size.getX()*size.getY()*size.getZ();
     }
 
     static String name(String name) {
         if (name.startsWith("riftgun:")) name = name.substring(8);
         if (!Identifier.isValidPath(name) || name.isEmpty() || name.length()>160)
-            throw new IllegalArgumentException("请使用小写字母、数字、下划线、点、短横线或分目录");
+            throw new BuildError("command.riftgun.editor.filename");
         for (String part : name.split("/",-1))
             if (part.isEmpty() || part.startsWith(".") || part.endsWith("."))
-                throw new IllegalArgumentException("无效的结构路径");
+                throw new BuildError("command.riftgun.editor.path");
         return name;
     }
 
@@ -57,9 +57,9 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
     static Path file(MinecraftServer server, String name) {
         Path folder = folder(server);
         Path path = folder.resolve(name(name)+".nbt").normalize();
-        if (!path.startsWith(folder)) throw new IllegalArgumentException("无效的结构路径");
+        if (!path.startsWith(folder)) throw new BuildError("command.riftgun.editor.path");
         for (Path p = path; p!=null && p.startsWith(server.getWorldPath(LevelResource.GENERATED_DIR).normalize()); p=p.getParent())
-            if (Files.isSymbolicLink(p)) throw new IllegalArgumentException("不能读写链接路径");
+            if (Files.isSymbolicLink(p)) throw new BuildError("command.riftgun.editor.link");
         return path;
     }
 
@@ -100,7 +100,7 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
     }
 
     private static BlockPos position(ListTag list) {
-        if (list.size()!=3) throw new IllegalArgumentException("模板中的坐标无效");
+        if (list.size()!=3) throw new BuildError("command.riftgun.editor.coordinates");
         return new BlockPos(list.getInt(0).orElseThrow(),list.getInt(1).orElseThrow(),list.getInt(2).orElseThrow());
     }
 
@@ -114,7 +114,7 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
         volume(size);
         BlockPos anchor = root.contains(ANCHOR) ? position(root.getListOrEmpty(ANCHOR)) :
             PLATFORM.equals(name) ? DECK : new BlockPos(size.getX()/2,0,size.getZ()/2);
-        if (!inside(anchor,size)) throw new IllegalArgumentException("锚点超出模板范围");
+        if (!inside(anchor,size)) throw new BuildError("command.riftgun.editor.template_anchor");
         var palette = new ArrayList<BlockState>();
         for (Tag entry : root.getListOrEmpty("palette")) {
             CompoundTag s = (CompoundTag)entry;
@@ -126,23 +126,23 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
                 continue;
             }
             if (!BuiltInRegistries.BLOCK.containsKey(Identifier.parse(s.getStringOr("Name", ""))))
-                throw new IllegalArgumentException("模板含未知方块 "+s.getStringOr("Name", ""));
+                throw new BuildError("command.riftgun.editor.unknown_block", s.getStringOr("Name", ""));
             palette.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK,s));
         }
-        if (palette.isEmpty()) throw new IllegalArgumentException("需要单调色板的结构模板");
+        if (palette.isEmpty()) throw new BuildError("command.riftgun.editor.palette");
         var cells = new ArrayList<Cell>();
         for (Tag entry : root.getListOrEmpty("blocks")) {
             CompoundTag b = (CompoundTag)entry;
             int index = b.getIntOr("state", -1);
-            if (index<0 || index>=palette.size()) throw new IllegalArgumentException("模板的调色板索引越界");
+            if (index<0 || index>=palette.size()) throw new BuildError("command.riftgun.editor.index");
             BlockState state = palette.get(index);
             if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) continue;
             BlockPos pos = position(b.getListOrEmpty("pos"));
-            if (!inside(pos,size)) throw new IllegalArgumentException("模板有越界方块");
+            if (!inside(pos,size)) throw new BuildError("command.riftgun.editor.outside");
             cells.add(new Cell(pos.subtract(anchor),state,b.contains("nbt") ? b.getCompoundOrEmpty("nbt") : null));
             checkCount(cells.size());
         }
-        if (cells.isEmpty()) throw new IllegalArgumentException("没有可用的建筑方块");
+        if (cells.isEmpty()) throw new BuildError("command.riftgun.editor.no_blocks");
         // The editor stores a single binding on the left. Mirror it in memory only for paired storage.
         Set<BlockPos> storageRights=new HashSet<>();
         for (var cell : cells) {
@@ -167,7 +167,7 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
     }
 
     static void checkCount(int count) {
-        if (count>MAX_CELLS) throw new IllegalArgumentException("非空气方块超过 262144 格，请拆分导出");
+        if (count>MAX_CELLS) throw new BuildError("command.riftgun.editor.too_large");
     }
 
     private static ListTag coords(BlockPos pos) {
@@ -179,7 +179,7 @@ public record BuildTemplate(BlockPos size, BlockPos anchor, List<Cell> cells, Li
     }
 
     private CompoundTag encode() {
-        if (cells.isEmpty()) throw new IllegalArgumentException("选区为空，未覆盖已有模板");
+        if (cells.isEmpty()) throw new BuildError("command.riftgun.editor.empty");
         CompoundTag root = new CompoundTag();
         root.putInt("DataVersion",SharedConstants.getCurrentVersion().dataVersion().version());
         root.put("size",coords(size));

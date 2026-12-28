@@ -27,6 +27,12 @@ public record ScorchedMap(Target target) implements LootItemFunction {
         RESERVOIR("sealed_reservoir",4), LIGHTHOUSE("lighthouse",4);
         final String structure;
         final int radius;
+        Rarity rarity() {
+            return switch (this) {
+                case CITY, DEAD -> Rarity.UNCOMMON;
+                case LIGHTHOUSE, RESERVOIR -> Rarity.RARE;
+            };
+        }
         Target(String structure,int radius) { this.structure=structure; this.radius=radius; }
     }
     static final MapCodec<ScorchedMap> CODEC=Codec.STRING.fieldOf("target").flatXmap(name->{
@@ -181,6 +187,7 @@ public record ScorchedMap(Target target) implements LootItemFunction {
                 ResourceKey.create(Registries.MAP_DECORATION_TYPE,Identifier.parse("riftgun:"+target.name().toLowerCase(Locale.ROOT))));
         */        //?}
         var map=MapItem.create(level,result.getX(),result.getZ(),(byte)2,true,true);
+        map.set(DataComponents.RARITY,target.rarity());
         MapItemSavedData.addTargetDecoration(map,result,"+",marker);
         if (target==Target.DEAD || target==Target.LIGHTHOUSE)
             map.set(DataComponents.ITEM_NAME,Component.translatable(target==Target.DEAD?

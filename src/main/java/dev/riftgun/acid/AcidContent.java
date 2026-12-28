@@ -57,15 +57,15 @@ public final class AcidContent {
             //?}
     public static final DeferredHolder<Item, Item> CORE = ITEMS.register("eternal_acid_core",
         //? if >=1.21.11 {
-        /*id -> new Item(new Item.Properties().stacksTo(1).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id))));
+        /*id -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id))));
         *///?} else {
-        () -> new Item(new Item.Properties().stacksTo(1)));
+        () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
         //?}
     public static final DeferredHolder<Item, AcidSprayerItem> SPRAYER = ITEMS.register("acid_sprayer",
         //? if >=1.21.11 {
-        /*id -> new AcidSprayerItem(new Item.Properties().stacksTo(1).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id))));
+        /*id -> new AcidSprayerItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id))));
         *///?} else {
-        () -> new AcidSprayerItem(new Item.Properties().stacksTo(1)));
+        () -> new AcidSprayerItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
         //?}
 
     public static final DeferredHolder<MobEffect, CorrosionEffect> CORROSION =

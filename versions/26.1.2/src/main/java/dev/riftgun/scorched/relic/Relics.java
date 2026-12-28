@@ -44,9 +44,9 @@ public final class Relics {
         .defineEnum("overworldTime",Access.ALL);
 
     public static void register(IEventBus bus,ModContainer mod) {
-        ITEMS.register("artificial_sun",id->new BlockItem(SUN.get(),new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id)).useBlockDescriptionPrefix().stacksTo(1).fireResistant()));
-        ITEMS.register("restored_star_mirror",id->new BlockItem(RESTORED.get(),new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id)).useBlockDescriptionPrefix()));
-        ITEMS.register("faded_star_mirror",id->new BlockItem(FADED.get(),new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id)).useBlockDescriptionPrefix()));
+        ITEMS.register("artificial_sun",id->new BlockItem(SUN.get(),new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id)).useBlockDescriptionPrefix().stacksTo(1).fireResistant()));
+        ITEMS.register("restored_star_mirror",id->new BlockItem(RESTORED.get(),new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id)).useBlockDescriptionPrefix()));
+        ITEMS.register("faded_star_mirror",id->new BlockItem(FADED.get(),new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id)).useBlockDescriptionPrefix()));
         var markers=DeferredRegister.<MapDecorationType>create(Registries.MAP_DECORATION_TYPE,"riftgun");
         markers.register("lighthouse",id->new MapDecorationType(id,true,0xff9925,true,false));
         markers.register(bus);

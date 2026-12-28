@@ -1,5 +1,6 @@
 package dev.riftgun.scorched.worldgen.settlement;
 
+import dev.riftgun.adventure.structure.BuildError;
 import dev.riftgun.adventure.structure.BuildTemplate;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -39,7 +40,7 @@ public final class ScorchedPieces {
         if (id.equals("shop") || id.equals("stall")) return new BlockPos(5,8,5);
         if (CITY.contains(id)) return new BlockPos(id.equals("narrow_house")?5:7,9,7);
         int k=DIG.indexOf(id);
-        if (k<0) throw new IllegalArgumentException("未知建筑 "+id);
+        if (k<0) throw new BuildError("command.riftgun.editor.building", id);
         if (k>4) return new BlockPos(33,9,7);
         int w=RADII[k]*2+1;
         return new BlockPos(w,k==0?38:k==3?12:k==4?8:6,w);

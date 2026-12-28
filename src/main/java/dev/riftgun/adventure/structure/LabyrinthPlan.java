@@ -262,35 +262,35 @@ final class LabyrinthPlan {
         if (!name.startsWith(PREFIX) || !TYPES.contains(name.substring(PREFIX.length()))) return;
         boolean core=name.equals(PREFIX+"core"),treasure=name.equals(PREFIX+"treasure");
         int w=core?13:8,h=core||name.equals(PREFIX+"shaft")?9:4;
-        if (!template.size().equals(new BlockPos(w,h,w))) throw new IllegalArgumentException(name+" 尺寸应为 "+w+" × "+h+" × "+w);
+        if (!template.size().equals(new BlockPos(w,h,w))) throw new BuildError("command.riftgun.editor.dimensions", name, w, h, w);
         int frames=0,chests=0;
         Map<BlockPos,BlockState> solid=new HashMap<>();
         BlockPos access=null;
         for (var c:template.cells()) {
             var p=c.offset().offset(template.anchor());
             if (p.getX()==0 || p.getZ()==0 || p.getX()==w-1 || p.getZ()==w-1)
-                throw new IllegalArgumentException("请留空房间最外圈作为通道 · "+p.toShortString());
+                throw new BuildError("command.riftgun.editor.corridor", p.toShortString());
             if (c.state().is(Blocks.CHEST)) {
                 chests++;
                 access=p.above();
                 if (c.data()==null || !"riftgun:chests/acid_labyrinth".equals(Nbt.getString(c.data(), "LootTable")))
-                    throw new IllegalArgumentException("藏宝室的箱子需要 /riftgun debug loot labyrinth");
+                    throw new BuildError("command.riftgun.editor.treasure");
             }
             if (c.state().is(Blocks.STRUCTURE_BLOCK)) {
                 if (c.state().getValue(StructureBlock.MODE)!=net.minecraft.world.level.block.state.properties.StructureMode.DATA
                         || c.data()==null || !Nbt.getString(c.data(), "metadata").matches("core:(north|east|south|west)"))
-                    throw new IllegalArgumentException("房间标记无效 · "+p.toShortString());
+                    throw new BuildError("command.riftgun.editor.room_marker", p.toShortString());
                 frames++;
             } else solid.put(p,c.state());
         }
-        if (frames!=(core?1:0) || chests!=(treasure?1:0)) throw new IllegalArgumentException("请检查房间的酸核标记和宝箱数量");
+        if (frames!=(core?1:0) || chests!=(treasure?1:0)) throw new BuildError("command.riftgun.editor.counts");
         for (var c:template.cells()) if (c.state().is(Blocks.STRUCTURE_BLOCK)) {
             var p=c.offset().offset(template.anchor());
             Direction d=Direction.byName(Nbt.getString(c.data(), "metadata").substring(5));
             var backing=solid.get(p.relative(d.getOpposite()));
             access=p.relative(d);
             if (backing==null || !backing.isSolid() || backing.is(Industry.NEST.get()))
-                throw new IllegalArgumentException("酸核标记需要实心背板 · "+p.toShortString());
+                throw new BuildError("command.riftgun.editor.backing", p.toShortString());
         }
         // Every door opens on the clear perimeter. Certify access from it before accepting a draft.
         if (access!=null) {
@@ -306,7 +306,7 @@ final class LabyrinthPlan {
                     if (BuildTemplate.inside(q,template.size()) && !solid.containsKey(q) && seen.add(q)) open.add(q);
                 }
             }
-            throw new IllegalArgumentException("奖励前方被堵塞 · "+access.toShortString());
+            throw new BuildError("command.riftgun.editor.blocked", access.toShortString());
         }
     }
 

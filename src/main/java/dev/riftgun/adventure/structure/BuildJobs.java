@@ -66,7 +66,7 @@ public final class BuildJobs {
             //?} else {
             /*if (player.isRemoved() || player.level()!=level || !player.isCreative() || !player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
             *///?}
-                throw new IllegalArgumentException("玩家已离开或权限发生变化，停止建筑操作");
+                throw new BuildError("command.riftgun.editor.permission");
             if (area!=null) area.check(level);
         }
         BlockPos nextPosition(BlockPos size) {
@@ -85,7 +85,7 @@ public final class BuildJobs {
             if (!job.advance(System.nanoTime()+3_000_000L)) return;
         } catch (RuntimeException ex) {
             Throwable cause=ex instanceof CompletionException ? ex.getCause() : ex;
-            job.player.sendSystemMessage(Component.literal("建筑操作失败 · "+cause.getMessage()));
+            job.player.sendSystemMessage(Component.translatable("command.riftgun.editor.failed", BuildError.describe(cause)));
             if (!(cause instanceof IllegalArgumentException))
                 LogUtils.getLogger().warn("RiftGun building editor",cause);
         }
@@ -102,21 +102,22 @@ public final class BuildJobs {
     public static void control(ServerPlayer p,boolean cancel) {
         var own=QUEUE.stream().filter(j->j.player.getUUID().equals(p.getUUID())).toList();
         if (cancel && own.stream().anyMatch(j->j instanceof Export ex && ex.write!=null))
-            throw new IllegalArgumentException("已开始写入文件，请等待完成");
+            throw new BuildError("command.riftgun.editor.writing");
         if (cancel) QUEUE.removeAll(own);
-        String text=own.isEmpty() ? "没有建筑任务" : cancel ? "已取消，已放置的方块不会回滚" :
-            own.getFirst().getClass().getSimpleName()+" · "+own.getFirst().cursor+" · 剩余任务 "+own.size();
-        p.sendSystemMessage(Component.literal(text));
+        p.sendSystemMessage(own.isEmpty() ? Component.translatable("command.riftgun.editor.idle")
+            : cancel ? Component.translatable("command.riftgun.editor.cancelled")
+            : Component.translatable("command.riftgun.editor.status",
+                own.getFirst().getClass().getSimpleName(), own.getFirst().cursor, own.size()));
     }
 
     public static void clear(ServerPlayer p) {
         var a=BuildSelection.current(p);
         if (!a.name().startsWith("scorched/") || (!a.name().equals(ScorchedLibrary.SHOW)
                 && !dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.CITY.contains(ScorchedLibrary.type(a.name()))))
-            throw new IllegalArgumentException("只允许清理单栋样板或展示区");
+            throw new BuildError("command.riftgun.editor.clear_scope");
         var expected=a.name().equals(ScorchedLibrary.SHOW) ? Showcase.SIZE :
             dev.riftgun.scorched.worldgen.settlement.ScorchedPieces.size(ScorchedLibrary.type(a.name()));
-        if(!a.size().equals(expected)) throw new IllegalArgumentException("不能清理扩展后的选区");
+        if(!a.size().equals(expected)) throw new BuildError("command.riftgun.editor.clear_expanded");
         enqueue(new Job(p) {
             { area=a; }
             @Override boolean advance(long until) {
@@ -128,7 +129,7 @@ public final class BuildJobs {
                     if (level.getBlockEntity(pos) instanceof net.minecraft.world.Clearable be) be.clearContent();
                     level.setBlock(pos,Blocks.AIR.defaultBlockState(),PlatformPlan.FLAGS);
                 }
-                if(cursor==end) player.sendSystemMessage(Component.literal("已清理 "+area.name()));
+                if(cursor==end) player.sendSystemMessage(Component.translatable("command.riftgun.editor.cleared", area.name()));
                 return cursor==end;
             }
         });
@@ -136,7 +137,7 @@ public final class BuildJobs {
 
     public static void available(ServerPlayer p) {
         if (QUEUE.stream().anyMatch(j->j.player.getUUID().equals(p.getUUID())))
-            throw new IllegalArgumentException("请等待当前建筑操作结束");
+            throw new BuildError("command.riftgun.editor.busy");
     }
 
     public static void spawn(ServerPlayer p,String name,BlockPos position,boolean preview,boolean builtin,boolean force) {
@@ -146,7 +147,7 @@ public final class BuildJobs {
     public static void spawn(ServerPlayer p,String name,BlockPos position,boolean preview,boolean builtin,boolean force,Long requestedSeed) {
         available(p);
         QUEUE.add(new Spawn(p,name,position,preview,builtin,force,requestedSeed));
-        p.sendSystemMessage(Component.literal("正在读取 "+name+" …"));
+        p.sendSystemMessage(Component.translatable("command.riftgun.editor.reading", name));
     }
 
     private static final class Spawn extends Job {
@@ -182,7 +183,7 @@ public final class BuildJobs {
                     if (name.startsWith("scorched/")) return ScorchedLibrary.sample(name,builtin,seed);
                     if (name.equals(LabyrinthPlan.ID)) return new LabyrinthPlan(server,seed,!preview,!builtin).template();
                     return draft ? BuildTemplate.read(path,name) : BuildTemplate.builtin(resources,name); }
-                catch (IOException ex) { throw new IllegalArgumentException("无法读取模板 "+name+" · "+ex.getMessage(),ex); }
+                catch (IOException ex) { throw new BuildError("command.riftgun.editor.read_failed", ex, name, BuildError.describe(ex)); }
             },Util.ioPool());
         }
 
@@ -221,7 +222,7 @@ public final class BuildJobs {
                     //?} else {
                     /*c.data().getStringOr("metadata", "").matches("sprayer(:(north|south|east|west))?")).count()!=1)
                     *///?}
-                throw new IllegalArgumentException("采酸平台需要且只能有一个 sprayer 标记");
+                throw new BuildError("command.riftgun.editor.sprayer");
         }
 
         @Override boolean advance(long until) {
@@ -237,12 +238,12 @@ public final class BuildJobs {
                         var state=level.getBlockState(p);
                         boolean fluid=state.getBlock() instanceof LiquidBlock;
                         if ((!state.isAir() && !fluid && !state.canBeReplaced()) || state.hasBlockEntity())
-                            throw new IllegalArgumentException("选区在 "+p.toShortString()+" 已有方块。换位置或显式使用 force");
+                            throw new BuildError("command.riftgun.editor.occupied", p.toShortString());
                     }
                     if (cursor<volume) return false;
                 }
                 var frames=level.getEntitiesOfClass(ItemFrame.class,AABB.encapsulatingFullBlocks(area.min(),area.max()));
-                if (!frames.isEmpty() && !force) throw new IllegalArgumentException("选区已有展示框");
+                if (!frames.isEmpty() && !force) throw new BuildError("command.riftgun.editor.frames");
                 frames.forEach(ItemFrame::discard);
                 checked=true;
                 cursor=0;
@@ -283,9 +284,11 @@ public final class BuildJobs {
                 area.remember(player);
                 if (name.equals(ScorchedLibrary.SHOW)) Showcase.remember(player,level,area);
             }
-            player.sendSystemMessage(Component.literal((preview?"预览":"编辑")+" · "+name+
-                ((name.equals(LabyrinthPlan.ID) || name.startsWith("scorched/"))?" · seed "+seed:(draft?"（存档）":"（内置）"))+
-                " · 锚点 "+area.anchor().toShortString()+" · "+area.min().toShortString()+" 至 "+area.max().toShortString()));
+            Component origin = name.equals(LabyrinthPlan.ID) || name.startsWith("scorched/")
+                ? Component.literal(" - seed " + seed)
+                : Component.translatable(draft ? "command.riftgun.editor.draft" : "command.riftgun.editor.builtin");
+            player.sendSystemMessage(Component.translatable(preview ? "command.riftgun.editor.preview" : "command.riftgun.editor.edit",
+                name, origin, area.anchor().toShortString(), area.min().toShortString(), area.max().toShortString()));
             return true;
         }
     }
@@ -296,7 +299,7 @@ public final class BuildJobs {
         var tasks=new ArrayList<Job>();
         for(var part:areas) tasks.add(new Export(p,output(part,whole)));
         QUEUE.addAll(tasks);
-        p.sendSystemMessage(Component.literal("准备导出 "+tasks.size()+" 栋建筑"));
+        p.sendSystemMessage(Component.translatable("command.riftgun.editor.preparing", tasks.size()));
     }
 
     private static BuildSelection output(BuildSelection a,boolean whole) {
@@ -317,10 +320,10 @@ public final class BuildJobs {
         //?} else {
         /*area.check(p.level());
         *///?}
-        if (area.name().equals(LabyrinthPlan.ID)) throw new IllegalArgumentException("请用其他名称另存随机迷宫，或单独导出 labyrinth/ 房间");
-        if (area.name().equals(ScorchedLibrary.SHOW)) throw new IllegalArgumentException("请用 export showcase");
+        if (area.name().equals(LabyrinthPlan.ID)) throw new BuildError("command.riftgun.editor.labyrinth_export");
+        if (area.name().equals(ScorchedLibrary.SHOW)) throw new BuildError("command.riftgun.editor.showcase_export");
         QUEUE.add(new Export(p,output(area,whole)));
-        p.sendSystemMessage(Component.literal("正在导出 "+area.name()+" …"));
+        p.sendSystemMessage(Component.translatable("command.riftgun.editor.exporting", area.name()));
     }
 
     private static final class Export extends Job {
@@ -345,8 +348,7 @@ public final class BuildJobs {
                 if (player.isRemoved() || player.level()!=level) return true;
                 if (area.name().startsWith("scorched/")) Showcase.saved(player,area,initialHash);
                 if (!area.name().startsWith("scorched/")) area.remember(player);
-                player.sendSystemMessage(Component.literal("已导出 "+area.size().toShortString()+" · "+cells.size()+
-                    " 个方块 · "+path.toAbsolutePath()));
+                player.sendSystemMessage(Component.translatable("command.riftgun.editor.exported", area.size().toShortString(), cells.size(), path.toAbsolutePath().toString()));
                 return true;
             }
             var size=area.size();

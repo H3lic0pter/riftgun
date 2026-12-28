@@ -25,7 +25,7 @@ public final class LastNight extends Item {
         return Math.clamp(stack.getOrDefault(Relics.NIGHT_READY_AT.get(),0L)-level.getGameTime(),0,COOLDOWN_TICKS);
     }
 
-    LastNight() { super(new Properties().stacksTo(1).fireResistant().component(Relics.EMPTY.get(),false)); }
+    LastNight() { super(new Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1).fireResistant().component(Relics.EMPTY.get(),false)); }
 
     public static boolean empty(ItemStack stack) { return stack.getOrDefault(Relics.EMPTY.get(),false); }
     static void setEmpty(ItemStack stack,boolean empty) {

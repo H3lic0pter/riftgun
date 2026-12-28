@@ -55,6 +55,7 @@ public final class AdventureNotes {
         //?} else {
         /*note.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(1F), List.of(), List.of(), List.of()));
         *///?}
+        note.set(DataComponents.RARITY, net.minecraft.world.item.Rarity.UNCOMMON);
         note.set(DataComponents.ITEM_NAME, Component.translatable("item.riftgun.entrance_note", label(id)));
         note.set(DataComponents.LORE, new ItemLore(List.of(
             Component.translatable("tooltip.riftgun.entrance_note", label(id)),

@@ -100,7 +100,7 @@ public final class ScorchedLibrary {
         try (var files=Files.walk(folder,5)) {
             var accepted=files.filter(ScorchedLibrary::draft).sorted().limit(LIMIT).toList();
             if (accepted.size()>=LIMIT && !accepted.contains(path))
-                throw new IOException("灼境草稿数量已达上限 "+LIMIT+"，无法导出 "+key);
+                throw new IOException(new BuildError("command.riftgun.editor.limit", LIMIT, key));
         }
     }
 
@@ -157,7 +157,7 @@ public final class ScorchedLibrary {
             if (t==null) t=map.get(name+"/01");
         }
         if (t!=null) return t;
-        if (id.equals("outpost")) throw new IllegalArgumentException("前哨站模板不可用");
+        if (id.equals("outpost")) throw new BuildError("command.riftgun.editor.outpost");
         return create(id,seed);
     }
 
@@ -174,10 +174,10 @@ public final class ScorchedLibrary {
             default -> null;
         };
         if (expected!=null && t.cells().stream().noneMatch(c->c.state().is(expected)))
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("缺少床或职业设施 · "+id));
+            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("command.riftgun.editor.job_site", id));
         if(t.cells().stream().anyMatch(c->c.offset().getX()==0 && c.offset().getZ()==t.anchor().getZ()
                 && c.offset().getY()==1 && c.state().isSolid()))
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("请检查正门是否被堵塞 · "+id));
+            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("command.riftgun.editor.door", id));
     }
 
     static void validate(String key,BuildTemplate t) {
@@ -187,12 +187,12 @@ public final class ScorchedLibrary {
                 || !key.matches("scorched/[a-z_]+(?:/(?:thriving|declining|abandoned|dead))?(?:/(?:building/)?[0-9]+)?")
                 || !size.equals(t.size()) || !t.anchor().equals(new BlockPos(size.getX()/2,id.equals("sealed_reservoir")?11:
                     id.equals("stone_passage")||id.equals("settlement_mine")?2:0,size.getZ()/2)))
-            throw new IllegalArgumentException("检查模板名称、中心锚点及尺寸 "+size.toShortString());
+            throw new BuildError("command.riftgun.editor.template_size", size.toShortString());
         if (id.equals("lighthouse")) LighthousePlan.prepare(t,false);
         var solid=new HashSet<BlockPos>();
         int loot=0;
         for (var c:t.cells()) {
-            if (c.state().is(Blocks.STRUCTURE_BLOCK)) throw new IllegalArgumentException("请直接对容器设置战利品");
+            if (c.state().is(Blocks.STRUCTURE_BLOCK)) throw new BuildError("command.riftgun.editor.direct_loot");
             if (Sunlight.shades(c.state())) solid.add(c.offset());
             if (c.data()==null) continue;
             String table=Nbt.getString(c.data(),"LootTable");
@@ -201,13 +201,13 @@ public final class ScorchedLibrary {
                 if (!known
                         || !(c.state().getBlock() instanceof BarrelBlock || c.state().getBlock() instanceof ChestBlock)
                         || id.equals("outpost")!=table.equals(LOOT+"outpost"))
-                    throw new IllegalArgumentException("无效的灼境战利品标记 "+table);
+                    throw new BuildError("command.riftgun.editor.invalid_loot", table);
                 loot++;
             }
         }
 
         if (id.equals("outpost")) {
-            if (loot!=1) throw new IllegalArgumentException("前哨站需要一个 scorched/outpost 补给柜");
+            if (loot!=1) throw new BuildError("command.riftgun.editor.supplies");
             var occupied=new HashSet<BlockPos>();
             t.cells().forEach(c->occupied.add(c.offset()));
             for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++) {
@@ -215,7 +215,7 @@ public final class ScorchedLibrary {
                 if (solid.contains(pos) && !occupied.contains(pos.above()) && !occupied.contains(pos.above(2)))
                     for(int y=3;y<8;y++) if(solid.contains(pos.above(y))) return;
             }
-            throw new IllegalArgumentException("中央区域没有可用的遮阳落点");
+            throw new BuildError("command.riftgun.editor.shade");
         }
     }
 

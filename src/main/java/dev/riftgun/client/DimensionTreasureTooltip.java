@@ -2,6 +2,8 @@ package dev.riftgun.client;
 
 import dev.riftgun.acid.AcidContent;
 import dev.riftgun.acid.AcidSprayerItem;
+import dev.riftgun.scorched.relic.LastNight;
+import dev.riftgun.scorched.relic.Relics;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -26,16 +28,15 @@ final class DimensionTreasureTooltip {
                 detail(lines, "tooltip.riftgun.acid_core.health");
                 detail(lines, "tooltip.riftgun.acid_core.swimming");
             }
-        //? if <1.21.11 {
-        } else if (stack.is(dev.riftgun.scorched.relic.Relics.SUN.get().asItem()) || stack.is(dev.riftgun.scorched.relic.Relics.NIGHT.get())) {
-            String key="tooltip.riftgun."+ (stack.is(dev.riftgun.scorched.relic.Relics.SUN.get().asItem())?"artificial_sun":
-                dev.riftgun.scorched.relic.LastNight.empty(stack)?"empty_night":"last_night");
+        } else if (stack.is(Relics.SUN.get().asItem()) || stack.is(Relics.NIGHT.get())) {
+            boolean sun = stack.is(Relics.SUN.get().asItem());
+            boolean empty = !sun && LastNight.empty(stack);
+            String key = "tooltip.riftgun." + (sun ? "artificial_sun" : empty ? "empty_night" : "last_night");
             lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
             if (expanded) {
-                detail(lines,key+".use");
-                detail(lines,key+".extra");
+                detail(lines, key + ".use");
+                if (sun || empty) detail(lines, key + ".extra");
             }
-        //?}
         } else {
             return false;
         }

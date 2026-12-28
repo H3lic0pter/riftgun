@@ -112,6 +112,7 @@ public final class LabyrinthMap implements LootItemFunction {
         report("locate", started);
         if (target==null) return ItemStack.EMPTY;
         var stack=MapItem.create(level,target.getX(),target.getZ(),(byte)2,true,true);
+        stack.set(DataComponents.RARITY, Rarity.RARE);
         MapItemSavedData.addTargetDecoration(stack,target,"labyrinth",MapRegistration.SYMBOL);
         stack.set(DataComponents.ITEM_NAME,Component.translatable("item.riftgun.labyrinth_map"));
         if (!AdventureCharts.get(level).enqueue(Objects.requireNonNull(stack.get(DataComponents.MAP_ID))))

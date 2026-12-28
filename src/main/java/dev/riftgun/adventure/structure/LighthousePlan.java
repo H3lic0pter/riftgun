@@ -23,14 +23,14 @@ public final class LighthousePlan {
         var devices=template.cells().stream().filter(c->c.state().is(Relics.LENS.get()))
             .sorted(Comparator.comparingInt(c->c.offset().getY())).toList();
         var cores=template.cells().stream().filter(c->c.state().is(Relics.SUN.get())).toList();
-        if (devices.size()!=3 || cores.size()!=1) throw new IllegalArgumentException("灯塔需要三台聚光装置和一颗人造太阳");
+        if (devices.size()!=3 || cores.size()!=1) throw new BuildError("command.riftgun.editor.tower_devices");
         var top=cores.getFirst().offset();
         int[] depths=new int[3];
         for (int i=0;i<devices.size();i++) {
             var at=devices.get(i).offset();
             depths[i]=top.getY()-at.getY();
             if (at.getX()!=top.getX() || at.getZ()!=top.getZ() || depths[i]<=0 || i>0 && depths[i]>=depths[i-1])
-                throw new IllegalArgumentException("三台聚光器必须与太阳同轴，分层放在太阳下方");
+                throw new BuildError("command.riftgun.editor.tower_axis");
         }
         var result=new ArrayList<BuildTemplate.Cell>();
         for(var c:template.cells()) {

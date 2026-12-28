@@ -33,7 +33,7 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 
 public final class PortalGunItem extends Item {
     public PortalGunItem(Properties properties) {
-        super(properties);
+        super(properties.rarity(net.minecraft.world.item.Rarity.RARE));
     }
 
     @Override
