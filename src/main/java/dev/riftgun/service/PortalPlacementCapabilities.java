@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 public interface PortalPlacementCapabilities {
     double DEFAULT_FRONT_DISTANCE = 2.0;
-    double DEFAULT_DOWNSHOT_DISTANCE = 2.0;
+    double DEFAULT_DOWNSHOT_DISTANCE = 1.5;
     float DEFAULT_DOWNSHOT_MINIMUM_PITCH = 78.0F;
     double DEFAULT_MAXIMUM_HORIZONTAL_PREDICTION = 16.0;
     double DEFAULT_MOTION_HISTORY_TELEPORT_THRESHOLD = 8.0;

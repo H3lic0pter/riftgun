@@ -1,5 +1,6 @@
 package dev.riftgun.service;
 
+import static dev.riftgun.service.PortalPlacementCapabilities.DEFAULT_DOWNSHOT_DISTANCE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -15,7 +16,7 @@ final class FrontHorizontalPortalPlacementTest {
     @Test
     void bottomOrientationPlacesPortalImmediatelyAboveHead() {
         Vec3 center = FrontHorizontalPortalPlacement.center(
-            PLAYER, Vec3.ZERO, PortalOrientation.BOTTOM);
+            PLAYER, Vec3.ZERO, PortalOrientation.BOTTOM, DEFAULT_DOWNSHOT_DISTANCE);
 
         double clearance = center.y - PortalPlacement.DEPTH * 0.5 - PLAYER.maxY;
         assertEquals(0.5, clearance, 1.0E-9);
@@ -24,17 +25,17 @@ final class FrontHorizontalPortalPlacementTest {
     }
 
     @Test
-    void topOrientationPlacesPortalImmediatelyBelowFeet() {
+    void topOrientationMeasuresDefaultDistanceFromFeetToCenter() {
         Vec3 center = FrontHorizontalPortalPlacement.center(
-            PLAYER, Vec3.ZERO, PortalOrientation.TOP);
+            PLAYER, Vec3.ZERO, PortalOrientation.TOP, DEFAULT_DOWNSHOT_DISTANCE);
 
-        assertEquals(10.0 - PortalPlacement.DEPTH * 0.5 - 0.002, center.y, 1.0E-9);
+        assertEquals(8.5, center.y, 1.0E-9);
     }
 
     @Test
     void predictionMovesTheAdjacentPortalWithPredictedPlayerBounds() {
         Vec3 center = FrontHorizontalPortalPlacement.center(
-            PLAYER, new Vec3(2.0, 3.0, 4.0), PortalOrientation.BOTTOM);
+            PLAYER, new Vec3(2.0, 3.0, 4.0), PortalOrientation.BOTTOM, DEFAULT_DOWNSHOT_DISTANCE);
 
         assertEquals(2.0, center.x, 1.0E-9);
         assertEquals(4.0, center.z, 1.0E-9);
@@ -44,6 +45,7 @@ final class FrontHorizontalPortalPlacementTest {
     @Test
     void rejectsVerticalOrientation() {
         assertThrows(IllegalArgumentException.class, () ->
-            FrontHorizontalPortalPlacement.center(PLAYER, Vec3.ZERO, PortalOrientation.VERTICAL));
+            FrontHorizontalPortalPlacement.center(PLAYER, Vec3.ZERO,
+                PortalOrientation.VERTICAL, DEFAULT_DOWNSHOT_DISTANCE));
     }
 }

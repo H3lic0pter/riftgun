@@ -8,6 +8,8 @@ import dev.riftgun.portal.PortalAperture;
 import dev.riftgun.portal.PortalGeometry;
 import dev.riftgun.portal.PortalOrientation;
 import dev.riftgun.portal.PortalPlacement;
+import dev.riftgun.portal.PortalTriggerShape;
+import java.util.List;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -33,7 +35,41 @@ final class FrontPortalPlacementPlannerTest {
 
         assertTrue(result.successful());
         assertEquals(PortalGeometry.HORIZONTAL, result.placement().geometry());
-        assertEquals(63.938, result.placement().center().y, 1.0E-6);
+        assertEquals(62.5, result.placement().center().y, 1.0E-6);
+    }
+
+    @Test
+    void downshotOnlyTouchesPlayerAfterFallingIntoTriggerRange() {
+        var result = resolve(PortalOrientation.TOP, PortalAperture.STANDARD,
+            (placement, exposure) -> true);
+        PortalPlacement portal = result.placement();
+        assertFalse(PortalTriggerShape.intersects(portal, PLAYER_BOUNDS, 0.35));
+        assertTrue(PortalTriggerShape.intersects(portal, PLAYER_BOUNDS.move(0, -1.1, 0), 0.35));
+    }
+
+    @Test
+    void blockedDownshotDoesNotRetryAtFeet() {
+        var ground = List.of(new AABB(-5, 62, -5, 5, 64, 5));
+        var result = resolve(PortalOrientation.TOP, PortalAperture.EXPANDED,
+            (placement, exposure) -> PortalFaceExposure.hasMinimumExposure(placement, ground, exposure));
+        assertEquals("message.riftgun.front_obstructed", result.errorKey());
+    }
+
+    @Test
+    void thinPlatformAllowsPlacementBelowItWithoutTouchingPlayer() {
+        var platform = List.of(new AABB(-5, 63, -5, 5, 64, 5));
+        var result = resolve(PortalOrientation.TOP, PortalAperture.STANDARD,
+            (placement, exposure) -> PortalFaceExposure.hasMinimumExposure(placement, platform, exposure));
+        assertTrue(result.successful());
+        assertFalse(PortalTriggerShape.intersects(result.placement(), PLAYER_BOUNDS, 0.35));
+    }
+
+    @Test
+    void projectedDownshotUsesSuppliedDistanceFromPredictedFeet() {
+        var result = FrontPortalPlacementPlanner.resolve(new Vec3(0, 64, 0), PLAYER_BOUNDS,
+            new Vec3(0, -1, 0), 0.0F, PortalOrientation.TOP, PortalAperture.STANDARD,
+            2.0, 4.0, 0.4, (placement, exposure) -> true);
+        assertEquals(59.0, result.placement().center().y, 1.0E-6);
     }
 
     @Test

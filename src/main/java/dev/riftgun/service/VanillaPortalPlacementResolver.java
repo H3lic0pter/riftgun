@@ -84,21 +84,25 @@ public final class VanillaPortalPlacementResolver implements PortalPlacementReso
         Vec3 prediction = trajectory ? predictedDisplacement(player, purpose) : Vec3.ZERO;
         List<Vec3> positions = trajectory && prediction.lengthSqr() >= 1.0E-8
             ? List.of(prediction, Vec3.ZERO) : List.of(prediction);
-        double frontDistance = RiftRuntime.current().placementCapabilities().frontDistance(player);
+        PortalPlacementCapabilities capabilities = RiftRuntime.current().placementCapabilities();
+        double frontDistance = capabilities.frontDistance(player);
+        double downshotDistance = capabilities.downshotDistance(player);
         if (mode == PortalPredictionMode.PROJECTION) {
-            if (!horizontalDoor) {
+            if (horizontal == PortalOrientation.TOP) {
+                downshotDistance += projectionExtra(player, new Vec3(0.0, -1.0, 0.0),
+                    constraints.downshotProjectionFactor());
+            } else if (!horizontalDoor) {
                 frontDistance += projectionExtra(player, frontProjectionAxis(player),
                     constraints.frontProjectionFactor());
             }
         }
         EntryResult last = null;
         ServerLevel level = serverLevel(player);
-        double minimumExposure = RiftRuntime.current().placementCapabilities()
-            .minimumFloatingPortalExposure(player);
+        double minimumExposure = capabilities.minimumFloatingPortalExposure(player);
         for (Vec3 displacement : positions) {
             FrontPortalPlacementPlanner.Result planned = FrontPortalPlacementPlanner.resolve(
                 player.position(), player.getBoundingBox(), displacement, player.getYRot(),
-                horizontal, aperture, frontDistance, minimumExposure,
+                horizontal, aperture, frontDistance, downshotDistance, minimumExposure,
                 (placement, exposure) -> !floatingObstructed(level, placement, exposure));
             if (planned.successful()) return EntryResult.success(planned.placement());
             last = EntryResult.failure(planned.errorKey());
@@ -110,7 +114,7 @@ public final class VanillaPortalPlacementResolver implements PortalPlacementReso
      * Distance added to the door when PROJECTION mode is active. Uses the sampled recent
      * velocity (blocks/tick scaled to per-second) so doors opened from the modal GUI still
      * see the player's movement right before opening. Falls back to instantaneous velocity.
-     * Horizontal FRONT portals stay adjacent to the player and therefore do not use distance projection.
+     * Only overhead portals keep a fixed clearance in projection mode.
      */
     private static double projectionExtra(ServerPlayer player, Vec3 axis, double factor) {
         Vec3 velocity = RiftRuntime.current().motionHistory().recentVelocity(player)

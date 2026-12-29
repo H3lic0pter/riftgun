@@ -16,6 +16,15 @@ public final class FrontPortalPlacementPlanner {
                                  PortalAperture aperture, double frontDistance,
                                  double minimumExposure,
                                  Probe probe) {
+        return resolve(playerPosition, playerBounds, displacement, yaw, orientation, aperture,
+            frontDistance, PortalPlacementCapabilities.DEFAULT_DOWNSHOT_DISTANCE, minimumExposure, probe);
+    }
+
+    public static Result resolve(Vec3 playerPosition, AABB playerBounds, Vec3 displacement,
+                                 float yaw, PortalOrientation orientation,
+                                 PortalAperture aperture, double frontDistance,
+                                 double downshotDistance, double minimumExposure,
+                                 Probe probe) {
         if (orientation == null || aperture == null || probe == null) {
             throw new IllegalArgumentException("front placement inputs are required");
         }
@@ -25,7 +34,7 @@ public final class FrontPortalPlacementPlanner {
         Result last = Result.failure("message.riftgun.front_obstructed");
         for (PortalGeometry geometry : geometries) {
             PortalPlacement placement = placement(playerPosition, playerBounds, displacement,
-                yaw, orientation, geometry, frontDistance);
+                yaw, orientation, geometry, frontDistance, downshotDistance);
             if (!FloatingPortalBounds.allows(placement.bounds())) {
                 last = Result.failure("message.riftgun.coordinate_out_of_bounds");
                 continue;
@@ -42,10 +51,10 @@ public final class FrontPortalPlacementPlanner {
                                              Vec3 displacement, float yaw,
                                              PortalOrientation orientation,
                                              PortalGeometry geometry,
-                                             double frontDistance) {
+                                             double frontDistance, double downshotDistance) {
         if (orientation != PortalOrientation.VERTICAL) {
             Vec3 center = FrontHorizontalPortalPlacement.center(
-                playerBounds, displacement, orientation);
+                playerBounds, displacement, orientation, downshotDistance);
             return new PortalPlacement(center, orientation, geometry, yaw, null, null);
         }
         Vec3 look = Vec3.directionFromRotation(0.0F, yaw).normalize();
