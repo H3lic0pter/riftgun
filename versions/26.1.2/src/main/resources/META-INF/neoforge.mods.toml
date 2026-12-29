@@ -10,7 +10,7 @@ displayName = "${mod_name}"
 authors = "H3lic0pter"
 displayURL = "https://github.com/H3lic0pter/riftgun"
 logoFile = "icon.png"
-description = '''Create linked walk-through portals for local and cross-dimensional travel, with saved destinations, configurable placement, portal fuels, modules, player privacy, and client-side visual and sound themes.'''
+description = '''Open linked portals, save destinations and customize your Portal Gun with modules. Use the Coordinate Analyzer to explore The Corrosive Sea and Scorched World, then bring home four Rift Relics with unique abilities.'''
 
 [modproperties."${mod_id}"."yumi:entrypoints"]
 "lambdynlights:initializer" = "dev.riftgun.client.light.RiftGunDynamicLightsInitializer"

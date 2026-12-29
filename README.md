@@ -1,14 +1,16 @@
 # Rift Gun
 
-Rift Gun is a NeoForge portal-gun mod for Minecraft 1.21.1 and 26.1.2. It
-creates linked, walk-through portals for local and cross-dimensional travel,
-with saved destinations, modular gun upgrades, configurable placement, player
-privacy, three portal-fluid tiers, and per-gun appearances and sound themes.
+Rift Gun is a NeoForge mod for Minecraft 1.21.1 and 26.1.2. Open a portal
+across your base or travel to another dimension. Save destinations, upgrade
+your Portal Gun with modules, and choose how each gun looks and sounds.
 
-The latest published version for both Minecraft versions is 0.2.2-r2. The 26.1.2 port
-is newer and has seen less testing than the 1.21.1 build. Back up worlds
-before updating and expect configuration or save-data migration requirements
-before `1.0.0`.
+**Release candidate `0.3.0-rc.1`** adds [two adventure dimensions](#adventure-dimensions)
+and four Rift Relics. The latest stable release is `0.2.2-r2`.
+Back up your world and configuration before trying the release candidate.
+
+[Join the Rift Gun Discord](https://discord.gg/2AP9JgeC5V) to share discoveries
+in `#showcase` or suggest a new world in `#dimension-ideas`. You can also
+[report a bug on GitHub](https://github.com/H3lic0pter/riftgun/issues).
 
 ## Requirements
 
@@ -29,7 +31,7 @@ optional; it adds portal light to nearby blocks on both supported builds.
 
 1. Install the matching Minecraft version with a compatible NeoForge release.
 2. Put the Rift Gun JAR for that Minecraft version in the instance's `mods` directory.
-3. Install the same Rift Gun build on both the server and every connecting client. The current development network protocol is `4`. Published `0.2.2-r2` builds use protocol `3` and cannot connect to development builds. Update both ends together.
+3. Install the same Rift Gun build on the server and every connecting client. `0.3.0-rc.1` uses network protocol `4` and cannot connect to `0.2.2-r2` (protocol `3`). Update both ends together.
 4. Optionally install JEI and/or LambDynamicLights on the client.
 
 Back up the world before changing mod versions. Rift Gun stores destinations and privacy preferences as server-side player data, while skin, display color, portal visual, shot animation, and sound choices are stored on each gun. Detailed visual and recoil tuning remain client-local.
@@ -44,6 +46,35 @@ Back up the world before changing mod versions. Rift Gun stores destinations and
 - Walk into the portal to travel. Coordinate Travel and Portal Pairing each keep one independent portal group per player. Opening another group replaces only that mode’s previous group.
 
 Destinations support shared groups, pinning, remembered sorting, coordinate entry when the required module is installed, and same- or cross-dimensional targets. Safety inspection warns through the action bar but does not move the destination, break blocks, or prevent a portal from opening.
+
+## Adventure dimensions
+
+Save a destination back home and pack enough fuel for the return trip.
+
+1. Craft a **Coordinate Analyzer** and select a world in its sidebar.
+2. Insert one sheet of paper and the ingredients listed below. The default
+   recipes take five seconds.
+3. Use the **Dimensional Coordinate Note** to unlock that entrance for your
+   character. Open the Portal Gun screen and select it under **Adventure**.
+
+| Destination | Ingredients besides paper | Rift Relics |
+| --- | --- | --- |
+| The Corrosive Sea | 4 spider eyes, 2 lilies of the valley, 1 ender pearl | Acid Sprayer, Eternal Acid Core |
+| Scorched World | 4 cactus blocks, 2 sunflowers, 1 ender pearl | Artificial Sun, The Last Night |
+
+The gun searches the starting area each time you open an Adventure portal.
+Once you've visited the world, including through a friend's portal, you can
+use a **Dimensional Traversal Module** to search elsewhere in that world
+with **Dimensional Navigation**. Server settings can change this requirement.
+
+- **The Corrosive Sea** has glowing mushroom islands and abandoned extraction
+  platforms. Acid lowers your maximum health. Bring Water Breathing if you
+  plan to explore the submerged labyrinth.
+- **Scorched World** has two suns. Travel in the shade, trade with villagers,
+  and look for maps to the lost lighthouse and underground reservoirs.
+
+Hold **Shift** over a **Rift Relic** to see how to use it. The **Rift Adventure**
+advancement tab tracks your discoveries.
 
 ## Gun behavior
 
@@ -139,7 +170,7 @@ without the swing, for both right-click and opening shortcuts. Its timing follow
 vanilla hand renderer; recoil tuning does not affect it.
 
 - `SMART` uses surface placement within the configured smart distance and front placement beyond it.
-- `FRONT` creates a floating vertical portal. Looking steeply down or up creates a horizontal top or bottom portal.
+- `FRONT` creates a floating vertical portal. Looking steeply up or down creates a horizontal portal. Aim straight down to place its center 1.5 blocks below your feet by default. In Projection mode, the faster you fall, the farther below you it opens.
 - `REMOTE` projects a fixed floating portal along the view ray and requires the independent Remote Module.
 - `SURFACE` attaches a portal to the targeted block face and is limited by the gun's surface range.
 - Motion prediction can be disabled or configured from the gun GUI. Projection mode is the default.
@@ -313,7 +344,8 @@ Player-facing options are available from the Portal Gun GUI. NeoForge also gener
 
 - `config/riftgun-client.toml` for client-local visuals and optional dynamic-light brightness.
 - `config/riftgun-common.toml` on 1.21.1 for the optional Create Mechanical Mixer recipe switch. This file is not generated by the 26.1.2 node, which does not include Create integration.
-- `<world>/serverconfig/riftgun-server.toml` for destination limits, fuel costs, module limits, portal duration, passenger-tree transit and relocation, special-entity swept collision, destination-readiness timeouts, privacy timeouts, shortcut gun lookup, prediction tuning, unstable-fluid classification, crisis behavior, and opt-in transit diagnostics.
+- `<world>/serverconfig/riftgun-server.toml` for adventure access and entrance search radii (`[adventure]`), Corrosion resistance and immunity (`[corrosion]`), destination limits, fuel costs, module limits, portal duration, passenger-tree transit and relocation, special-entity swept collision, destination-readiness timeouts, privacy timeouts, shortcut gun lookup, prediction tuning, unstable-fluid classification, crisis behavior, and opt-in transit diagnostics.
+- `<world>/serverconfig/riftgun-relics-server.toml` controls who can change Overworld time with **The Last Night**. The `overworldTime` setting defaults to `"ALL"`. Choose `"OPERATORS"` to restrict time changes to operators or `"SCORCHED_ONLY"` to leave Overworld time unchanged.
 
 Entity Relocation can move eligible vehicles, dropped items, and complete passenger trees. Servers can independently disable passenger-tree relocation, cap each tree's member count, tune utility-entity fuel cost, and set the temporary immunity that prevents relocated non-player entities from immediately triggering normal portal exits. Transit diagnostics remain disabled by default under `debug.enableTransitDiagnostics`.
 

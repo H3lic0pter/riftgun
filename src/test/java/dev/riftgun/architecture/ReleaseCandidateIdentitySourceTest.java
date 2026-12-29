@@ -1,21 +1,40 @@
 package dev.riftgun.architecture;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
 final class ReleaseCandidateIdentitySourceTest {
+    private static final String RELEASE_VERSION = "0.3.0-rc.1";
+
     @Test
-    void bothNodesShareTheDevelopmentVersionAndProtocol() throws IOException {
-        assertContains("gradle.properties", "mod_version=0.2.2-r2");
-        assertContains("versions/1.21.1/gradle.properties", "mod_version=0.2.2-r2");
-        assertContains("versions/26.1.2/gradle.properties", "mod_version=0.2.2-r2");
+    void bothNodesPackageTheReleaseCandidateVersion() throws IOException {
+        for (String file : List.of("gradle.properties", "versions/1.21.1/gradle.properties",
+                "versions/26.1.2/gradle.properties")) {
+            Properties properties = new Properties();
+            try (var reader = Files.newBufferedReader(Path.of(file))) {
+                properties.load(reader);
+            }
+            assertEquals(RELEASE_VERSION, properties.getProperty("mod_version"), file);
+        }
         assertContains("build.gradle.kts", "inputs.properties(metadata)");
+        try (var stream = getClass().getResourceAsStream("/META-INF/neoforge.mods.toml")) {
+            if (stream == null) throw new IllegalStateException("Missing NeoForge metadata");
+            String metadata = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(metadata.lines().anyMatch(("version = \"" + RELEASE_VERSION + "\"")::equals), metadata);
+        }
+    }
+
+    @Test
+    void bothNodesRegisterTheSameNetworkProtocol() throws IOException {
         assertContains("src/main/java/dev/riftgun/core/network/RiftNetwork.java", "PROTOCOL = \"4\"");
         for (String version : List.of("1.21.1", "26.1.2")) {
             String root = "versions/" + version + "/src/main/java/dev/riftgun/";
@@ -23,7 +42,7 @@ final class ReleaseCandidateIdentitySourceTest {
                 assertContains(root + path, "event.registrar(RiftNetwork.PROTOCOL)");
             }
         }
-        assertContains("README.md", "current development network protocol is `4`");
+        assertContains("README.md", "`" + RELEASE_VERSION + "` uses network protocol `4`");
     }
 
     @Test
