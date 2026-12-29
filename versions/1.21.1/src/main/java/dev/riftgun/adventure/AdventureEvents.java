@@ -1,6 +1,11 @@
 package dev.riftgun.adventure;
 
+import dev.riftgun.acid.CorrosionController;
 import dev.riftgun.adventure.progression.AcidProgress;
+import dev.riftgun.adventure.progression.TradeProgress;
+import dev.riftgun.flora.Flora;
+import dev.riftgun.scorched.CityContent;
+import dev.riftgun.scorched.ScorchedVillager;
 import dev.riftgun.adventure.structure.AdventureCharts;
 import dev.riftgun.portal.GunProgress;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,7 +15,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -28,6 +36,22 @@ public final class AdventureEvents {
             AcidProgress.explore(player);
             GunProgress.tick(player);
         }
+    }
+
+    @SubscribeEvent public static void trade(TradeWithVillagerEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getAbstractVillager() instanceof ScorchedVillager vendor)
+            TradeProgress.trade(player, vendor, event.getMerchantOffer());
+    }
+
+    @SubscribeEvent public static void consume(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getItem().is(Flora.STEW.get())) CorrosionController.eatStew(player);
+        else if (event.getItem().is(CityContent.CONCENTRATE.get())) TradeProgress.drink(player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void harvest(BlockDropsEvent event) {
+        if (event.getBreaker() instanceof ServerPlayer player) TradeProgress.harvest(player, event.getState());
     }
 
     @SubscribeEvent public static void target(LivingChangeTargetEvent event) {

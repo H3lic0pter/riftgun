@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "riftgun:fluorescent_mushroom"
+    },
+    {
+      "item": "riftgun:fluorescent_flower"
+    },
+    {
+      "item": "riftgun:fluorescent_spore_dust"
+    }
+  ],
+  "result": {
+    "id": "riftgun:fluorescent_mushroom_stew"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "parent": "riftgun:scorched/trade",
+  "display": {
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.water"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.water.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "get": { "trigger": "minecraft:impossible" }
+  }
+}

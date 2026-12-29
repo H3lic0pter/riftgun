@@ -23,6 +23,17 @@ public final class CorrosionController {
         return old == null ? Long.MIN_VALUE : old.until();
     }
 
+    public static void eatStew(net.minecraft.server.level.ServerPlayer player) {
+        if (player.isCreative() || player.isSpectator() || CorrosionPolicy.forType(player.getType()).cap() == 0) return;
+        var active = player.getEffect(AcidContent.CORROSION);
+        int duration = 3 * 60 * 20;
+        if (active != null && (active.isInfiniteDuration() || active.getDuration() >= duration)) return;
+        // Refresh the actual tier. Adding tier I to a stronger effect would queue a hidden fallback.
+        int amplifier = active == null ? 0 : active.getAmplifier();
+        player.addEffect(new MobEffectInstance(AcidContent.CORROSION, duration, amplifier));
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
     public static void mist(LivingEntity target, long until, java.util.UUID owner) {
         var old = MIST.get(target);
         if (old == null || old.until() <= until) MIST.put(target, new Mist(until, owner));

@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
@@ -44,6 +46,12 @@ public final class Flora {
     public static final Supplier<Block> SPROUT = block("sprout", key -> new Herb(plant(0).setId(key).offsetType(OffsetType.XYZ)));
     public static final Supplier<Block> VINE = block("vines", key -> new Vine(plant(0).setId(key)
         .lightLevel(s -> s.getValue(Vine.TIP) ? 6 : 0)));
+    public static final Supplier<Item> SPORE_DUST = ITEMS.register("fluorescent_spore_dust", id ->
+        new Item(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id))));
+    public static final Supplier<Item> STEW = ITEMS.register("fluorescent_mushroom_stew", id ->
+        new Item(new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM, id))
+            .stacksTo(16).usingConvertsTo(Items.BOWL).food(new FoodProperties.Builder()
+                .nutrition(8).saturationModifier(0.6f).alwaysEdible().build())));
     static final Supplier<StructureType<Landmark>> LANDMARK = TYPES.register("giant_mushroom", () -> () -> Landmark.CODEC);
     static final Supplier<StructurePieceType> PIECE = PIECES.register("giant_mushroom", () -> Landmark.Piece::new);
     public static BiConsumer<Level, BlockPos> spores = (level, pos) -> {};

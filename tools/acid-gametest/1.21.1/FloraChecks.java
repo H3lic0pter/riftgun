@@ -87,6 +87,7 @@ public final class FloraChecks {
         var silk = new ItemStack(Items.SHEARS);
         silk.enchant(level.registryAccess().holderOrThrow(Enchantments.SILK_TOUCH), 1);
         for (var item : Flora.items()) {
+            if (item == Flora.STEW.get() || item == Flora.SPORE_DUST.get()) continue;
             var block = Block.byItem(item);
             var drops = Block.getDrops(block.defaultBlockState(), level, root, null, null, silk);
             check(drops.size() == 1 && drops.getFirst().is(item) && drops.getFirst().getCount() == 1, "Silk " + item);
@@ -97,7 +98,8 @@ public final class FloraChecks {
                 check(cut.size() == 1 && cut.getFirst().is(item), "Shears " + item);
             } else if (block == Flora.CAP.get()) {
                 // A zero roll can leave an empty stack in Block.getDrops on 1.21.1.
-                check(bare.size() <= 1 && bare.stream().allMatch(stack -> stack.isEmpty()
+                check(bare.size() <= 2 && bare.stream().allMatch(stack -> stack.isEmpty()
+                    || (stack.is(Flora.SPORE_DUST.get()) && stack.getCount() == 1)
                     || (stack.is(Flora.MUSHROOM.get().asItem()) && stack.getCount() <= 2)), "Cap loot " + bare);
             } else {
                 check(bare.size() == 1 && bare.getFirst().is(block == Flora.SOIL.get() ? Items.DIRT : item), "Loot " + item);

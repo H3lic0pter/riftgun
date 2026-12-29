@@ -1,0 +1,24 @@
+{
+  "parent": "riftgun:scorched/sugar_free",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_pickaxe"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.another_shift"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.another_shift.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "get": { "trigger": "minecraft:impossible" }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

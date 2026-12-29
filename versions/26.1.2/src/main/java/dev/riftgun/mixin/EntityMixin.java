@@ -1,5 +1,6 @@
 package dev.riftgun.mixin;
 
+import dev.riftgun.acid.AcidContent;
 import dev.riftgun.fuel.PortalFluids;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +18,7 @@ abstract class EntityMixin {
             target = "Lnet/minecraft/world/level/Level;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"
         )
     )
-    private void riftgun$suppressPortalFluidWaterParticles(
+    private void riftgun$filterWaterParticles(
         Level level,
         ParticleOptions options,
         double x,
@@ -28,7 +29,8 @@ abstract class EntityMixin {
         double zSpeed
     ) {
         Entity entity = (Entity) (Object) this;
-        if (!isInPortalFluid(entity)) {
+        // Water-like acid needs vanilla swimming, but not the blue splash and bubbles.
+        if (!entity.isInFluidType(AcidContent.TYPE.get()) && !isInPortalFluid(entity)) {
             level.addParticle(options, x, y, z, xSpeed, ySpeed, zSpeed);
         }
     }

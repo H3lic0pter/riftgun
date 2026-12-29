@@ -1,0 +1,28 @@
+{
+  "parent": "riftgun:scorched/trade",
+  "display": {
+    "icon": {
+      "id": "riftgun:copper_cabinet"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.free_trade"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.free_trade.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "riftgun:water_keeper": { "trigger": "minecraft:impossible" },
+    "riftgun:berry_grower": { "trigger": "minecraft:impossible" },
+    "riftgun:miner": { "trigger": "minecraft:impossible" },
+    "minecraft:mason": { "trigger": "minecraft:impossible" },
+    "minecraft:armorer": { "trigger": "minecraft:impossible" }
+  },
+  "rewards": {
+    "experience": 150
+  }
+}

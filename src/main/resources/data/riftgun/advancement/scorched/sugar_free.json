@@ -1,0 +1,24 @@
+{
+  "parent": "riftgun:scorched/trade",
+  "display": {
+    "icon": {
+      "id": "riftgun:concentrated_glow_juice"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.sugar_free"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.sugar_free.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": { "trigger": "minecraft:impossible" }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

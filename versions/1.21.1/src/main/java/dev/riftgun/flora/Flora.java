@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
@@ -44,6 +46,10 @@ public final class Flora {
     public static final Supplier<Block> SPROUT = block("sprout", () -> new Herb(plant(0).offsetType(OffsetType.XYZ)));
     public static final Supplier<Block> VINE = block("vines", () -> new Vine(plant(0)
         .lightLevel(s -> s.getValue(Vine.TIP) ? 6 : 0)));
+    public static final Supplier<Item> SPORE_DUST = ITEMS.register("fluorescent_spore_dust", () -> new Item(new Item.Properties()));
+    public static final Supplier<Item> STEW = ITEMS.register("fluorescent_mushroom_stew", () ->
+        new Item(new Item.Properties().stacksTo(16).food(new FoodProperties.Builder()
+            .nutrition(8).saturationModifier(0.6f).alwaysEdible().usingConvertsTo(Items.BOWL).build())));
     static final Supplier<StructureType<Landmark>> LANDMARK = TYPES.register("giant_mushroom", () -> () -> Landmark.CODEC);
     static final Supplier<StructurePieceType> PIECE = PIECES.register("giant_mushroom", () -> Landmark.Piece::new);
     public static BiConsumer<Level, BlockPos> spores = (level, pos) -> {};

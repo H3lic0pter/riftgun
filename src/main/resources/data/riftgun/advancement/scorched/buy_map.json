@@ -1,0 +1,24 @@
+{
+  "parent": "riftgun:scorched/trade",
+  "display": {
+    "icon": {
+      "id": "minecraft:filled_map"
+    },
+    "title": {
+      "translate": "advancement.riftgun.scorched.buy_map"
+    },
+    "description": {
+      "translate": "advancement.riftgun.scorched.buy_map.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "get": { "trigger": "minecraft:impossible" }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

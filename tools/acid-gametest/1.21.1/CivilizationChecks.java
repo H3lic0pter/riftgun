@@ -104,6 +104,8 @@ public final class CivilizationChecks {
             check(Residents.jobs(v,VillagerProfession.NONE).acquirableJobSite().test(poi)
                 && !Residents.jobs(ordinary,VillagerProfession.NONE).acquirableJobSite().test(poi),"POI isolation");
         }
+        var market = new MarketChecks(level, id -> level.getServer().getAdvancements().get(
+            net.minecraft.resources.ResourceLocation.parse("riftgun:" + id)));
         for (var job:java.util.List.of(VillagerProfession.ARMORER,VillagerProfession.MASON,
                 CityContent.MINER.get(),CityContent.GROWER.get(),CityContent.KEEPER.get())) {
             v.setVillagerData(v.getVillagerData().setProfession(job).setLevel(1));
@@ -115,6 +117,7 @@ public final class CivilizationChecks {
                 if (rank==5) TradeMaps.tick(level,Long.MAX_VALUE);
                 check(offers.size()>before,"Empty tier "+rank);
             }
+            market.visit(v, offers);
             for(var deal:offers) check(deal.getCostA().is(CityContent.COIN.get()) != deal.getResult().is(CityContent.COIN.get()),"Currency");
             if(job==CityContent.KEEPER.get() || job==CityContent.MINER.get()) {
                 boolean city=job==CityContent.KEEPER.get();
@@ -164,6 +167,7 @@ public final class CivilizationChecks {
             v.restock();
             check(water.getUses()==0,"Restock");
         }
+        market.finish();
     }
 
     private static void press(ServerLevel level,BlockPos pos) {
