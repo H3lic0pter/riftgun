@@ -317,13 +317,51 @@ final class ScorchedScenario {
         System.out.println("Sealed reservoir "+o);
     }
 
+    private static void quarters(ServerLevel level, ChamberPiece piece,
+                                 dev.riftgun.scorched.worldgen.settlement.CityPlan.Shop shop, int floor) {
+        int count=piece.plan().city.market.beds(shop);
+        if(count==0) return;
+        var origin=piece.origin();
+        var passage=origin.offset(shop.x(shop.passage(),shop.depth()),floor+1,shop.z(shop.passage(),shop.depth()));
+        level.getChunkAt(passage);
+        check(level.isEmptyBlock(passage) && level.isEmptyBlock(passage.above()),"Blocked passage "+passage);
+        for(int i=0;i<count;i++) {
+            int u=i==0 ? -1 : 1;
+            for(int v=shop.depth()+2;v<=shop.depth()+3;v++) {
+                var at=origin.offset(shop.x(u,v),floor+1,shop.z(u,v));
+                level.getChunkAt(at);
+                check(level.getBlockState(at).is(dev.riftgun.scorched.CityContent.BED.get()) && piece.protects(at),
+                    "Missing residential bed "+at);
+            }
+        }
+    }
+
     private static void sideShops(ServerLevel level,ChamberPiece piece) {
         var city=piece.plan().city;
         var origin=piece.origin();
         int checked=0;
         for(var shop:city.shops) {
             var ground=shop.groundProfile(piece.plan());
+            int floor=ground[ground.length-1];
+            quarters(level,piece,shop,floor);
+            if(!city.declining && shop.use()==dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.FARM) {
+                var press=origin.offset(shop.x(0,shop.depth()/2),floor+1,shop.z(0,shop.depth()/2));
+                level.getChunkAt(press);
+                check(level.getBlockState(press).is(dev.riftgun.scorched.CityContent.PRESS.get()),"Missing press "+press);
+                int vines=0;
+                for(int u=-shop.half();u<=shop.half();u++) for(int v=0;v<shop.depth();v++) {
+                    var at=origin.offset(shop.x(u,v),floor+1,shop.z(u,v));
+                    level.getChunkAt(at);
+                    if(!level.getBlockState(at).is(dev.riftgun.scorched.CityContent.FARM.get())) continue;
+                    var vine=level.getBlockState(at.above());
+                    check(vine.is(Blocks.CAVE_VINES) && vine.getValue(BlockStateProperties.BERRIES)
+                        && vine.canSurvive(level,at.above()),"Unusable berry table "+at);
+                    vines++;
+                }
+                check(vines>=4 && vines<=6,"Berry tables "+vines);
+            }
             for(var stall:city.stalls) if(stall.onLane(shop)) {
+                quarters(level,piece,stall,ground[Math.abs(stall.z())]);
                 var entry=origin.offset(stall.x(),ground[Math.abs(stall.z())]+1,stall.z());
                 level.getChunkAt(entry);
                 check(piece.protects(entry) && level.isEmptyBlock(entry) && level.isEmptyBlock(entry.above()),
@@ -410,8 +448,10 @@ final class ScorchedScenario {
                 check(piece.protects(door) && level.isEmptyBlock(door) && level.isEmptyBlock(door.above()),"Pool shop entrance "+door);
                 var counter=door.offset(shop.dx()*shop.depth()/2,0,shop.dz()*shop.depth()/2);
                 level.getChunkAt(counter);
-                if(shop.use()==dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.MINE)
-                    check(level.getBlockState(counter).is(dev.riftgun.scorched.CityContent.SORTER.get()),"Pool sorter "+counter);
+                if(shop.use()==dev.riftgun.scorched.worldgen.settlement.CityPlan.Use.MINE) {
+                    var sorter=city.market.beds(shop)>0 ? counter.offset(-shop.half()*shop.dz(),0,0) : counter;
+                    check(level.getBlockState(sorter).is(dev.riftgun.scorched.CityContent.SORTER.get()),"Pool sorter "+sorter);
+                }
             }
             check(!piece.protects(origin.below(7)) && piece.protects(origin.above())==city.occupied,"Protection volume");
             if(city.occupied) {

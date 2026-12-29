@@ -82,6 +82,13 @@ public final class ChamberPiece extends StructurePiece {
     }
 
     public void generate(WorldGenLevel level,BoundingBox bounds,boolean preview) {
+        var finishes=preview ? new CityFinishes() : null;
+        generate(level,bounds,finishes);
+        if (finishes!=null) finishes.finish(level);
+    }
+
+    public void generate(WorldGenLevel level,BoundingBox bounds,CityFinishes finishes) {
+        boolean preview=finishes!=null;
         BlockPos origin = origin();
         var garden = new ChamberGarden(plan, origin.getY());
         var cursor = new BlockPos.MutableBlockPos();
@@ -110,6 +117,10 @@ public final class ChamberPiece extends StructurePiece {
                 garden.decorate(level, cursor, dx, dz, floor, roof);
             }
         }
-        if (surface > 0) new StoneCity(level, bounds, origin, plan).build(surface);
+        if (surface > 0) {
+            var city=new StoneCity(level,bounds,origin,plan);
+            city.finishes=finishes;
+            city.build(surface);
+        }
     }
 }

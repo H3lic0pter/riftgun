@@ -24,6 +24,7 @@ public final class CityPreview extends BuildJobs.Job {
     private final int width,tiles;
     private static final int SIDE=8;
     private int tile;
+    private final CityFinishes finishes=new CityFinishes();
 
     private CityPreview(ServerPlayer player,ChamberPlan plan,boolean force) {
         super(player);
@@ -57,8 +58,9 @@ public final class CityPreview extends BuildJobs.Job {
         if (!level.hasChunksAt(min,max)) throw new BuildError("command.riftgun.editor.city_partial");
         int x=min.getX()+tile%tiles*SIDE, z=min.getZ()+tile/tiles*SIDE;
         var bounds=new BoundingBox(x,min.getY(),z,Math.min(x+SIDE-1,max.getX()),max.getY(),Math.min(z+SIDE-1,max.getZ()));
-        piece.generate(level,bounds,true);
+        piece.generate(level,bounds,finishes);
         tile++;
+        if (tile==tiles*tiles) finishes.finish(level);
         cursor=volume+tile;
         if (tile%20==1 || tile==tiles*tiles)
             player.sendSystemMessage(Component.translatable("command.riftgun.editor.city_preview", tile*100/(tiles*tiles), piece.origin().toShortString()));

@@ -24,12 +24,16 @@ public final class CityPlan {
         public int x(int u,int v) { return x+u*dz+v*dx; }
         public int z(int u,int v) { return z+u*dx+v*dz; }
 
+        // Full storefronts have a central arch. Side stalls open beside the counter.
+        public int passage() { return dx==0 ? 0 : 1; }
+
         public boolean onLane(Shop end) {
             return x-2*dx==end.x && Integer.signum(z)==end.dz;
         }
 
         private int floorLimit(ChamberPlan plan,int cap) {
-            for(int u=-half;u<=half;u++) for(int v=0;v<=depth;v++) {
+            int reach=depth+(plan.city.market.beds(this)>0 ? MarketPlan.DEPTH : 0);
+            for(int u=-half;u<=half;u++) for(int v=0;v<=reach;v++) {
                 var col=plan.column(x(u,v),z(u,v));
                 if(col!=null) cap=Math.min(cap,Math.min(col.floor(),col.roof()-8));
             }
@@ -66,12 +70,23 @@ public final class CityPlan {
         }
     }
     public final List<Shop> shops, stalls;
+    public final MarketPlan market;
+    final int stairWidth;
+
+    boolean innerStairs() {
+        // The outer banks in these layouts already carry galleries and bridge supports.
+        return stairWidth>0 && (layout==Layout.CANYON || layout==Layout.PILLARS);
+    }
+
+    int marketEdge(int bank) {
+        return ring-half-Math.max(3, bank<0 && !innerStairs() ? stairWidth+1 : 3);
+    }
 
     // Side stalls face the three-wide lane, leaving a gap between roofs.
     private void lineLane(ChamberPlan p,Shop end,List<Shop> result) {
         int side=Integer.signum(end.x);
         int inner=Math.max(half+5,ring/2);
-        int outer=ring-half-3;
+        int outer=marketEdge(end.dz);
         int max=p.size.ordinal()+2;
         var uses=List.of(Use.MASON,Use.MARKET,Use.MINE,Use.STORE,Use.FORGE,Use.FARM);
         int style=(int)(p.sample(end.x,end.z,811)*uses.size());
@@ -108,6 +123,7 @@ public final class CityPlan {
     // channels, then follow the ground to the outlying shops.
     boolean poolDistrict(int x,int z,int pool) {
         int a=Math.abs(x);
+        if(market.reserved(this,x,z,0)) return true;
         if(z>=-pool-2 && z<=-pool-1 && a<=pool+2) return true;
         if(a>pool && a<=pool+2 && Math.abs(z)<=pool) return true;
         for(var s:stalls) {
@@ -124,18 +140,22 @@ public final class CityPlan {
     }
 
     private Shop terrace(ChamberPlan p,int side,int bank,Use use) {
-        int outer=ring-half-3;
+        int outer=marketEdge(bank);
+        // Set back occupied storefronts to leave space for the rear quarters.
+        int rear = occupied && (!declining || use==Use.MINE) ? MarketPlan.DEPTH : 0;
         // Search from the outer ledge inward. Use a compact pavilion before
         // considering a position any closer to the centre.
+        for (int reserve=rear; reserve>=0; reserve-=MarketPlan.DEPTH)
         for(int width=2;width>=1;width--) {
             int depth=2*width;
-            for(int b=outer-depth;b>=3;b--) {
-                int inset=outer-ring/2>=13 && layout!=Layout.CANYON ? 5 : width;
+            for(int b=ring-half-3-depth-Math.max(0,reserve-1);b>=3;b--) {
+                int inset=outer-ring/2>=13 && layout!=Layout.CANYON && stairWidth==0 ? 5 : width;
                 for(int a=outer-inset;a-width>=half+3;a--) {
                     if(a-width<Math.max(half+5,ring/2)) continue;
                     if(a<p.pool+4 || Math.hypot(a-width,b)<p.pool+5) continue;
+                    if(reserve>0 && (width<2 || p.size==ChamberPlan.Size.LARGE && b<13)) break;
                     if(layout==Layout.CANYON && Math.abs(a-bridge)<=width+1) continue;
-                    if(layout==Layout.PILLARS && b+depth>=pier-pierRadius-2) continue;
+                    if(layout==Layout.PILLARS && b+depth+reserve>=pier-pierRadius-2) continue;
                     return new Shop(side*a,bank*b,0,bank,width,depth,use);
                 }
             }
@@ -158,6 +178,7 @@ public final class CityPlan {
         pier=ring*2/3;
         pierRadius=Math.max(2,ring/10);
         occupied = p.state.ordinal() < 2;
+        stairWidth=MarketPlan.stairWidth(this,p);
         var stores=new ArrayList<Shop>();
         for(int side:new int[]{-1,1}) {
             var main=terrace(p,side,-1,side<0 ? Use.MINE : Use.FARM);
@@ -232,6 +253,7 @@ public final class CityPlan {
             result.add(new Plot(a.x, a.z, a.dx, a.dz, i < homes ? Use.HOUSE : uses.get(i-homes), i));
         }
         plots = List.copyOf(result);
+        market = new MarketPlan(this,p);
     }
 
 
@@ -265,6 +287,7 @@ public final class CityPlan {
 
     boolean reserved(int x, int z, int margin) {
         int r = Math.max(Math.abs(x), Math.abs(z));
+        if(market.reserved(this,x,z,margin)) return true;
         for(var s:stalls) {
             int v=(x-s.x)*s.dx;
             if(v>=-margin && v<=s.depth+margin && Math.abs(z-s.z)<=s.half+margin) return true;

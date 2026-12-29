@@ -42,6 +42,7 @@ final class StoneCity {
     }
 
     ScorchedPieces sample;
+    CityFinishes finishes;
 
     void put(int x, int y, int z, Block b) { put(x,y,z,b.defaultBlockState()); }
     void put(int x, int y, int z, BlockState state) {
@@ -51,10 +52,15 @@ final class StoneCity {
             sample.put(cursor.immutable(),state);
             return;
         }
-        level.setBlock(cursor,state,2);
-        // The other side of a railing or window can belong to a later chunk.
-        if (!(level instanceof net.minecraft.server.level.ServerLevel) && (state.is(STONE_BRICK_WALL) || state.is(IRON_BARS)))
-            level.getChunk(cursor).markPosForPostprocessing(cursor);
+        level.setBlock(cursor,state,Block.UPDATE_CLIENTS);
+        if (state.is(IRON_BARS) || state.is(STONE_BRICK_WALL) || state.is(CityContent.BED.get()))
+            track(cursor,state);
+    }
+
+    void track(BlockPos at,BlockState state) {
+        if (finishes!=null) finishes.record(at,state);
+        else if (!(level instanceof net.minecraft.server.level.ServerLevel) && !state.is(CityContent.BED.get()))
+            level.getChunk(at).markPosForPostprocessing(at);
     }
 
     void pave(int x, int y, int z, int clear) {
@@ -73,7 +79,7 @@ final class StoneCity {
         int a=Math.abs(x), b=Math.abs(z);
         // Only break the inner railing at the stairs and the aqueduct.
         return city.street(x,z) && Math.max(a,b)==city.ring-city.half
-            && !(z<0 && a<=city.half) && !city.crossing(x,z);
+            && !(z<0 && a<=city.half) && !city.crossing(x,z) && !MarketStairs.exit(city,x,z);
     }
 
     private BlockState railState(int x, int z, boolean lamp) {
@@ -159,6 +165,7 @@ final class StoneCity {
             }
         }
         new PoolMarket(this).build();
+        new MarketStairs(this).build();
         if (city.occupied) put(3,1,-p.pool-2,BELL);
         var cabinets=p.details().cabinets();
         for (var site : city.plots) {
@@ -292,7 +299,7 @@ final class StoneCity {
                 for(int v=4;v<=5;v++) put(s.x(u,v),y,s.z(u,v),CityContent.BED.get().defaultBlockState()
                     .setValue(BedBlock.PART,v==5 ? BedPart.HEAD : BedPart.FOOT).setValue(BedBlock.FACING,facing));
                 int person=s.index()+(u==1 ? city.livedIn : 0);
-                if (person<city.people) spawn(s.x(u,2),y,s.z(u,2),person%7==5 ? 3 : 2);
+                if (person<city.people && !city.market.moved(person)) spawn(s.x(u,2),y,s.z(u,2),person%7==5 ? 3 : 2);
             }
             return;
         }

@@ -141,6 +141,51 @@ class ChamberPlanTest {
         }
     }
 
+    @Test void marketQuartersKeepFamiliesAndRoutesIntact() {
+        var seeds=new Random(2706);
+        var populated=new java.util.HashSet<ChamberPlan.Size>();
+        for(int i=0;i<3000;i++) {
+            var p=new ChamberPlan(seeds.nextLong());
+            var c=p.city;
+            int moved=0, beds=0;
+            for(int person=0;person<c.people;person++) if(c.market.moved(person)) {
+                assertNotEquals(5,person%7);
+                moved++;
+            }
+            var cells=new java.util.HashSet<Integer>();
+            var buildings=new java.util.ArrayList<>(c.shops);
+            buildings.addAll(c.stalls);
+            for(var shop:buildings) {
+                int count=c.market.beds(shop);
+                beds+=count;
+                if(count>0) {
+                    assertTrue(c.occupied && count<=2);
+                    if(c.declining) assertEquals(CityPlan.Use.MINE,shop.use());
+                }
+                int reach=shop.depth()+(count>0 ? MarketPlan.DEPTH : 0);
+                for(int u=-shop.half();u<=shop.half();u++) for(int v=0;v<=reach;v++) {
+                    int x=shop.x(u,v),z=shop.z(u,v);
+                    assertTrue(cells.add(x*512+z));
+                    assertFalse(c.street(x,z) || c.crossing(x,z));
+                    assertTrue(c.poolDistrict(x,z,p.pool));
+                }
+            }
+            assertEquals(moved,beds);
+            assertEquals(beds,c.market.workers);
+            if(beds>0 && !c.declining) populated.add(p.size);
+            if(c.declining) assertTrue(beds<=2);
+            assertEquals(c.occupied && p.size!=ChamberPlan.Size.SMALL,c.stairWidth>0);
+            if(c.stairWidth==0) continue;
+            int edge=c.ring-c.half, x0=c.innerStairs()?c.half+3:edge-c.stairWidth;
+            for(int x=x0;x<x0+c.stairWidth;x++)
+                for(int b=c.innerStairs()?p.pool+3:2;b<=(c.innerStairs()?edge-1:MarketStairs.end(c)+1);b++) {
+                    assertFalse(c.crossing(x,-b) || c.street(x,-b));
+                    assertFalse(cells.contains(x*512-b) || cells.contains(-x*512-b));
+                }
+        }
+        assertEquals(3,populated.size());
+    }
+
     @Test void plotsAndStreetCapacity() {
         Random seeds = new Random(902);
         for (int i=0;i<2000;i++) {

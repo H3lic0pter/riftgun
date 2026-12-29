@@ -82,7 +82,60 @@ public final class PlotChecks {
                 || b.getLootTable()==null) throw new AssertionError("Missing grave rewards");
     }
 
+    private static void market(ServerLevel level) {
+        var plan=new ChamberPlan(21,ChamberPlan.Size.LARGE,ChamberPlan.State.THRIVING,CityPlan.Layout.RING);
+        var origin=new BlockPos(48,210,160);
+        var finishes=new CityFinishes();
+        var shops=new java.util.ArrayList<>(plan.city.shops);
+        shops.addAll(plan.city.stalls);
+        int beds=0;
+        for(var s:shops) {
+            if (plan.city.market.beds(s)==0) continue;
+            // Use solid ground and split directly between the two halves of the bed.
+            int split=s.depth()+2;
+            for(int v=0;v<=s.depth()+MarketPlan.DEPTH;v++) for(int u=-2;u<=2;u++)
+                level.setBlock(origin.offset(s.x(u,v),1,s.z(u,v)),Blocks.STONE.defaultBlockState(),2);
+            for(int i=0;i<2;i++) {
+                int first=i==0?0:split+1, last=i==0?split:s.depth()+MarketPlan.DEPTH;
+                var min=origin.offset(s.x(-2,first),-10,s.z(-2,first));
+                var max=origin.offset(s.x(2,last),10,s.z(2,last));
+                var city=new StoneCity(level,BoundingBox.fromCorners(min,max),origin,plan);
+                city.finishes=finishes;
+                new PoolMarket(city).buildShop(s,0);
+            }
+        }
+        finishes.finish(level);
+        for(var s:shops) {
+            int count=plan.city.market.beds(s);
+            if(count==0) continue;
+            var entry=origin.offset(s.x(s.passage(),s.depth()),1,s.z(s.passage(),s.depth()));
+            if(!level.isEmptyBlock(entry) || !level.isEmptyBlock(entry.above())) throw new AssertionError("Blocked "+entry);
+            for(int i=0;i<count;i++) {
+                int u=i==0?-1:1;
+                var pos=origin.offset(s.x(u,s.depth()+2),1,s.z(u,s.depth()+2));
+                var foot=level.getBlockState(pos);
+                var head=level.getBlockState(pos.relative(PoolMarket.back(s)));
+                if(!foot.is(CityContent.BED.get()) || !head.is(CityContent.BED.get()) ||
+                        foot.getValue(BlockStateProperties.BED_PART)!=net.minecraft.world.level.block.state.properties.BedPart.FOOT ||
+                        head.getValue(BlockStateProperties.BED_PART)!=net.minecraft.world.level.block.state.properties.BedPart.HEAD ||
+                        foot.getValue(BlockStateProperties.HORIZONTAL_FACING)!=PoolMarket.back(s) ||
+                        head.getValue(BlockStateProperties.HORIZONTAL_FACING)!=PoolMarket.back(s))
+                    throw new AssertionError("Incomplete stone bed "+pos);
+                beds++;
+            }
+            for(int v=0;v<=s.depth()+MarketPlan.DEPTH;v++) for(int u=-2;u<=2;u++) for(int h=1;h<=3;h++) {
+                var at=origin.offset(s.x(u,v),h,s.z(u,v));
+                var state=level.getBlockState(at);
+                if(state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)) throw new AssertionError("Wooden door "+at);
+                if(state.is(Blocks.IRON_BARS) && state!=net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state,level,at))
+                    throw new AssertionError("Disconnected iron bars "+at);
+            }
+        }
+        if(beds!=10) throw new AssertionError("Ring beds "+beds);
+    }
+
     public static void run(ServerLevel level) {
+        market(level);
         int i=0;
         for (var direction:Direction.Plane.HORIZONTAL) for (int mode=0;mode<=2;mode++)
             for (var use:List.of(CityPlan.Use.STORE,CityPlan.Use.WATER,CityPlan.Use.MASON,CityPlan.Use.FORGE,CityPlan.Use.MINE)) {

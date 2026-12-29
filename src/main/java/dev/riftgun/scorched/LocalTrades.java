@@ -58,11 +58,14 @@ final class LocalTrades {
         rare(new ItemCost(item).withComponents(b->b.expect(DataComponents.POTION_CONTENTS,new PotionContents(type))),pay,limit);
     }
     private void fire(int variant) {
+        fire(variant, variant % 2 == 0 ? 2 : 1);
+    }
+    private void fire(int variant, int limit) {
         switch(variant) {
-            case 0 -> potion(POTION,Potions.FIRE_RESISTANCE,24,2);
-            case 1 -> potion(POTION,Potions.LONG_FIRE_RESISTANCE,40,1);
-            case 2 -> potion(SPLASH_POTION,Potions.FIRE_RESISTANCE,32,2);
-            case 3 -> potion(SPLASH_POTION,Potions.LONG_FIRE_RESISTANCE,48,1);
+            case 0 -> potion(POTION,Potions.FIRE_RESISTANCE,24,limit);
+            case 1 -> potion(POTION,Potions.LONG_FIRE_RESISTANCE,40,limit);
+            case 2 -> potion(SPLASH_POTION,Potions.FIRE_RESISTANCE,32,limit);
+            case 3 -> potion(SPLASH_POTION,Potions.LONG_FIRE_RESISTANCE,48,limit);
         }
     }
 
@@ -79,11 +82,11 @@ final class LocalTrades {
         int choice=Math.floorMod(v.getUUID().hashCode(),4);
         if(job==CityContent.KEEPER.get()) {
             switch(rank) {
-                case 1 -> { t.potion(SPLASH_POTION,Potions.WATER,6,3); t.rare(new ItemCost(WATER_BUCKET),18,2); t.sell(12,BUCKET,1); }
-                case 2 -> { t.fire(0); t.sell(2,GLASS_BOTTLE,4); }
-                case 3 -> { t.fire(2); t.sell(16,SPONGE,1); }
-                case 4 -> { t.fire(1); t.sell(24,CAULDRON,1); }
-                case 5 -> { t.fire(3); TradeMaps.request(v,true); }
+                case 1 -> { t.potion(SPLASH_POTION,Potions.WATER,6,6); t.rare(new ItemCost(WATER_BUCKET),18,4); t.sell(12,BUCKET,1); }
+                case 2 -> { t.fire(0,3); t.sell(2,GLASS_BOTTLE,4); }
+                case 3 -> { t.fire(2,3); t.sell(16,SPONGE,1); }
+                case 4 -> { t.fire(1,3); t.sell(24,CAULDRON,1); }
+                case 5 -> { t.fire(3,3); TradeMaps.request(v,true); }
             }
         } else if(job==CityContent.GROWER.get()) {
             switch(rank) {

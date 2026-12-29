@@ -26,6 +26,8 @@ public final class ScorchedVillagerRenderer extends VillagerRenderer {
     // Keep the vanilla skin, pose and badge layers compatible with resource packs.
     private static final class Clothing extends RenderLayer<VillagerRenderState, VillagerModel> {
         private static final Identifier LINEN = outfit("none");
+        private static final Identifier BABY = Identifier.fromNamespaceAndPath("riftgun",
+            "textures/entity/villager/baby/scorched.png");
         private static final List<Identifier> BADGES = List.of("stone", "iron", "gold", "emerald", "diamond")
             .stream().map(material -> Identifier.withDefaultNamespace(
                 "textures/entity/villager/profession_level/" + material + ".png")).toList();
@@ -50,7 +52,7 @@ public final class ScorchedVillagerRenderer extends VillagerRenderer {
             if (resident.isInvisible || resident.getVillagerData()==null) return;
             var data = resident.getVillagerData();
             var outfit = resident.isBaby ? null : clothes.get(data.profession().unwrapKey().orElseThrow());
-            renderColoredCutoutModel(getParentModel(), outfit == null ? LINEN : outfit,
+            renderColoredCutoutModel(getParentModel(), resident.isBaby ? BABY : outfit == null ? LINEN : outfit,
                 pose, buffers, light, resident, -1, 1);
             if (outfit != null) {
                 var badge = BADGES.get(Mth.clamp(data.level(), 1, BADGES.size()) - 1);

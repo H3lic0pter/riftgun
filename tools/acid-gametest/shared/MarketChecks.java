@@ -91,6 +91,20 @@ final class MarketChecks {
             if (item.is(Items.FILLED_MAP) || item.is(CityContent.CONCENTRATE.get())) trade(vendor, offer);
         }
         if (!first.getBaseCostA().is(Items.SPLASH_POTION)) return;
+        int fireOffers = 0;
+        for (var offer : offers) {
+            var cost = offer.getBaseCostA();
+            if (cost.is(Items.WATER_BUCKET)) check(offer.getMaxUses() == 4, "Keeper bucket quota");
+            if (cost.is(Items.POTION) || cost.is(Items.SPLASH_POTION)) {
+                if (cost.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).is(Potions.WATER))
+                    check(offer.getMaxUses() == 6, "Keeper water bottle quota");
+                else {
+                    check(offer.getMaxUses() == 3, "Keeper fire resistance quota");
+                    fireOffers++;
+                }
+            }
+        }
+        check(fireOffers == 4, "Keeper potion tiers");
         var counter = progress("scorched/disaster_capitalism");
         var fire = PotionContents.createItemStack(Items.SPLASH_POTION, Potions.FIRE_RESISTANCE);
         trade(vendor, offers.stream().filter(o -> o.satisfiedBy(fire, ItemStack.EMPTY)).findFirst().orElseThrow());

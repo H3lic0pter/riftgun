@@ -75,9 +75,17 @@ final class Decorations {
             var local=mark.offset().rotate(rotation);
             int x=s.x(0,s.depth()/2)+local.getX(), z=s.z(0,s.depth()/2)+local.getZ();
             int y=base+mark.offset().getY();
+            var cabinet=mark.state().rotate(rotation);
+            if (builtin && owner.city.market.beds(s)>0) {
+                // The fruit shop uses the two rear side bays for its crops.
+                int v=end && s.use()==CityPlan.Use.FARM ? 1 : s.depth()/2;
+                x=s.x(s.half(),v);
+                z=s.z(s.half(),v);
+                cabinet=cabinet.setValue(BarrelBlock.FACING,PoolMarket.across(s).getOpposite());
+            }
             if (!owner.bounds.isInside(owner.origin.offset(x,y,z))) continue;
             owner.put(x,y-1,z,Blocks.SMOOTH_STONE);
-            owner.put(x,y,z,mark.state().rotate(rotation));
+            owner.put(x,y,z,cabinet);
             Ruins.stock(owner.level,owner.origin.offset(x,y,z),(end?"shop/":"stall/")+industry(s.use()),owner.p.seed);
         }
     }
@@ -127,11 +135,13 @@ final class Decorations {
             if (owner.bounds.isInside(at)) {
                 if (!variant.specific() && !owner.city.occupied && state.is(Blocks.OCHRE_FROGLIGHT)) continue;
                 ScorchedLibrary.placeCell(owner.level,at,rotation,cell,owner.p.seed);
+                if (state.is(Blocks.IRON_BARS) || state.is(CityContent.BED.get()))
+                    owner.track(at,state.rotate(rotation));
             }
             if (site!=null && site.use()==CityPlan.Use.HOUSE && owner.city.occupied &&
                     state.is(CityContent.BED.get()) && state.getValue(BedBlock.PART)==BedPart.FOOT) {
                 int person=site.index()+people++*owner.city.livedIn;
-                if (person>=owner.city.people) continue;
+                if (person>=owner.city.people || owner.city.market.moved(person)) continue;
                 var foot=d.relative(state.getValue(BedBlock.FACING).getOpposite());
                 if (!accepts(foot.getX(),foot.getY(),foot.getZ()) ||
                     t.cells().stream().anyMatch(b->b.offset().equals(foot)||b.offset().equals(foot.above()))) continue;

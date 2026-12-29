@@ -3,6 +3,7 @@ package dev.riftgun.adventure.structure;
 import dev.riftgun.adventure.entity.AcidDrowned;
 import dev.riftgun.adventure.editor.BuildCommands;
 import dev.riftgun.adventure.editor.BuildSelection;
+import dev.riftgun.scorched.worldgen.settlement.CityFinishes;
 import dev.riftgun.scorched.worldgen.settlement.ScorchedPieces;
 
 import com.mojang.logging.LogUtils;
@@ -177,6 +178,7 @@ public final class BuildJobs {
         final long seed;
         BuildTemplate template;
         PlatformPlan plan;
+        final CityFinishes finishes=new CityFinishes();
         boolean checked;
 
         Spawn(ServerPlayer player,String name,BlockPos position,boolean preview,boolean builtin,boolean force,Long requestedSeed) {
@@ -288,6 +290,8 @@ public final class BuildJobs {
                     level.setBlock(pos,Blocks.AIR.defaultBlockState(),PlatformPlan.FLAGS);
                 }
                 plan.placeCell(level,pos,cell);
+                if (cell.state().is(Blocks.IRON_BARS) && name.startsWith("scorched/"))
+                    finishes.record(pos,cell.state());
             }
             if (cursor<template.cells().size()) return false;
             //? if <1.21.11 {
@@ -296,6 +300,7 @@ public final class BuildJobs {
             /*plan.finish(level,new BoundingBox(area.min().getX(),level.getMinY(),area.min().getZ(),
             *///?}
                 area.max().getX(),area.max().getY(),area.max().getZ()));
+            finishes.finish(level);
             if (preview) for (var offset:template.guards()) AcidDrowned.spawn(level,plan.world(offset));
             if (!preview) {
                 area.remember(player);

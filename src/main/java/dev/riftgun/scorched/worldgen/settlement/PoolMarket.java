@@ -33,8 +33,8 @@ final class PoolMarket {
         }
         for(var shop:p.city.shops) {
             int x=city.origin.getX(),z=city.origin.getZ();
-            if(!city.bounds.intersects(x+Math.min(0,shop.x())-6,z+Math.min(0,shop.z())-4,
-                    x+Math.max(0,shop.x())+6,z+Math.max(0,shop.z())+4)) continue;
+            if(!city.bounds.intersects(x+Math.min(0,shop.x())-10,z+Math.min(0,shop.z())-8,
+                    x+Math.max(0,shop.x())+10,z+Math.max(0,shop.z())+8)) continue;
             int[] ground=shop.groundProfile(p);
             approach(shop,ground);
             buildShop(shop,ground[ground.length-1]);
@@ -45,11 +45,63 @@ final class PoolMarket {
 
     void buildShop(CityPlan.Shop shop,int base) {
         int x=city.origin.getX()+shop.x(),z=city.origin.getZ()+shop.z();
-        if(!city.bounds.intersects(x-4,z-4,x+4,z+4)) return;
+        int beds=city.city.market.beds(shop);
+        int reach=shop.depth()+(beds>0 ? MarketPlan.DEPTH : 0);
+        if(!city.bounds.intersects(x-reach,z-reach,x+reach,z+reach)) return;
         var ruin=p.city.occupied ? null : new RuinDamage(p,shop.x(),shop.z(),shop.half(),shop.depth(),true,false);
         for(int u=-shop.half();u<=shop.half();u++)
             for(int v=0;v<=shop.depth();v++) stall(shop,u,v,base,ruin);
         if (city.sample==null) Decorations.shop(city,shop,base,ruin);
+        if (beds>0) quarters(shop,base,beds);
+    }
+
+    static Direction back(CityPlan.Shop s) {
+        return s.dx()>0 ? Direction.EAST : s.dx()<0 ? Direction.WEST : s.dz()>0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    static Direction across(CityPlan.Shop s) {
+        return s.dz()>0 ? Direction.EAST : s.dz()<0 ? Direction.WEST : s.dx()>0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    private void quarters(CityPlan.Shop s,int base,int beds) {
+        var back=back(s);
+        for (int u=-2;u<=2;u++) for (int v=1;v<=MarketPlan.DEPTH;v++) {
+            int x=s.x(u,s.depth()+v),z=s.z(u,s.depth()+v);
+            if (!city.bounds.isInside(city.origin.offset(x,base,z))) continue;
+            city.pave(x,base,z,5);
+            boolean wall=Math.abs(u)==2 || v==MarketPlan.DEPTH;
+            if (wall) for (int h=1;h<=3;h++) {
+                boolean window=h==2 && (v==2 || v==MarketPlan.DEPTH && u==0);
+                city.put(x,base+h,z,window ? IRON_BARS : h==3 ? city.trim : city.stone);
+            }
+            city.put(x,base+4,z,wall ? city.trim : u==0 && v==2 ? OCHRE_FROGLIGHT : city.stone);
+        }
+        // Clearing the head space after placing the foot invalidates the foot on a live level.
+        for (int u:new int[]{-1,1}) for (int v=2;v<=3;v++) {
+            int x=s.x(u,s.depth()+v),z=s.z(u,s.depth()+v);
+            if (beds==1 && u==1) {
+                if (v==3) {
+                    city.put(x,base+1,z,city.trim);
+                    city.put(x,base+2,z,POTTED_FERN);
+                }
+                continue;
+            }
+            city.put(x,base+1,z,CityContent.BED.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING,back)
+                .setValue(BlockStateProperties.BED_PART,v==3 ?
+                    net.minecraft.world.level.block.state.properties.BedPart.HEAD :
+                    net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+        }
+        for (int u=-1;u<=1;u++) {
+            int x=s.x(u,s.depth()), z=s.z(u,s.depth());
+            boolean passage=u==s.passage();
+            boolean lowWindow=s.use()==CityPlan.Use.MARKET || s.use()==CityPlan.Use.STORE;
+            var jamb=s.use()==CityPlan.Use.MASON || s.use()==CityPlan.Use.FARM && s.dx()==0 ? city.trim : city.stone;
+            city.put(x,base+1,z,passage ? CAVE_AIR : jamb);
+            city.put(x,base+2,z,passage ? CAVE_AIR : lowWindow ? IRON_BARS : jamb);
+        }
+        for (int i=0;i<beds;i++)
+            city.spawn(s.x(0,s.depth()+1+i),base+1,s.z(0,s.depth()+1+i),2);
     }
 
     private void approach(CityPlan.Shop shop,int[] ground) {
@@ -76,6 +128,13 @@ final class PoolMarket {
         int n=Math.abs(x)+Math.abs(z);
         if(p.city.occupied && n%6==0) city.put(x,0,z,OCHRE_FROGLIGHT);
         else if(n%2==0) city.put(x,0,z,p.city.occupied ? city.trim : MOSSY_STONE_BRICKS);
+    }
+
+    private void berries(int x,int base,int z) {
+        city.put(x,base+1,z,CityContent.FARM.get());
+        city.put(x,base+3,z,city.trim);
+        city.put(x,base+2,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
+            .setValue(BlockStateProperties.BERRIES,true));
     }
 
     private void stall(CityPlan.Shop s,int u,int v,int base,RuinDamage ruin) {
@@ -127,6 +186,38 @@ final class PoolMarket {
         if(v==1 && Math.abs(u)==1 && !side && s.depth()>2)
             city.put(x,base+h-1,z,CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.AGE_25,25)
                 .setValue(BlockStateProperties.BERRIES,true));
+        // Keep both aisles around the press open. Each table needs a supported mature vine.
+        boolean farm=s.dx()==0 && s.use()==CityPlan.Use.FARM;
+        if (farm && s.half()==1 && !end) {
+            if (side) berries(x,base,z);
+            else if (v==1) city.put(x,base+1,z,CityContent.PRESS.get());
+            return;
+        }
+        if (farm && v>0 && !end) {
+            if (side && v>=2) {
+                berries(x,base,z);
+            } else if (u==0 && v==s.depth()/2) city.put(x,base+1,z,CityContent.PRESS.get());
+            if (!side || v!=1) return;
+        }
+        if(v==s.depth()/2 && city.city.market.beds(s)>0) {
+            // In live-in shops the workbench and cabinet flank the walkway.
+            if (u==-s.half()) {
+                var station=switch(s.use()) {
+                    case MINE -> CityContent.SORTER.get();
+                    case MASON -> STONECUTTER;
+                    case FORGE -> BLAST_FURNACE;
+                    default -> AIR;
+                };
+                if (station!=AIR) {
+                    var state=station.defaultBlockState();
+                    if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
+                        state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,
+                            s.dx()!=0 ? back(s) : back(s).getOpposite());
+                    city.put(x,base+1,z,state);
+                }
+            }
+            return;
+        }
         if(v==s.depth()/2 && (!side || s.use()==CityPlan.Use.MASON)) {
             var counter=switch(s.use()) {
                 case STORE -> AIR;
@@ -139,7 +230,7 @@ final class PoolMarket {
             if (counter!=AIR) {
                 var state=counter.defaultBlockState();
                 if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
-                    state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,s.dx()>0 ? Direction.WEST : s.dx()<0 ? Direction.EAST : s.dz()>0 ? Direction.NORTH : Direction.SOUTH);
+                    state=state.setValue(BlockStateProperties.HORIZONTAL_FACING,back(s).getOpposite());
                 city.put(x,base+1,z,state);
             }
             if(!side && (s.use()==CityPlan.Use.FARM || u!=0))
