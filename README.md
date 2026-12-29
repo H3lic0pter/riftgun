@@ -7,6 +7,7 @@ your Portal Gun with modules, and choose how each gun looks and sounds.
 **Release candidate `0.3.0-rc.1`** adds [two adventure dimensions](#adventure-dimensions)
 and four Rift Relics. The latest stable release is `0.2.2-r2`.
 Back up your world and configuration before trying the release candidate.
+See the release notes for [1.21.1](docs/release-notes/1.21.1-v0.3.0-rc.1.md) or [26.1.2](docs/release-notes/26.1.2-v0.3.0-rc.1.md) for gameplay changes.
 
 [Join the Rift Gun Discord](https://discord.gg/2AP9JgeC5V) to share discoveries
 in `#showcase` or suggest a new world in `#dimension-ideas`. You can also
@@ -20,7 +21,7 @@ in `#showcase` or suggest a new world in `#dimension-ideas`. You can also
 | NeoForge | `21.1.140` or newer | `26.1.2.95` or newer |
 | Java | `21` | `25` |
 | JEI (optional) | `19.21.1.248+` | `29.29.0.76+` |
-| LambDynamicLights | `4.8.10+` | `4.11.1+` |
+| LambDynamicLights (optional) | `[4.8.10,5)` | `[4.11.1,5)` |
 | JourneyMap (optional) | `1.21.1-6.0.0-beta.1+` | `26.1-6.0.0-beta.1+` |
 | Xaero's Minimap (optional) | `26.4.2`~`26.5.x` | `26.4.2`~`26.5.x` |
 
@@ -49,32 +50,36 @@ Destinations support shared groups, pinning, remembered sorting, coordinate entr
 
 ## Adventure dimensions
 
-Save a destination back home and pack enough fuel for the return trip.
+The server stores two independent flags per player and dimension under
+`riftgun:adventure_access` in persistent player data. Using a Dimensional
+Coordinate Note unlocks the **Adventure** entrance. Visiting the dimension
+unlocks **Dimensional Navigation**, even through another player's portal.
+Changing guns or revoking advancements leaves both flags intact.
 
-1. Craft a **Coordinate Analyzer** and select a world in its sidebar.
-2. Insert one sheet of paper and the ingredients listed below. The default
-   recipes take five seconds.
-3. Use the **Dimensional Coordinate Note** to unlock that entrance for your
-   character. Open the Portal Gun screen and select it under **Adventure**.
+Creative players with permission level 2 or higher can inspect both flags
+with `/riftgun debug dimension list <player>`.
 
-| Destination | Ingredients besides paper | Rift Relics |
+| Dimension | Entrance definition | Landing strategy |
 | --- | --- | --- |
-| The Corrosive Sea | 4 spider eyes, 2 lilies of the valley, 1 ender pearl | Acid Sprayer, Eternal Acid Core |
-| Scorched World | 4 cactus blocks, 2 sunflowers, 1 ender pearl | Artificial Sun, The Last Night |
+| The Corrosive Sea | [`riftgun:corrosive_sea`](src/main/resources/data/riftgun/riftgun/adventure_dimensions/corrosive_sea.json) | `safe_ground` |
+| Scorched World | [`riftgun:scorched_world`](src/main/resources/data/riftgun/riftgun/adventure_dimensions/scorched_world.json) | `sheltered_ground` |
 
-The gun searches the starting area each time you open an Adventure portal.
-Once you've visited the world, including through a friend's portal, you can
-use a **Dimensional Traversal Module** to search elsewhere in that world
-with **Dimensional Navigation**. Server settings can change this requirement.
+Datapacks can register an existing dimension under
+`data/<namespace>/riftgun/adventure_dimensions/<name>.json`. Each portal
+opening repeats the landing search around the `center_x` and `center_z`
+coordinates in `initial_destination`. Set `search_radius` and
+`maximum_search_radius` in the same object to override the [server defaults](#configuration).
+`sheltered_ground` prioritizes shade near the center and allows ordinary
+safe ground farther out.
+Add blocks to `#riftgun:unsafe_adventure_landing` to exclude them as floors.
 
-- **The Corrosive Sea** has glowing mushroom islands and abandoned extraction
-  platforms. Acid lowers your maximum health. Bring Water Breathing if you
-  plan to explore the submerged labyrinth.
-- **Scorched World** has two suns. Travel in the shade, trade with villagers,
-  and look for maps to the lost lighthouse and underground reservoirs.
-
-Hold **Shift** over a **Rift Relic** to see how to use it. The **Rift Adventure**
-advancement tab tracks your discoveries.
+The Coordinate Analyzer matches `riftgun:analysis` recipes to definitions by
+dimension ID. Recipes accept 1–3 ordered material slots, 1–64 sheets of paper
+and a duration of 1–32,767 ticks. Material entries differ by version.
+[1.21.1](versions/1.21.1/src/main/resources/data/riftgun/recipe/analysis/corrosive_sea.json)
+uses `item` for an item ID, while
+[26.1.2](versions/26.1.2/src/main/resources/data/riftgun/recipe/analysis/corrosive_sea.json)
+uses `ingredient`.
 
 ## Gun behavior
 
@@ -173,7 +178,7 @@ vanilla hand renderer; recoil tuning does not affect it.
 - `FRONT` creates a floating vertical portal. Looking steeply up or down creates a horizontal portal. Aim straight down to place its center 1.5 blocks below your feet by default. In Projection mode, the faster you fall, the farther below you it opens.
 - `REMOTE` projects a fixed floating portal along the view ray and requires the independent Remote Module.
 - `SURFACE` attaches a portal to the targeted block face and is limited by the gun's surface range.
-- Motion prediction can be disabled or configured from the gun GUI. Projection mode is the default.
+- Motion prediction can be disabled or configured from the gun GUI. Projection mode is the default. For downward shots, `prediction.downshotProjectionFactor` defaults to 2.5 extra blocks per block per second of downward speed.
 - Standard portals accept players, dropped items, and vehicles. Mob categories require their corresponding transit modules.
 - Portals are bidirectional, preserve vehicle/passenger trees and momentum, and close after the configured duration. Each player can keep one Coordinate Travel group and one Portal Pairing group at the same time; replacement is scoped to the selected mode.
 - A standard portal remains fully open for three seconds by default, and its gun can select up to 15 seconds. Duration modules extend that limit, while the Eternal Duration Module removes automatic closure.
@@ -325,7 +330,7 @@ The system first checks whether the traveler can reasonably survive an event, th
 
 ### Optional integrations
 
-- JEI displays Rift Gun crafting and portal-fluid transmutation recipes.
+- JEI displays crafting, portal-fluid transmutation and Coordinate Analysis recipes.
 - JourneyMap and Xaero's Minimap contribute read-only waypoint groups to the
   destination GUI. Their client data is copied into the current GUI session;
   changing server or closing the session clears it, and refresh removes stale
@@ -346,6 +351,28 @@ Player-facing options are available from the Portal Gun GUI. NeoForge also gener
 - `config/riftgun-common.toml` on 1.21.1 for the optional Create Mechanical Mixer recipe switch. This file is not generated by the 26.1.2 node, which does not include Create integration.
 - `<world>/serverconfig/riftgun-server.toml` for adventure access and entrance search radii (`[adventure]`), Corrosion resistance and immunity (`[corrosion]`), destination limits, fuel costs, module limits, portal duration, passenger-tree transit and relocation, special-entity swept collision, destination-readiness timeouts, privacy timeouts, shortcut gun lookup, prediction tuning, unstable-fluid classification, crisis behavior, and opt-in transit diagnostics.
 - `<world>/serverconfig/riftgun-relics-server.toml` controls who can change Overworld time with **The Last Night**. The `overworldTime` setting defaults to `"ALL"`. Choose `"OPERATORS"` to restrict time changes to operators or `"SCORCHED_ONLY"` to leave Overworld time unchanged.
+
+### Adventure and Corrosion settings
+
+These settings live in `riftgun-server.toml` on both versions.
+
+| Setting | Default | Behavior |
+| --- | --- | --- |
+| `adventure.requireExploration` | `true` | Require a visit before Dimensional Navigation can target an adventure dimension. |
+| `adventure.creativeModeBypass` | `true` | Waive the visit requirement in Creative mode. |
+| `adventure.creativeModuleBypass` | `true` | Waive it for guns with a Creative Module in any game mode. |
+| `adventure.searchRadius` / `adventure.maximumSearchRadius` | `64` / `128` | Search radii in blocks for the first and second halves of the landing attempts. |
+| `corrosion.enabled` | `true` | Enable Corrosion. |
+| `corrosion.budget` | `256` | Process up to this many queued non-player updates per dimension per tick. Player updates are immediate. |
+| `corrosion.immuneEntities` | `[]` | Grant immunity by entity type ID or `#namespace:tag`. |
+| `corrosion.resistances` | `[]` | Each entry specifies a target, a positive buildup multiplier and a level cap from 1 to 10. |
+
+For example, `resistances = ["minecraft:wither,0.5,8"]` under `[corrosion]`
+halves buildup speed for the Wither and caps Corrosion at level VIII.
+Immunity takes precedence. The first matching entity ID wins over any tag
+rule. If no ID matches, the first matching tag wins.
+
+### Transit and shortcuts
 
 Entity Relocation can move eligible vehicles, dropped items, and complete passenger trees. Servers can independently disable passenger-tree relocation, cap each tree's member count, tune utility-entity fuel cost, and set the temporary immunity that prevents relocated non-player entities from immediately triggering normal portal exits. Transit diagnostics remain disabled by default under `debug.enableTransitDiagnostics`.
 
@@ -393,6 +420,11 @@ The project uses a Stonecutter multi-version layout: the root source tree is
 shared by every supported Minecraft version, and each version is a node under
 `versions/`. Node builds are independent; see `settings.gradle.kts` for the
 registered versions.
+
+Shared adventure assets live under `src/adventure/<group>/assets/riftgun/`.
+Each node selects groups through `adventure_assets` in its `gradle.properties`.
+When resources share a path, the copy under
+`versions/<version>/src/main/resources/` takes precedence.
 
 ```powershell
 .\gradlew.bat :1.21.1:runClient    # runs the 1.21.1 client

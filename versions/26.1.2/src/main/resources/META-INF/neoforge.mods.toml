@@ -10,7 +10,7 @@ displayName = "${mod_name}"
 authors = "H3lic0pter"
 displayURL = "https://github.com/H3lic0pter/riftgun"
 logoFile = "icon.png"
-description = '''Open linked portals, save destinations and customize your Portal Gun with modules. Use the Coordinate Analyzer to explore The Corrosive Sea and Scorched World, then bring home four Rift Relics with unique abilities.'''
+description = '''Open linked portals, save destinations and customize your Portal Gun with modules. Explore different dimensions, then bring home four Rift Relics with unique abilities.'''
 
 [modproperties."${mod_id}"."yumi:entrypoints"]
 "lambdynlights:initializer" = "dev.riftgun.client.light.RiftGunDynamicLightsInitializer"
